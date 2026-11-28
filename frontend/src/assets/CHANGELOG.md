@@ -2,6 +2,16 @@
 
 ---
 
+## [v2.128.0] — 2026-11-28 · Sàng lọc cổ phiếu: bộ đệm bền và theo phiên giao dịch
+
+### Tính năng mới
+
+- Dữ liệu **Sàng lọc cổ phiếu** được đệm theo phiên giao dịch (giờ Việt Nam): trong phiên 09:00–15:30 làm mới tối đa mỗi 60 phút (chỉnh được bằng `Screener:InSessionTtlMinutes`); từ 15:30 dùng một bản chốt đến 09:00 phiên giao dịch sau; cuối tuần và trước giờ mở cửa dùng bản chiều ngày giao dịch trước. Nhiều lần lọc liên tiếp chỉ gọi nguồn một lần.
+- Bản đệm được **lưu bền** (collection `screener_snapshots`): máy chủ khởi động lại hoặc thêm instance mới đọc lại bản đã lưu thay vì lấy lại cả thị trường. Chỉ bản đã qua kiểm tra chất lượng mới được lưu; lưu hoặc đọc lỗi thì ghi cảnh báo và sàng lọc vẫn chạy.
+- Khi làm mới lỗi, bản cũ vẫn được dùng (đánh dấu **Dữ liệu cũ**) trong cận rộng hơn của 48 giờ và 09:00 ngày giao dịch trước (thứ Hai vẫn dùng được bản thứ Sáu). Danh sách HOSE vẫn đệm 6 giờ, nay cũng được lưu bền.
+
+---
+
 ## [v2.127.0] — 2026-11-28 · Trend Template của Minervini, đỉnh đáy 52 tuần và kênh Donchian
 
 ### Tính năng mới

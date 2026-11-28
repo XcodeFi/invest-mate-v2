@@ -66,8 +66,8 @@ Trợ lý AI nối qua khoá API có công cụ `add_watchlist_items` (thêm t�
 
 ## Giới hạn cần biết
 
-- **Nguồn không chính thức**: dữ liệu lấy từ 24hmoney và danh sách công khai của HOSE, có thể trễ hoặc đổi dạng. Dữ liệu được lưu tạm tối đa 6 giờ.
-- **Dữ liệu cũ**: nếu làm mới lỗi, trang dùng bản tốt gần nhất và báo **Dữ liệu cũ** kèm giờ; quá 48 giờ thì không hiện kết quả và nói rõ lý do.
+- **Nguồn không chính thức**: dữ liệu lấy từ 24hmoney và danh sách công khai của HOSE, có thể trễ hoặc đổi dạng. Dữ liệu được lưu tạm theo phiên giao dịch (giờ Việt Nam): trong phiên 09:00–15:30 làm mới tối đa mỗi 60 phút; sau 15:30 dùng một bản chốt đến 09:00 phiên giao dịch sau; cuối tuần dùng bản chiều thứ Sáu. Bản lưu được giữ cả khi máy chủ khởi động lại.
+- **Dữ liệu cũ**: nếu làm mới lỗi, trang dùng bản tốt gần nhất và báo **Dữ liệu cũ** kèm giờ; khi bản đã quá cũ (quá 48 giờ, hoặc cũ hơn 09:00 của ngày giao dịch trước nếu khoảng nghỉ dài hơn) thì không hiện kết quả và nói rõ lý do.
 - **HNX và UPCOM** chưa có danh sách cảnh báo chính thức để đối chiếu.
 - **Sống sót**: mã đã hủy niêm yết không còn trong dữ liệu, nên không thể kiểm tra "mã này từng ra sao".
 - Mã thiếu giá hoặc vốn hoá ở nguồn không quét được.
