@@ -25,6 +25,7 @@ import { IndicatorGroupBarComponent } from '../../shared/components/indicator-gr
 import { IndicatorGuideComponent } from '../../shared/components/indicator-guide/indicator-guide.component';
 import { TrendTemplateCardComponent } from '../../shared/components/trend-template-card/trend-template-card.component';
 import { PatternCardComponent } from '../../shared/patterns/pattern-card.component';
+import { PatternStatsCardComponent } from '../../shared/patterns/pattern-stats-card.component';
 import { withPattern } from '../../shared/patterns/pattern-layers';
 import { buildTrapMarkers } from '../../shared/patterns/trap-markers';
 import { SeriesAdjustedNotesComponent } from '../../shared/components/series-adjusted-notes/series-adjusted-notes.component';
@@ -48,7 +49,7 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
   selector: 'app-market-data',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, VndCurrencyPipe, UppercaseDirective, AiChatPanelComponent, IndicatorChartComponent,
-    SignalSetupsPanelComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, TrendTemplateCardComponent],
+    SignalSetupsPanelComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, TrendTemplateCardComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
@@ -269,6 +270,7 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
         <app-indicator-guide [group]="currentSeries ? selectedGroup : null" [readNowLines]="readNowLines"></app-indicator-guide>
         <app-trend-template-card *ngIf="selectedGroup === 'xu-huong'" [template]="analysis?.trendTemplate"></app-trend-template-card>
         <app-pattern-card [candidate]="patternCandidate" [showOnChart]="showPattern" [chartReady]="!!currentSeries" (showOnChartChange)="setShowPattern($event)"></app-pattern-card>
+        <app-pattern-stats-card *ngIf="selectedGroup === 'xu-huong'" [stats]="analysis?.historicalStats"></app-pattern-stats-card>
 
         <!-- Khối 1: Tổng hợp (Confluence + Gợi ý giao dịch) -->
         @if (analysis.confluenceScore != null || analysis.suggestedEntry) {

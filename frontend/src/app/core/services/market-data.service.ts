@@ -367,8 +367,54 @@ export interface TrapEvent {
   disclaimer: string;
 }
 
+/** Một kết cục: số lần và (chỉ khi đủ mẫu) tần suất kèm khoảng Wilson 95% tính theo số cụm. */
+export interface OutcomeStat {
+  key: string;
+  labelVi: string;
+  count: number;
+  pct?: number | null;
+  low95?: number | null;
+  high95?: number | null;
+}
+
+export interface ExcursionPair { p50: number; p90: number; }
+
+export interface HistoricalKindStats {
+  /** cup-with-handle | donchian-20 | donchian-55 | bear-trap. */
+  key: string;
+  titleVi: string;
+  episodes: number;
+  clusters: number;
+  skipped: number;
+  censored: number;
+  /** Chỉ true khi đủ 30 lần độc lập VÀ 30 cụm; không thì chỉ có countsText. */
+  ratesShown: boolean;
+  countsText?: string | null;
+  outcomes: OutcomeStat[];
+  noClearEdge: boolean;
+  noClearEdgeText?: string | null;
+  failedBreakout?: OutcomeStat | null;
+  adverseExcursion?: { labelVi: string; twoSessions: ExcursionPair; wholeTrade: ExcursionPair } | null;
+}
+
+/** Tần suất lịch sử của mẫu giá trên rổ VN30 (một lần chạy back-test tĩnh). Không phải xác suất; không điểm số hay phán quyết. */
+export interface HistoricalStats {
+  label: string;
+  runDate: string;
+  windowStart: string;
+  windowEnd: string;
+  universe: string;
+  method: string;
+  caveats: string[];
+  isStale: boolean;
+  staleWarning?: string | null;
+  kinds: HistoricalKindStats[];
+}
+
 export interface TechnicalAnalysis {
   symbol: string;
+  /** Tần suất lịch sử của mẫu giá (vắng khi backend cũ). */
+  historicalStats?: HistoricalStats | null;
   /** Các mốc bẫy đã xác nhận, cũ trước (rỗng/vắng khi không có hoặc backend cũ). */
   trapEvents?: TrapEvent[];
   /** Ứng viên mô hình giá (rỗng/vắng khi không thấy hoặc backend cũ). */

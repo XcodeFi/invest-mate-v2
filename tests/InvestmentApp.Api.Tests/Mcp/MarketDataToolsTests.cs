@@ -613,4 +613,61 @@ public class MarketDataToolsTests
 
         original.Dates.Count.Should().Be(60);
     }
+
+    [Fact]
+    public async Task get_technical_analysis_carries_the_historical_stats_with_an_exact_key_set_and_no_probability_field()
+    {
+        McpTestContext.Capture<TechnicalAnalysisResult, GetTechnicalAnalysisQuery>(_mediator, out _,
+            new TechnicalAnalysisResult { Symbol = "FPT", HistoricalStats = HistoricalStatsBuilder.Current(new DateTimeOffset(2026, 11, 29, 0, 0, 0, TimeSpan.Zero)) });
+
+        var result = await MarketDataTools.GetTechnicalAnalysis("FPT", _mediator.Object, CancellationToken.None);
+
+        var h = result["historicalStats"]!.AsObject();
+        h.Select(kv => kv.Key).Should().BeEquivalentTo(new[]
+        {
+            "label", "runDate", "windowStart", "windowEnd", "universe", "method", "caveats", "isStale", "kinds"
+        });
+        h["label"]!.GetValue<string>().Should().Be("Tần suất lịch sử của mẫu này (không phải xác suất)");
+        var kinds = h["kinds"]!.AsArray();
+        kinds.Select(k => k!["key"]!.GetValue<string>()).Should().Equal("cup-with-handle", "donchian-20", "donchian-55", "bear-trap");
+
+        var cup = kinds[0]!.AsObject();
+        cup.Select(kv => kv.Key).Should().BeEquivalentTo(new[] { "key", "titleVi", "episodes", "clusters", "skipped", "censored", "ratesShown", "countsText", "outcomes", "noClearEdge" });
+        cup["outcomes"]!.AsArray().Should().BeEmpty();
+        cup["countsText"]!.GetValue<string>().Should().Contain("chưa đủ mẫu");
+
+        var d20 = kinds[1]!.AsObject();
+        d20.Select(kv => kv.Key).Should().BeEquivalentTo(new[]
+        {
+            "key", "titleVi", "episodes", "clusters", "skipped", "censored", "ratesShown", "outcomes", "noClearEdge", "noClearEdgeText", "failedBreakout", "adverseExcursion"
+        });
+        d20["outcomes"]!.AsArray()[0]!.AsObject().Select(kv => kv.Key).Should().BeEquivalentTo(new[] { "key", "labelVi", "count", "pct", "low95", "high95" });
+        d20["failedBreakout"]!.AsObject().Select(kv => kv.Key).Should().BeEquivalentTo(new[] { "key", "labelVi", "count", "pct", "low95", "high95" });
+        var ae = d20["adverseExcursion"]!.AsObject();
+        ae.Select(kv => kv.Key).Should().BeEquivalentTo(new[] { "labelVi", "twoSessions", "wholeTrade" });
+        ae["twoSessions"]!.AsObject().Select(kv => kv.Key).Should().BeEquivalentTo(new[] { "p50", "p90" });
+        kinds[3]!.AsObject().ContainsKey("failedBreakout").Should().BeFalse("bẫy giảm giá không có trường này");
+    }
+
+    [Fact]
+    public async Task get_technical_analysis_without_stats_omits_the_field()
+    {
+        McpTestContext.Capture<TechnicalAnalysisResult, GetTechnicalAnalysisQuery>(_mediator, out _, new TechnicalAnalysisResult { Symbol = "FPT" });
+
+        var result = await MarketDataTools.GetTechnicalAnalysis("FPT", _mediator.Object, CancellationToken.None);
+
+        result.AsObject().ContainsKey("historicalStats").Should().BeFalse();
+    }
+
+    [Fact]
+    public void the_technical_analysis_tool_description_explains_the_historical_stats_and_their_limits()
+    {
+        var desc = ((System.ComponentModel.DescriptionAttribute)typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.GetTechnicalAnalysis))!
+            .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
+
+        desc.Should().Contain("historicalStats").And.Contain("tần suất lịch sử").And.Contain("không phải xác suất");
+        desc.Should().Contain("ratesShown").And.Contain("30").And.Contain("cụm");
+        desc.Should().Contain("một chu kỳ thị trường").And.Contain("sống sót").And.Contain("±7%");
+        desc.Should().Contain("isStale");
+    }
 }

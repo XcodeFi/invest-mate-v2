@@ -45,6 +45,7 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
                 DataPoints = prices.Count,
                 Adjusted = AdjustedFlag(prices),
                 AdjustedAsOf = AdjustedAsOf(prices),
+                HistoricalStats = HistoricalStatsBuilder.Current(_time.GetUtcNow()),
                 OverallSignal = "hold",
                 OverallSignalVi = "Không đủ dữ liệu"
             };
@@ -61,6 +62,7 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
             DataPoints = prices.Count,
             Adjusted = AdjustedFlag(prices),
             AdjustedAsOf = AdjustedAsOf(prices),
+            HistoricalStats = HistoricalStatsBuilder.Current(_time.GetUtcNow()),
             CurrentPrice = current.Close,
             CurrentVolume = current.Volume
         };
