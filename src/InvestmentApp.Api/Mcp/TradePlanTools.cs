@@ -68,7 +68,10 @@ public static class TradePlanTools
         [Description("Các mốc chốt lời (bỏ trống = không đặt).")] List<ExitTargetDto>? exitTargets = null,
         [Description("Kiểu chiến lược thoát. Advanced mới dùng được scenarioNodes (bỏ trống = Simple).")] ExitStrategyMode? exitStrategyMode = null,
         [Description("Cây kịch bản, chỉ dùng khi exitStrategyMode = Advanced (bỏ trống = không có).")] List<ScenarioNodeDto>? scenarioNodes = null,
-        [Description(ScenariosDescription + " (bỏ trống = không có bảng)")] List<OutcomeScenarioDto>? scenarios = null)
+        [Description(ScenariosDescription + " (bỏ trống = không có bảng)")] List<OutcomeScenarioDto>? scenarios = null,
+        [Description("Mục đích: Core (mặc định, lệnh theo hệ thống) hoặc Experiment (thử nghiệm một giả thuyết; BẮT BUỘC kèm hypothesis). Khoá ở lần khớp đầu tiên, không đổi được sau đó; kế hoạch Experiment đã khoá trước khi khớp bị loại khỏi đầu vào Half-Kelly (bỏ trống = Core / giữ nguyên).")]
+        [System.ComponentModel.DataAnnotations.AllowedValues("Core", "Experiment")] string? purpose = null,
+        [Description("Giả thuyết đang kiểm chứng, tối thiểu 10 ký tự, chỉ dùng với purpose = Experiment (bỏ trống = không có / giữ nguyên).")] string? hypothesis = null)
     {
         // Status/TradeId cố tình không mở ra MCP — kế hoạch luôn tạo ở Draft (ADR-0004).
         var id = await McpErrorTranslator.RunAsync(() => mediator.Send(new CreateTradePlanCommand
@@ -99,6 +102,8 @@ public static class TradePlanTools
             ExitStrategyMode = exitStrategyMode?.ToString(),
             ScenarioNodes = scenarioNodes,
             Scenarios = scenarios,
+            Purpose = purpose,
+            Hypothesis = hypothesis,
             Status = null,
             TradeId = null
         }, ct));
@@ -160,7 +165,10 @@ public static class TradePlanTools
         [Description("Kiểu chiến lược thoát. Advanced mới dùng được scenarioNodes (bỏ trống = giữ nguyên).")] ExitStrategyMode? exitStrategyMode = null,
         [Description("Cây kịch bản, ghi đè toàn bộ (bỏ trống = giữ nguyên).")] List<ScenarioNodeDto>? scenarioNodes = null,
         [Description("Tầm nhìn nắm giữ (bỏ trống = giữ nguyên).")] TimeHorizon? timeHorizon = null,
-        [Description(ScenariosDescription + " Ghi đè toàn bộ bảng; danh sách rỗng = xoá bảng (bỏ trống = giữ nguyên).")] List<OutcomeScenarioDto>? scenarios = null)
+        [Description(ScenariosDescription + " Ghi đè toàn bộ bảng; danh sách rỗng = xoá bảng (bỏ trống = giữ nguyên).")] List<OutcomeScenarioDto>? scenarios = null,
+        [Description("Mục đích: Core (mặc định, lệnh theo hệ thống) hoặc Experiment (thử nghiệm một giả thuyết; BẮT BUỘC kèm hypothesis). Khoá ở lần khớp đầu tiên, không đổi được sau đó; kế hoạch Experiment đã khoá trước khi khớp bị loại khỏi đầu vào Half-Kelly (bỏ trống = Core / giữ nguyên).")]
+        [System.ComponentModel.DataAnnotations.AllowedValues("Core", "Experiment")] string? purpose = null,
+        [Description("Giả thuyết đang kiểm chứng, tối thiểu 10 ký tự, chỉ dùng với purpose = Experiment (bỏ trống = không có / giữ nguyên).")] string? hypothesis = null)
     {
         await McpErrorTranslator.RunAsync(() => mediator.Send(new UpdateTradePlanCommand
         {
@@ -190,7 +198,9 @@ public static class TradePlanTools
             ExitStrategyMode = exitStrategyMode?.ToString(),
             ScenarioNodes = scenarioNodes,
             TimeHorizon = timeHorizon?.ToString(),
-            Scenarios = scenarios
+            Scenarios = scenarios,
+            Purpose = purpose,
+            Hypothesis = hypothesis
         }, ct));
         return "ok";
     }
@@ -227,13 +237,17 @@ public static class TradePlanTools
         IMediator mediator, IHttpContextAccessor http, CancellationToken ct,
         [Description("ID lệnh liên kết nếu chuyển executed (tùy chọn).")] string? tradeId = null,
         [Description("Lý do vượt cổng kỳ vọng, tối thiểu 10 ký tự. BẮT BUỘC khi chuyển ready mà kỳ vọng (EV) ≤ 0 hoặc kế hoạch Mua chưa có bảng kịch bản; "
-                   + "bỏ trống được khi EV dương. Thiếu thì bị từ chối kèm hướng dẫn (bỏ trống = không có lý do).")] string? evGateReason = null)
+                   + "bỏ trống được khi EV dương. Thiếu thì bị từ chối kèm hướng dẫn (bỏ trống = không có lý do).")] string? evGateReason = null,
+        [Description("Mục đích: Core (mặc định, lệnh theo hệ thống) hoặc Experiment (thử nghiệm một giả thuyết; BẮT BUỘC kèm hypothesis). Khoá ở lần khớp đầu tiên, không đổi được sau đó; kế hoạch Experiment đã khoá trước khi khớp bị loại khỏi đầu vào Half-Kelly (bỏ trống = Core / giữ nguyên).")]
+        [System.ComponentModel.DataAnnotations.AllowedValues("Core", "Experiment")] string? purpose = null,
+        [Description("Giả thuyết đang kiểm chứng, tối thiểu 10 ký tự, chỉ dùng với purpose = Experiment (bỏ trống = không có / giữ nguyên).")] string? hypothesis = null)
     {
         if (string.Equals(status, "restore", StringComparison.OrdinalIgnoreCase))
             throw new McpException("restore không được phép qua MCP surface.");
         await McpErrorTranslator.RunAsync(() => mediator.Send(new UpdateTradePlanStatusCommand
         {
-            Id = id, UserId = http.GetUserId(), Status = status, TradeId = tradeId, EvGateReason = evGateReason
+            Id = id, UserId = http.GetUserId(), Status = status, TradeId = tradeId, EvGateReason = evGateReason,
+            Purpose = purpose, Hypothesis = hypothesis
         }, ct));
         return "ok";
     }

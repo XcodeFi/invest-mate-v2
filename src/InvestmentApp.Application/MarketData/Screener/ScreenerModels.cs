@@ -153,6 +153,9 @@ public sealed class ScreenerPassedRow
 
     /// <summary>Mã đã nằm trong một watchlist của CHÍNH người gọi. Điền sau khi lọc, trên dòng kết quả của lần gọi này (không phải trên kho đệm dùng chung); không có người gọi thì luôn false.</summary>
     public bool InWatchlist { get; set; }
+
+    /// <summary>So với nhóm ngành cấp 1 của mã (P/E 4 quý, P/B, ROE, vốn hoá), tính từ chính kho dữ liệu: không thêm lệnh gọi. Vị trí là số đo, không phải điểm hay kết luận.</summary>
+    public InvestmentApp.Application.MarketData.Valuation.IndustryComparison? Industry { get; init; }
 }
 
 public sealed class ScreenerExcludedRow
@@ -215,6 +218,9 @@ public sealed class ScreenerResult
     public ScreenerLookup? Lookup { get; init; }
     public List<string> Notes { get; init; } = new();
     public string Disclaimer { get; init; } = DisclaimerText;
+
+    /// <summary>Ghi chú cố định về độ thô của so sánh ngành (xem <c>passed[].industry</c>).</summary>
+    public string IndustryNote { get; init; } = InvestmentApp.Application.MarketData.Valuation.ValuationPicture.GranularityNote;
 }
 
 /// <summary>Bối cảnh đi kèm một lần lọc: do người gọi tính (VN-Index và bảng ngành), bộ luật chỉ đọc để gắn cờ. Null = không có bối cảnh, không cờ bối cảnh nào được gắn.</summary>

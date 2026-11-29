@@ -60,6 +60,26 @@ public class AlertRuleRepository : IAlertRuleRepository
         await _collection.ReplaceOneAsync(r => r.Id == entity.Id, entity, cancellationToken: cancellationToken);
     }
 
+    /// <summary>Ghi có điều kiện bằng một lệnh $set trên bộ lọc Id + ngưỡng + điều kiện + lên đạn (+ còn bật, chưa xoá); phần Mongo này là mã dán, không có test đơn vị.</summary>
+    public async Task<bool> TryApplyEvaluationAsync(string id, decimal expectedThreshold, string expectedCondition, bool expectedIsArmed,
+        AlertEvaluationState state, CancellationToken cancellationToken = default)
+    {
+        var b = Builders<AlertRule>.Filter;
+        var filter = b.Eq(r => r.Id, id) & b.Eq(r => r.Threshold, expectedThreshold) & b.Eq(r => r.Condition, expectedCondition)
+                     & b.Eq(r => r.IsActive, true) & b.Eq(r => r.IsDeleted, false);
+        // Tài liệu cũ không có trường IsArmed (đọc ra true): khớp cả khi vắng mặt
+        filter &= expectedIsArmed
+            ? b.Or(b.Eq(r => r.IsArmed, true), b.Exists(r => r.IsArmed, false))
+            : b.Eq(r => r.IsArmed, false);
+
+        var u = Builders<AlertRule>.Update;
+        var update = u.Set(r => r.LastCheckedAt, state.CheckedAt).Set(r => r.LastCheckNote, state.Note).Set(r => r.IsArmed, state.IsArmed);
+        if (state.LastTriggeredAt.HasValue) update = update.Set(r => r.LastTriggeredAt, state.LastTriggeredAt.Value).Set(r => r.UpdatedAt, state.LastTriggeredAt.Value);
+
+        var result = await _collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);
+        return result.ModifiedCount > 0 || result.MatchedCount > 0;
+    }
+
     public async Task DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
         var update = Builders<AlertRule>.Update

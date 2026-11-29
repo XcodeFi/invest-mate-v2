@@ -136,7 +136,7 @@ public static class PnLTools
 public static class AlertTools
 {
     [McpServerTool(Name = "list_alert_rules", ReadOnly = true)]
-    [Description("Danh sách quy tắc cảnh báo của người dùng.")]
+    [Description("Danh sách quy tắc cảnh báo của người dùng. QUAN TRỌNG: ứng dụng KHÔNG theo dõi giá theo thời gian thực; quy tắc chỉ được kiểm tra mỗi lần job giá chạy (vài lần mỗi ngày), bằng giá đã lưu của phiên gần nhất, và giá cũ thì không bắn (chưa có giá mới). Mỗi quy tắc bắn MỘT lần: isArmed = false nghĩa là đã bắn và cần theo dõi lại (rearm) mới bắn tiếp. lastCheckedAt là lần job kiểm tra gần nhất, lastCheckNote: ok | stale (chưa có giá mới) | no_price | not_applicable (vắng mặt = chưa kiểm tra lần nào). Kênh Email không có bộ gửi nên channel luôn là InApp. Muốn cảnh báo giá thời gian thực thì dùng ứng dụng 24hmoney.")]
     public static async Task<IEnumerable<AlertRuleDto>> ListAlertRules(
         IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
         => await mediator.Send(new GetAlertRulesQuery { UserId = http.GetUserId() }, ct);

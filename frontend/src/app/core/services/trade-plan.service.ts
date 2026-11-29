@@ -146,6 +146,15 @@ export interface TradePlan {
   exitStrategyMode?: string;
   scenarioNodes?: ScenarioNodeDto[];
   timeHorizon?: string;
+  /** Core (mặc định) hoặc Experiment; khoá ở lần khớp đầu. Kế hoạch cũ: Core. */
+  purpose?: 'Core' | 'Experiment';
+  /** Giả thuyết của kế hoạch Experiment (≥ 10 ký tự). */
+  hypothesis?: string | null;
+  /** Tâm trạng đã chấm của ngày lúc chốt; vắng mặt nếu hôm đó chưa chấm. */
+  moodAtReady?: string | null;
+  /** Gợi ý Half-Kelly lúc khoá; vắng mặt khi dưới 20 lệnh. */
+  kellyAtLock?: { n: number; suggestionFraction?: number | null; wilsonLowerBound: number } | null;
+  snapshotLockedAt?: string | null;
   reviewData?: CampaignReviewDataDto;
   status: string;
   tradeId?: string;
@@ -206,6 +215,8 @@ export interface CreateTradePlanRequest {
   exitStrategyMode?: string;
   scenarioNodes?: ScenarioNodeDto[];
   timeHorizon?: string;
+  purpose?: string;
+  hypothesis?: string;
   status?: string;
   tradeId?: string;
 }
@@ -237,11 +248,16 @@ export interface UpdateTradePlanRequest {
   exitStrategyMode?: string;
   scenarioNodes?: ScenarioNodeDto[];
   timeHorizon?: string;
+  purpose?: string;
+  hypothesis?: string;
 }
 
 export interface UpdateTradePlanStatusRequest {
   status: string;
   tradeId?: string;
+  /** Core hoặc Experiment (kèm hypothesis), áp khi chuyển ready. */
+  purpose?: string;
+  hypothesis?: string;
   /** Bắt buộc khi chuyển ready mà EV ≤ 0 hoặc chưa ước lượng (≥ 10 ký tự). */
   evGateReason?: string;
 }
@@ -373,6 +389,35 @@ export interface ExpectancyStatsDto {
 export interface StrategyExpectancyDto {
   total: ExpectancyStatsDto;
   strategies: ExpectancyStatsDto[];
+  /** Cùng các chiến dịch của `total`, tách theo trạng thái cổng kỳ vọng lúc chốt. Vắng ở bản máy chủ cũ. */
+  evStatus?: EvStatusBreakdownDto;
+}
+
+/** Thống kê R của một nhóm trạng thái cổng. Nhóm rỗng: n = 0 và các số còn lại vắng mặt (không phải 0). */
+export interface EvStatusBucketDto {
+  n: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRate?: number | null;
+  avgR?: number | null;
+  totalR?: number | null;
+}
+
+/** Một lần vượt cổng kỳ vọng: lý do người dùng đã ghi cùng R thật của chiến dịch. */
+export interface OverrideReasonDto {
+  planId: string;
+  symbol: string;
+  reason: string;
+  realizedR: number;
+}
+
+export interface EvStatusBreakdownDto {
+  passed: EvStatusBucketDto;
+  overridden: EvStatusBucketDto;
+  skipped: EvStatusBucketDto;
+  noGateData: EvStatusBucketDto;
+  overrideReasons: OverrideReasonDto[];
 }
 
 /** Một mức ước lượng của độ khớp. Mọi tỉ lệ là phân số 0–1; null = chưa có mẫu. */

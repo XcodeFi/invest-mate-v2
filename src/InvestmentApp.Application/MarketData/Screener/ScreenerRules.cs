@@ -1,4 +1,5 @@
 using System.Globalization;
+using InvestmentApp.Application.MarketData.Valuation;
 
 namespace InvestmentApp.Application.MarketData.Screener;
 
@@ -47,6 +48,8 @@ public static class ScreenerRules
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var delisted = snapshot.Hose?.Delistings.Select(d => d.Symbol).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        // So ngành tính MỘT lần trên toàn kho (bộ nhớ, không gọi nguồn); mỗi dòng đạt nhận phần của mình.
+        var industry = IndustryComparer.CompareAll(snapshot.Rows);
         var passed = new List<ScreenerPassedRow>();
         var unverified = new List<ScreenerPassedRow>();
         var excluded = new List<ScreenerExcludedRow>();
@@ -76,12 +79,12 @@ public static class ScreenerRules
             }
             else if (hoseUnverified)
             {
-                unverified.Add(ToPassed(row, criteria, context));
+                unverified.Add(ToPassed(row, criteria, context, industry));
                 state = "unverified_hose";
             }
             else
             {
-                passed.Add(ToPassed(row, criteria, context));
+                passed.Add(ToPassed(row, criteria, context, industry));
                 sectorCount.Passed++;
                 state = "passed";
             }
@@ -202,7 +205,7 @@ public static class ScreenerRules
         return failures;
     }
 
-    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c, ScreenerContext? context)
+    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c, ScreenerContext? context, IReadOnlyDictionary<string, IndustryComparison> industry)
     {
         var reasons = new List<string>
         {
@@ -240,7 +243,8 @@ public static class ScreenerRules
             Symbol = row.Symbol, Floor = row.Floor, Sector = row.IcbGroup, SectorName = IcbNames.NameOf(row.IcbGroup), AdtvBn = row.AdtvBn, MarketCapBn = row.MarketCapBn,
             PriceVnd = row.PriceVnd, Roe = row.Roe, Pe = row.Pe4Q, Rs3m = row.Rs3m,
             SectorMedianRs3m = sector?.MedianRs3m, SectorN = sector?.N,
-            Reasons = reasons, Flags = flags, Notes = notes
+            Reasons = reasons, Flags = flags, Notes = notes,
+            Industry = industry.GetValueOrDefault(row.Symbol)
         };
     }
 

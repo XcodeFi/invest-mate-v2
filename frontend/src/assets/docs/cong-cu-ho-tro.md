@@ -48,19 +48,26 @@ Nút **"AI Phân tích"** → AI đọc 20 nhật ký gần nhất → phân tí
 
 ## Nhiệm vụ hàng ngày (`/daily-routine`)
 
-### 5 Template sẵn có
+### 7 Template sẵn có
 
 | Template | Thời gian | Số bước | Phù hợp khi |
 |----------|:---------:|:-------:|-------------|
-| **Swing Trading** | ~30 phút | 12 | Ngày giao dịch bình thường |
+| **Giao dịch viên — ngày** | ~20 phút | 9 | Ngày giao dịch bình thường (thứ Ba đến thứ Sáu được gợi ý) |
+| **Giao dịch viên văn phòng** | ~15 phút | 8 | Đi làm giờ hành chính: ba lần chạm ngắn (trước 08:00, nghỉ trưa, sau 17:30) |
+| **Nhà đầu tư — tuần** | ~30 phút | 5 | Rà soát tuần cho người nắm giữ dài hạn (thứ Hai được gợi ý) |
+| **Cuối tuần — review** | ~20 phút | 8 | Thứ Bảy, Chủ nhật: đọc kết quả theo R và chốt MỘT điều chỉnh cho tuần tới |
 | **DCA** | ~15 phút | 8 | Ngày mua DCA theo lịch |
-| **Research** | ~45 phút | 10 | Cuối tuần — tìm mã mới |
 | **Onboarding** | ~20 phút | 8 | Lần đầu sử dụng app |
 | **Crisis** | ~15 phút | 8 | Thị trường giảm mạnh |
 
 ### Tính năng đặc biệt
 
-- **Auto-suggest**: Gợi ý template theo ngữ cảnh (VN-Index giảm → Crisis, cuối tuần → Research)
+- **Auto-suggest**: Gợi ý template theo ngữ cảnh (lần đầu → Onboarding, VN-Index giảm mạnh → Crisis, cuối tuần → Cuối tuần — review, thứ Hai → Nhà đầu tư — tuần, ngày còn lại → Giao dịch viên — ngày)
+- **Ngày không có lệnh vẫn là một ngày đủ**: chỉ các bước bắt buộc (dấu *) được tính vào tiến độ và streak; các bước "Trong phiên" là tuỳ chọn
+- **Lý do ngắn dưới mỗi bước**: một dòng giải thích vì sao có bước đó
+- **Tự xác nhận tâm trạng**: bước "Ghi tâm trạng hôm nay" hiện "Đã tự xác nhận lúc …" khi hôm nay bạn đã ghi tâm trạng. Đây chỉ là gợi ý nhìn, bạn vẫn bấm vòng tròn để đánh dấu hoàn thành
+- **Ghi chú từng bước**: nút ✎ cạnh mỗi bước (tối đa 500 ký tự), dùng cho ô "MỘT điều chỉnh cho tuần tới"
+- **Nhờ AI nhắc**: trợ lý AI qua MCP đọc được routine hôm nay (công cụ `get_daily_routine`), chỉ đọc, không tự tick hay tạo ngày
 - **Deep links**: Mỗi item có link đến trang liên quan
 - **Streak 🔥**: Đếm ngày liên tiếp hoàn thành → gamification
 - **Custom template**: Tạo mẫu riêng theo nhu cầu
@@ -141,6 +148,18 @@ Sau khi có lệnh BÁN, lệnh sẽ hiện ở Dashboard card "Chờ đánh gi�
 Nếu bấm Hủy (✕ trên banner hoặc nút Hủy) sẽ thoát chế độ đánh giá và xóa `tradeId` khỏi URL.
 
 ---
+
+## Cảnh báo (`/alerts`)
+
+Trang **Hệ thống Cảnh báo** có các quy tắc cảnh báo giá, drawdown và giá trị danh mục của bạn. Điều cần biết:
+
+- **Không phải cảnh báo thời gian thực.** Quy tắc chỉ được kiểm tra **mỗi lần job giá chạy** (vài lần mỗi ngày), bằng giá đã lưu của phiên giao dịch gần nhất. Cần báo giá tức thời thì dùng ứng dụng 24hmoney; Investment Mate chỉ kiểm tra theo lịch job.
+- Nhãn **"Đang theo dõi — kiểm tra mỗi lần job giá chạy"** nghĩa là quy tắc còn hiệu lực. Dưới mỗi quy tắc có dòng **lần kiểm tra gần nhất**; nếu giá đã lưu cũ hơn phiên gần nhất thì ghi **"chưa có giá mới"** và quy tắc **không bắn**.
+- **Bắn một lần.** Bắn xong quy tắc chuyển **"Đã bắn: cần theo dõi lại"**; bấm **Theo dõi lại** (hoặc đổi ngưỡng, điều kiện) để nó bắn tiếp. Nội dung cảnh báo ghi giá và **"Giá cập nhật lúc job dd/MM HH:mm"**.
+- **Ngưỡng tự điều chỉnh theo sự kiện quyền** (chia tách, thưởng cổ phiếu, cổ tức tiền) có ngày GDKHQ sau lúc bạn đặt ngưỡng, dựa trên sự kiện bạn đã ghi ở các danh mục của mình; nhờ vậy không báo nhầm sau ngày giá bị điều chỉnh.
+- Mã của quy tắc giá và của kế hoạch đang chạy được job giá lấy giá dù bạn chưa có giao dịch mã đó.
+- Chỉ còn kênh **Trong ứng dụng** (Email chưa có bộ gửi; quy tắc cũ chọn Email vẫn chạy như Trong ứng dụng).
+- Trợ lý AI đọc các quy tắc qua `list_alert_rules` (`isArmed`, `lastCheckedAt`, `lastCheckNote`).
 
 ## Chiến lược (`/strategies`)
 

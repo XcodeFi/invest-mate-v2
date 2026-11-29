@@ -7,6 +7,8 @@ import { UppercaseDirective } from '../../shared/directives/uppercase.directive'
 import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directive';
 import { WatchlistService, WatchlistSummary } from '../../core/services/watchlist.service';
 import { saveQuickBoardSymbols } from '../market-data/quick-board-storage';
+import { ValuationCardComponent } from '../../shared/components/valuation-card/valuation-card.component';
+import { INDUSTRY_NOTE, capRankTag, industryTag, metric } from '../../shared/valuation/valuation-text';
 import { sectorLabel, sectorStrengthText, sectorTooltip, signedPercent, vnNumber } from './screener-sector';
 
 /** Cột sắp xếp được. Mặc định (sortKey = null) giữ nguyên thứ tự server trả về: bảng chữ cái, không ngầm xếp hạng. */
@@ -22,7 +24,7 @@ const MAX_SELECTION = 30;
 @Component({
   selector: 'app-screener',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, UppercaseDirective, SymbolLinkDirective],
+  imports: [CommonModule, FormsModule, RouterLink, UppercaseDirective, SymbolLinkDirective, ValuationCardComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
@@ -141,6 +143,8 @@ const MAX_SELECTION = 30;
 
           <p *ngIf="result.passed.length === 0" class="text-sm text-gray-500" data-testid="screener-empty">Không có mã nào đạt tiêu chí hiện tại.</p>
 
+          <p *ngIf="result.passed.length > 0" class="text-xs text-gray-600 mb-2" data-testid="screener-industry-note">{{ result.industryNote || industryNote }} Vị trí trong nhóm là số đo, không phải điểm hay kết luận.</p>
+
           <div *ngIf="result.passed.length > 0" class="overflow-x-auto" data-testid="screener-table">
             <table class="min-w-full text-sm">
               <thead>
@@ -152,13 +156,14 @@ const MAX_SELECTION = 30;
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-adtv" (click)="sortBy('adtvBn')">GTGD TB (tỷ){{ arrow('adtvBn') }}</button></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-cap" (click)="sortBy('marketCapBn')">Vốn hoá (tỷ){{ arrow('marketCapBn') }}</button></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-roe" (click)="sortBy('roe')">ROE %{{ arrow('roe') }}</button></th>
-                  <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-pe" (click)="sortBy('pe')">P/E{{ arrow('pe') }}</button></th>
+                  <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-pe" (click)="sortBy('pe')">P/E 4 quý{{ arrow('pe') }}</button></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-rs3m" (click)="sortBy('rs3m')">Sức mạnh 3T (P){{ arrow('rs3m') }}</button></th>
                   <th class="py-2" data-testid="screener-th">Cờ và ghi chú</th>
                 </tr>
               </thead>
               <tbody>
-                <tr *ngFor="let r of rows; trackBy: trackSymbol" class="border-b align-top">
+                <ng-container *ngFor="let r of rows; trackBy: trackSymbol">
+                <tr class="border-b align-top">
                   <td class="py-2 pr-2">
                     <input type="checkbox" data-testid="screener-tick" [attr.data-symbol]="r.symbol" [attr.aria-label]="'Chọn ' + r.symbol"
                       [checked]="selected.has(r.symbol)" (change)="toggle(r.symbol, $event)">
@@ -169,9 +174,9 @@ const MAX_SELECTION = 30;
                     <div *ngIf="strengthText(r) as st" class="text-xs text-gray-500" data-testid="screener-sector-strength">{{ st }}</div>
                   </td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.adtvBn != null ? (r.adtvBn | number:'1.0-1') : '—' }}</td>
-                  <td class="py-2 pr-3 text-right font-mono">{{ r.marketCapBn | number:'1.0-0' }}</td>
-                  <td class="py-2 pr-3 text-right font-mono">{{ r.roe != null ? (r.roe | number:'1.0-1') : '—' }}</td>
-                  <td class="py-2 pr-3 text-right font-mono">{{ r.pe != null ? (r.pe | number:'1.0-1') : '—' }}</td>
+                  <td class="py-2 pr-3 text-right font-mono">{{ r.marketCapBn | number:'1.0-0' }}<div *ngIf="capTag(r)" data-testid="screener-tag-cap" class="font-sans text-xs text-gray-600">{{ capTag(r) }}</div></td>
+                  <td class="py-2 pr-3 text-right font-mono">{{ r.roe != null ? (r.roe | number:'1.0-1') : '—' }}<div *ngIf="tag(r, 'roe')" data-testid="screener-tag-roe" class="font-sans text-xs text-gray-600">{{ tag(r, 'roe') }}</div></td>
+                  <td class="py-2 pr-3 text-right font-mono">{{ r.pe != null ? (r.pe | number:'1.0-1') : '—' }}<div *ngIf="tag(r, 'pe4q')" data-testid="screener-tag-pe" class="font-sans text-xs text-gray-600">{{ tag(r, 'pe4q') }}</div></td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.rs3m ?? '—' }}</td>
                   <td class="py-2">
                     <span *ngFor="let f of r.flags" data-testid="screener-flag" class="inline-block text-xs bg-orange-50 text-orange-800 border border-orange-200 rounded px-2 py-0.5 mr-1 mb-1">{{ f }}</span>
@@ -180,10 +185,24 @@ const MAX_SELECTION = 30;
                       <summary class="cursor-pointer">Vì sao đạt</summary>
                       <ul class="list-disc pl-4"><li *ngFor="let reason of r.reasons">{{ reason }}</li></ul>
                     </details>
+                    <button type="button" data-testid="screener-compare-toggle" [attr.data-symbol]="r.symbol" [attr.aria-expanded]="expanded.has(r.symbol)"
+                      (click)="toggleCompare(r.symbol)" class="mt-1 text-xs text-blue-700 underline">{{ expanded.has(r.symbol) ? 'Ẩn so sánh' : 'So sánh' }}</button>
                   </td>
                 </tr>
+                </ng-container>
               </tbody>
             </table>
+          </div>
+
+          <!-- Thẻ so sánh nằm NGOÀI khung cuộn ngang của bảng: ở 400px bảng rộng hơn màn hình nên thẻ trong bảng bị cắt chữ -->
+          <div *ngIf="expandedRows.length > 0" class="mt-3 space-y-3" data-testid="screener-compare-panel">
+            <div *ngFor="let r of expandedRows; trackBy: trackSymbol" class="rounded-lg border border-gray-200 p-2" data-testid="screener-compare-row">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-sm font-semibold text-gray-800">So sánh: {{ r.symbol }}</span>
+                <button type="button" data-testid="screener-compare-close" (click)="toggleCompare(r.symbol)" class="text-xs text-blue-700 underline">Ẩn so sánh</button>
+              </div>
+              <app-valuation-card [symbol]="r.symbol" [autoLoad]="true"></app-valuation-card>
+            </div>
           </div>
         </div>
 
@@ -250,6 +269,10 @@ const MAX_SELECTION = 30;
 export class ScreenerComponent implements OnInit {
   readonly disclaimer = DISCLAIMER;
   readonly maxSelection = MAX_SELECTION;
+  readonly industryNote = INDUSTRY_NOTE;
+
+  /** Mã đang mở khối "So sánh" (thẻ tải số đo của đúng mã đó, không toả ra cả danh sách). */
+  expanded = new Set<string>();
 
   floorHose = true;
   floorHnx = true;
@@ -382,6 +405,20 @@ export class ScreenerComponent implements OnInit {
   }
 
   trackSymbol = (_: number, r: ScreenerPassedRow) => r.symbol;
+
+  tag(r: ScreenerPassedRow, key: string): string { return industryTag(metric(r.industry, key)); }
+  capTag(r: ScreenerPassedRow): string { return capRankTag(r.industry); }
+
+  /** Các mã đang mở so sánh, theo thứ tự đang hiện trong bảng. */
+  get expandedRows(): ScreenerPassedRow[] {
+    return this.rows.filter(r => this.expanded.has(r.symbol));
+  }
+
+  toggleCompare(symbol: string): void {
+    const next = new Set(this.expanded);
+    if (next.has(symbol)) next.delete(symbol); else next.add(symbol);
+    this.expanded = next;
+  }
 
   get excludedCountList(): { reason: string; count: number }[] {
     return Object.entries(this.result?.excludedCounts ?? {})

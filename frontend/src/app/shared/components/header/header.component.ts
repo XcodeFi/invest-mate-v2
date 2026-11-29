@@ -152,6 +152,11 @@ import { NAV_GROUPS, NavGroup } from '../../nav/nav-config';
             <span class="bg-gray-800 text-gray-200 px-1.5 py-0.5 rounded text-xs">DEV</span>
             Changelog
           </a>
+          <a routerLink="/admin" (click)="mobileMenuOpen = false" data-testid="mobile-admin-link"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-mono font-bold text-gray-500 hover:bg-gray-100 transition-colors">
+            <span class="bg-red-600 text-white px-1.5 py-0.5 rounded text-xs">ADMIN</span>
+            Admin: công cụ quản trị
+          </a>
         </div>
 
         <!-- Mobile user section -->

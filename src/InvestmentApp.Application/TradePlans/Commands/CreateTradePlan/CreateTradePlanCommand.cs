@@ -4,6 +4,7 @@ using InvestmentApp.Application.CompanyDossiers.Gate;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.TradePlans.Queries.GetTradePlans;
 using InvestmentApp.Domain.Entities;
+using InvestmentApp.Application.TradePlans.Services;
 using MediatR;
 
 namespace InvestmentApp.Application.TradePlans.Commands.CreateTradePlan;
@@ -52,6 +53,10 @@ public class CreateTradePlanCommand : IRequest<string>
     public List<OutcomeScenarioDto>? Scenarios { get; set; }
     /// <summary>Lý do vượt cổng kỳ vọng khi tạo thẳng ở Ready mà EV ≤ 0 hoặc chưa ước lượng (tối thiểu 10 ký tự).</summary>
     public string? EvGateReason { get; set; }
+
+    /// <summary>Core (mặc định) hoặc Experiment (kèm <see cref="Hypothesis"/>). Khoá ở lần khớp đầu.</summary>
+    public string? Purpose { get; set; }
+    public string? Hypothesis { get; set; }
 }
 
 /// <summary>Một kịch bản kết quả: xác suất (%) và giá thoát bình quân của cả vị thế.</summary>
@@ -96,12 +101,14 @@ public class CreateTradePlanCommandHandler : IRequestHandler<CreateTradePlanComm
     private readonly IStrategyRepository _strategyRepository;
     private readonly ICompanyDossierGate _dossierGate;
     private readonly IFeeCalculationService? _fees;
+    private readonly PlanSnapshotCapture? _capture;
 
     public CreateTradePlanCommandHandler(ITradePlanRepository tradePlanRepository, ITradeRepository tradeRepository,
         IPortfolioRepository portfolioRepository, IStrategyRepository strategyRepository,
-        ICompanyDossierGate dossierGate, IFeeCalculationService? fees = null)
+        ICompanyDossierGate dossierGate, IFeeCalculationService? fees = null, PlanSnapshotCapture? capture = null)
     {
         _fees = fees;
+        _capture = capture;
         _tradePlanRepository = tradePlanRepository;
         _tradeRepository = tradeRepository;
         _portfolioRepository = portfolioRepository;
@@ -208,10 +215,17 @@ public class CreateTradePlanCommandHandler : IRequestHandler<CreateTradePlanComm
 
         // "Ready" tường minh là quyết định vào lệnh: qua cổng kỳ vọng. "Executed" bên dưới là ghi lại lệnh đã khớp: không chặn,
         // domain đánh dấu EvGateSkipped.
+        PlanPurposeInput.Apply(plan, request.Purpose, request.Hypothesis);   // trước khi chốt: sau lần khớp đầu thì khoá
+
         if (request.Status == "Ready")
+        {
+            var wasReady = plan.Status == TradePlanStatus.Ready;   // kế hoạch mới luôn Nháp; giữ cùng quy tắc "chỉ chụp ở lần chuyển VÀO Sẵn sàng"
             plan.MarkReadyWithEvGate(request.EvGateReason, PlanFees.Create(_fees));
+            if (_capture != null && !wasReady) await _capture.CaptureMoodAsync(plan, cancellationToken);
+        }
         else if (request.Status == "Executed" && request.TradeId != null)
         {
+            if (_capture != null) await _capture.BeforeFillAsync(plan, cancellationToken);
             plan.MarkReady();
             plan.MarkInProgress();
             plan.Execute(request.TradeId);
