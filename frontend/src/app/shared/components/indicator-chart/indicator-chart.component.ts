@@ -68,6 +68,9 @@ interface Anchor { chart: IChartApi; series: ISeriesApi<any>; values: (number | 
 /** Nửa bề rộng (số phiên) của khoảng nhìn khi đưa biểu đồ tới một ngày. */
 const FOCUS_HALF_WIDTH = 30;
 
+/** Một lần yêu cầu tiêu điểm: ngày (YYYY-MM-DD hoặc ISO) và số thứ tự tăng dần theo từng lần bấm. */
+export interface ChartFocusRequest { date: string; seq: number; }
+
 @Component({
   selector: 'app-indicator-chart',
   standalone: true,
@@ -90,7 +93,11 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
   /** Các mốc đặt lên chuỗi giá (giao dịch, nhật ký, sự kiện...); ngày không có phiên thì gắn vào phiên trước đó. */
   @Input() markers: IndicatorChartMarker[] = [];
   /** Đổi sang một ngày thì đưa khoảng nhìn tới quanh ngày đó (không dựng lại biểu đồ); ngày ngoài chuỗi thì dùng phiên đầu hoặc cuối; null thì giữ nguyên. */
-  @Input() focusDate: string | null = null;
+  /**
+   * Yêu cầu đưa khoảng nhìn tới một ngày. <c>seq</c> tăng ở MỖI lần bấm: bấm lại đúng ngày cũ (sau khi người dùng đã kéo đi chỗ khác)
+   * vẫn là một giá trị mới nên chart đặt lại khoảng nhìn; nếu chỉ truyền chuỗi ngày thì Angular thấy giá trị không đổi và bỏ qua.
+   */
+  @Input() focusDate: ChartFocusRequest | null = null;
 
   @ViewChild('root', { static: true }) root!: ElementRef<HTMLDivElement>;
 
@@ -162,8 +169,8 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     if (!onlyFocus) this.rebuild();
     if (changes?.['focusDate'] && this.focusDate) {
       // dựng lại xong thì chart mới bỏ qua setVisibleLogicalRange tới khung đầu tiên: đặt ở khung kế tiếp
-      if (onlyFocus) this.focusOn(this.focusDate);
-      else requestAnimationFrame(() => { if (this.focusDate) this.focusOn(this.focusDate); });
+      if (onlyFocus) this.focusOn(this.focusDate.date);
+      else requestAnimationFrame(() => { if (this.focusDate) this.focusOn(this.focusDate.date); });
     }
   }
 

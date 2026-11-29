@@ -39,6 +39,34 @@ public class CurrentScenarioBuilderTests
     private static List<StockPriceData> FreshBreakout() => Bars(Flat(60), C(103m));                // breakout-55, tuổi 0
     private static List<StockPriceData> BreakoutAge2() => Bars(Flat(60), C(103m, 103.5m, 104m));   // breakout-55, tuổi 2
 
+    // ---------------- "tính đến phiên"
+
+    [Fact]
+    public void the_as_of_date_is_the_date_of_the_last_bar_not_the_first()
+    {
+        var bars = FreshBreakout();
+
+        var s = Build(bars, Snap(Row("breakout-55", "0", bu: Bullish())));
+
+        s.AsOfDate.Should().Be(Day0.AddDays(60), "phiên cuối của chuỗi");
+        s.AsOfDate.Should().NotBe(bars[0].Date);
+    }
+
+    [Fact]
+    public void the_as_of_date_is_the_last_bar_even_when_the_input_arrives_newest_first()
+    {
+        var bars = FreshBreakout();
+        bars.Reverse();
+
+        Build(bars, null).AsOfDate.Should().Be(Day0.AddDays(60));
+    }
+
+    [Fact]
+    public void an_empty_series_has_no_as_of_date()
+    {
+        Build(new List<StockPriceData>(), null).AsOfDate.Should().BeNull();
+    }
+
     // ---------------- khung chung
 
     [Fact]

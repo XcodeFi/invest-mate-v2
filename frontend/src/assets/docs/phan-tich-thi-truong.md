@@ -381,6 +381,8 @@ Dưới biểu đồ, ở nhóm **Tổng hợp** (trang Thị trường và Dòn
 - **Bẫy giảm giá:** thủng đáy 20 phiên rồi đóng cửa lại trên đáy đó trong 5 phiên. Tín hiệu là phiên lấy lại, biết ngay ở phiên đó (mốc trên biểu đồ chỉ hiện sau 5 phiên, nên thẻ này cho thấy sớm hơn).
 - Không ở kịch bản nào thì thẻ nói rõ lý do (chưa đủ 56 phiên, giá chưa điều chỉnh, phiên cuối đã cũ, hoặc đơn giản là hiện không có kịch bản nào có thống kê).
 
+**Dấu so sánh ở biên.** Phép so sánh dùng dấu CHẶT: đóng cửa đúng bằng đỉnh (hoặc đáy) trước đó chưa phải vượt (thủng), và đóng cửa đúng bằng đỉnh (đáy) đó sau tín hiệu cũng không làm kịch bản hết hiệu lực hay thành bẫy. Phần trăm làm tròn một chữ số lẻ, nửa thì làm tròn lên (1,25% hiện 1,3%). Hai điểm này gắn với số liệu lịch sử: đổi thì phải chạy lại phép mô phỏng.
+
 **Mức làm kịch bản sai: luôn được in ra.** Ví dụ "Kịch bản sai (thành bẫy tăng giá) nếu đóng cửa dưới 100,4". Đây cũng chính là mức cắt lỗ mà phép mô phỏng lịch sử dùng, nên con số trên thẻ và con số trong thống kê là một.
 
 **Số liệu lịch sử có điều kiện.** Chỉ tính những lần **cùng kịch bản và cùng nhóm tuổi**: "đúng phiên tín hiệu" khác với "đã qua 1 đến 5 phiên mà kịch bản vẫn còn nguyên". Nhóm sau chỉ gồm những lần còn sống sót đến hôm đó, nên không trộn với con số chung của mọi lần vượt đỉnh (thẻ "Khi giá vượt đỉnh 20 / 55 phiên" ở nhóm Xu hướng).

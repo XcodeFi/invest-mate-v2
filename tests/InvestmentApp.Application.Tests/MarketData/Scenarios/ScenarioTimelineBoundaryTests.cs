@@ -29,6 +29,22 @@ public class ScenarioTimelineBoundaryTests
     // ---------------- dấu bằng
 
     [Fact]
+    public void a_close_exactly_at_the_pivot_on_the_candidate_candle_is_not_a_breakout()
+    {
+        // HIỆN TRẠNG được ghim: tín hiệu cần đóng cửa CHẶT trên đỉnh trước (đỉnh 100,4); đổi sang >= thì đổi số liệu nên phải chạy lại back-test trực tiếp
+        Timeline(Bars(Flat(60), C(100.4m))).Instances.Should().BeEmpty();
+        Timeline(Bars(Flat(60), C(100.5m))).Instances.Should().ContainSingle(i => i.Key == ScenarioKeys.Breakout55);
+    }
+
+    [Fact]
+    public void a_close_exactly_at_the_support_on_the_candidate_candle_is_not_a_breakdown()
+    {
+        // đáy trước 99,6: đóng cửa đúng 99,6 chưa phải thủng; 99,5 mới là thủng
+        Timeline(Bars(Flat(60), C(99.6m))).Instances.Should().BeEmpty();
+        Timeline(Bars(Flat(60), C(99.5m))).Instances.Should().ContainSingle(i => i.Key == ScenarioKeys.Breakdown20 || i.Key == ScenarioKeys.BearTrap);
+    }
+
+    [Fact]
     public void a_close_exactly_at_the_pivot_after_a_breakout_is_not_a_return_below_it()
     {
         var t = Timeline(Bars(Flat(60), C(103m, 100.4m, 101m, 101m, 101m, 101m)));

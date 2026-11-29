@@ -118,6 +118,23 @@ describe('SymbolTimelineComponent: thẻ Kịch bản hiện tại so với lị
     (fixture.nativeElement.querySelector('[data-testid="scenario-own-date"]') as HTMLElement).click();
     fixture.detectChanges();
 
-    expect(chart.focusDate).toBe('2026-05-04T00:00:00');
+    expect(chart.focusDate).toEqual({ date: '2026-05-04T00:00:00', seq: 1 });
+  });
+
+  it('clicking the same past date again hands the chart a new request so it can focus again', () => {
+    setup(true);
+    click('tong-hop');
+    const chart = fixture.debugElement.query(By.directive(IndicatorChartComponent)).componentInstance as IndicatorChartComponent;
+    const button = () => fixture.nativeElement.querySelector('[data-testid="scenario-own-date"]') as HTMLElement;
+
+    button().click();
+    fixture.detectChanges();
+    const first = chart.focusDate;
+    button().click();
+    fixture.detectChanges();
+
+    expect(chart.focusDate!.date).toBe(first!.date);
+    expect(chart.focusDate!.seq).toBe(first!.seq + 1);
+    expect(chart.focusDate).not.toBe(first);
   });
 });

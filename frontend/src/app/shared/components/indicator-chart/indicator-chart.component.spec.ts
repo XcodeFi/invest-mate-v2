@@ -730,7 +730,7 @@ describe('IndicatorChartComponent', () => {
       await frame();   // chart mới dựng bỏ qua setVisibleLogicalRange tới khung đầu tiên
       const before = (component as any).charts;
 
-      fixture.componentRef.setInput('focusDate', dates[20]);
+      fixture.componentRef.setInput('focusDate', { date: dates[20], seq: 1 });
       fixture.detectChanges();
 
       const r = visible()!;
@@ -744,9 +744,9 @@ describe('IndicatorChartComponent', () => {
       const charts = (component as any).charts as { timeScale: () => { setVisibleLogicalRange: (r: { from: number; to: number }) => void } }[];
       const spy = spyOn(charts[charts.length - 1].timeScale(), 'setVisibleLogicalRange');   // lightweight-charts tự kẹp khoảng nhìn nên kiểm điều ta yêu cầu
 
-      fixture.componentRef.setInput('focusDate', '2099-01-01T00:00:00Z');
+      fixture.componentRef.setInput('focusDate', { date: '2099-01-01T00:00:00Z', seq: 1 });
       fixture.detectChanges();
-      fixture.componentRef.setInput('focusDate', '1999-01-01T00:00:00Z');
+      fixture.componentRef.setInput('focusDate', { date: '1999-01-01T00:00:00Z', seq: 2 });
       fixture.detectChanges();
 
       expect(spy.calls.allArgs()).toEqual([[{ from: N - 1 - 30, to: N - 1 + 30 }], [{ from: -30, to: 30 }]]);
@@ -758,7 +758,23 @@ describe('IndicatorChartComponent', () => {
       const charts = (component as any).charts as { timeScale: () => { setVisibleLogicalRange: (r: { from: number; to: number }) => void } }[];
       const spy = spyOn(charts[charts.length - 1].timeScale(), 'setVisibleLogicalRange');
 
-      fixture.componentRef.setInput('focusDate', dates[20]);
+      fixture.componentRef.setInput('focusDate', { date: dates[20], seq: 1 });
+      fixture.detectChanges();
+
+      expect(spy.calls.allArgs()).toEqual([[{ from: 20 - 30, to: 20 + 30 }]]);
+    });
+
+    it('the same date asked again with a new seq re-focuses after the user panned away', async () => {
+      setInputs(layers([]));
+      await frame();
+      const charts = (component as any).charts as { timeScale: () => { setVisibleLogicalRange: (r: { from: number; to: number }) => void } }[];
+      const spy = spyOn(charts[charts.length - 1].timeScale(), 'setVisibleLogicalRange').and.callThrough();
+
+      fixture.componentRef.setInput('focusDate', { date: dates[20], seq: 1 });
+      fixture.detectChanges();
+      charts[charts.length - 1].timeScale().setVisibleLogicalRange({ from: 60, to: 100 });   // người dùng kéo đi chỗ khác
+      spy.calls.reset();
+      fixture.componentRef.setInput('focusDate', { date: dates[20], seq: 2 });
       fixture.detectChanges();
 
       expect(spy.calls.allArgs()).toEqual([[{ from: 20 - 30, to: 20 + 30 }]]);
@@ -767,7 +783,7 @@ describe('IndicatorChartComponent', () => {
     it('a null focusDate leaves the range alone', async () => {
       setInputs(layers([]));
       await frame();
-      fixture.componentRef.setInput('focusDate', dates[10]);
+      fixture.componentRef.setInput('focusDate', { date: dates[10], seq: 1 });
       fixture.detectChanges();
       const r1 = visible()!;
 

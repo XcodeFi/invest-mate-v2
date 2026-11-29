@@ -1,4 +1,5 @@
 using FluentAssertions;
+using InvestmentApp.Application.MarketData.Patterns;
 using InvestmentApp.Application.MarketData.Scenarios;
 using Xunit;
 
@@ -95,10 +96,44 @@ public class ScenarioSnapshotPinTests
     }
 
     [Fact]
-    public void a_bullish_row_outcome_counts_plus_the_skipped_and_censored_account_for_every_episode()
+    public void a_bullish_row_outcome_counts_add_up_to_its_episodes()
     {
         foreach (var r in Snap.Rows.Where(r => r.Bullish != null))
-            (r.Bullish!.Success + r.Bullish.StopFirst + r.Bullish.Timeout).Should().Be(r.Episodes, $"{r.Key} {r.Bucket}: ba kết cục phủ hết các lần");
+            (r.Bullish!.Success + r.Bullish.StopFirst + r.Bullish.Timeout).Should().Be(r.Episodes, $"{r.Key} {r.Bucket}: ba kết cục phủ hết các lần đã tính");
+    }
+
+    /// <summary>Số lần bị bỏ qua (giá mở cửa chạm trần) và bị cắt (hết dữ liệu trước khi ra kết cục) nằm NGOÀI số lần đã tính; ghim từng số của lần chạy ngày 29/11/2026.</summary>
+    [Theory]
+    [InlineData("bear-trap", "0", 1, 2)]
+    [InlineData("bear-trap", "1-5", 2, 0)]
+    [InlineData("failed-breakout", "0", 0, 4)]
+    [InlineData("failed-breakout", "1-5", 0, 4)]
+    [InlineData("breakout-55", "0", 8, 0)]
+    [InlineData("breakout-55", "1-5", 21, 0)]
+    [InlineData("breakout-20", "0", 15, 0)]
+    [InlineData("breakout-20", "1-5", 19, 0)]
+    [InlineData("breakdown-20", "0", 0, 20)]
+    [InlineData("breakdown-20", "1-5", 0, 19)]
+    public void each_row_pins_its_skipped_and_censored_counts_which_are_outside_the_episodes(string key, string bucket, int skipped, int censored)
+    {
+        var r = Snap.Rows.Single(x => x.Key == key && x.Bucket == bucket);
+
+        r.Skipped.Should().Be(skipped);
+        r.Censored.Should().Be(censored);
+    }
+
+    [Fact]
+    public void a_percentage_exactly_on_a_half_tenth_rounds_away_from_zero()
+    {
+        // 80 lần: 1/80 = 1,25% -> 1,3 (làm tròn chẵn sẽ ra 1,2); 3/80 = 3,75% -> 3,8; 9/80 = 11,25% -> 11,3
+        var snap = new ScenarioSnapshot(new DateTime(2026, 11, 29), new DateTime(2023, 11, 29), new DateTime(2026, 11, 27), "30 mã VN30 hiện tại", new[]
+        {
+            new ScenarioRowRaw("breakout-20", "0", 80, 40, 0, 0, new BullishRaw(1, 70, 9, new ExcursionRaw(1.0, 2.0), new ExcursionRaw(1.0, 2.0)), null),
+            new ScenarioRowRaw("breakout-55", "0", 80, 40, 0, 0, new BullishRaw(3, 68, 9, new ExcursionRaw(1.0, 2.0), new ExcursionRaw(1.0, 2.0)), null)
+        });
+
+        ScenarioStatsBuilder.Match(snap, "breakout-20", "0", Now)!.Outcomes.Select(o => o.Pct).Should().Equal(1.3m, 87.5m, 11.3m);
+        ScenarioStatsBuilder.Match(snap, "breakout-55", "0", Now)!.Outcomes.Select(o => o.Pct).Should().Equal(3.8m, 85m, 11.3m);
     }
 
     [Fact]

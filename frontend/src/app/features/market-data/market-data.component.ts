@@ -16,7 +16,7 @@ import { WatchlistService } from '../../core/services/watchlist.service';
 import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
 import { UppercaseDirective } from '../../shared/directives/uppercase.directive';
 import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
-import { IndicatorChartComponent } from '../../shared/components/indicator-chart/indicator-chart.component';
+import { ChartFocusRequest, IndicatorChartComponent } from '../../shared/components/indicator-chart/indicator-chart.component';
 import { GroupLayers, IndicatorChartCandles, IndicatorChartMarker } from '../../shared/components/indicator-chart/indicator-chart.types';
 import { buildGroupLayers, TaGroup } from '../../shared/indicators/ta-group-layers';
 import { firstStarredGroup } from '../../shared/indicators/ta-group-stars';
@@ -262,7 +262,7 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
 
         <!-- Ghi chú chất lượng giá và khối Cách đọc: nằm NGOÀI khối dính để không làm khối dính cao thêm -->
         <app-series-adjusted-notes [series]="selectedGroup ? currentSeries : null"></app-series-adjusted-notes>
-        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop'" [scenario]="analysis?.currentScenario" (dateSelected)="chartFocusDate = $event"></app-current-scenario-card>
+        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop'" [scenario]="analysis?.currentScenario" (dateSelected)="focusChart($event)"></app-current-scenario-card>
         @if (currentSeries && trapMarkers.length > 0) {
           <p class="mb-4 text-xs text-gray-600" data-testid="trap-legend">
             Mốc bẫy trên biểu đồ (xác nhận sau 5 phiên, không phải dự báo): <strong>▼ Bẫy tăng</strong> = giá vượt đỉnh 20 phiên rồi đóng cửa trở lại dưới pivot trong 5 phiên;
@@ -887,7 +887,12 @@ export class MarketDataComponent implements OnInit {
   /** Mốc bẫy đã xác nhận (t+5) của mã đang xem, vẽ trên biểu đồ. Tính một lần mỗi lần dựng lớp để biểu đồ không bị vẽ lại vô ích. */
   trapMarkers: IndicatorChartMarker[] = [];
   /** Ngày (ISO) đưa biểu đồ tới khi bấm một lần trước của chính mã ở thẻ kịch bản. */
-  chartFocusDate: string | null = null;
+  chartFocusDate: ChartFocusRequest | null = null;
+
+  /** Mỗi lần bấm là một yêu cầu mới (seq tăng) để bấm lại đúng ngày cũ vẫn đưa chart về ngày đó. */
+  focusChart(date: string): void {
+    this.chartFocusDate = { date, seq: (this.chartFocusDate?.seq ?? 0) + 1 };
+  }
   get patternCandidate(): PatternCandidate | null { return this.analysis?.patternCandidates?.[0] ?? null; }
   setShowPattern(on: boolean): void {
     this.showPattern = on;

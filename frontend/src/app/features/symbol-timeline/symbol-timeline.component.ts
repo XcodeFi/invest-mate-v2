@@ -13,7 +13,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
 import { NumMaskDirective } from '../../shared/directives/num-mask.directive';
 import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
-import { IndicatorChartComponent } from '../../shared/components/indicator-chart/indicator-chart.component';
+import { ChartFocusRequest, IndicatorChartComponent } from '../../shared/components/indicator-chart/indicator-chart.component';
 import { GroupLayers, IndicatorChartCandles, IndicatorChartMarker } from '../../shared/components/indicator-chart/indicator-chart.types';
 import { firstStarredGroup } from '../../shared/indicators/ta-group-stars';
 import { IndicatorGroupBarComponent } from '../../shared/components/indicator-group-bar/indicator-group-bar.component';
@@ -306,7 +306,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         } @else {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-loading">Đang tải biểu đồ...</p>
         }
-        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop'" [scenario]="currentScenario" (dateSelected)="chartFocusDate = $event"></app-current-scenario-card>
+        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop'" [scenario]="currentScenario" (dateSelected)="focusChart($event)"></app-current-scenario-card>
         @if (trapCount > 0) {
           <p class="mt-1 text-xs text-gray-600" data-testid="trap-legend">
             Mốc bẫy (xác nhận sau 5 phiên, không phải dự báo): <strong>▼ Bẫy tăng</strong> = vượt đỉnh 20 phiên rồi đóng cửa trở lại dưới pivot trong 5 phiên;
@@ -723,7 +723,12 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
   get historicalStats(): HistoricalStats | null { return this.analysis?.historicalStats ?? null; }
   get currentScenario(): CurrentScenario | null { return this.analysis?.currentScenario ?? null; }
   /** Ngày (ISO) đưa biểu đồ tới khi bấm một lần trước của chính mã ở thẻ kịch bản (khác focus của URL: cái đó cuộn danh sách dòng thời gian). */
-  chartFocusDate: string | null = null;
+  chartFocusDate: ChartFocusRequest | null = null;
+
+  /** Mỗi lần bấm là một yêu cầu mới (seq tăng) để bấm lại đúng ngày cũ vẫn đưa chart về ngày đó. */
+  focusChart(date: string): void {
+    this.chartFocusDate = { date, seq: (this.chartFocusDate?.seq ?? 0) + 1 };
+  }
   setShowPattern(on: boolean): void {
     this.showPattern = on;
     this.refreshChart();

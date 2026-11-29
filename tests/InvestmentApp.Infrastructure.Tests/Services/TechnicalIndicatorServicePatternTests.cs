@@ -138,6 +138,19 @@ public class TechnicalIndicatorServicePatternTests
     }
 
     [Fact]
+    public async Task the_service_hands_the_builder_the_real_snapshot_so_the_card_carries_the_matching_historical_row()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, FlatThen(103m)));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        var state = result.CurrentScenario!.States.Should().ContainSingle().Subject;
+        state.HistoricalMatch.Should().NotBeNull("snapshot null thì thẻ luôn ghi 'Chưa có số liệu lịch sử'");
+        state.HistoricalMatchNote.Should().BeNull();
+        (state.HistoricalMatch!.Episodes, state.HistoricalMatch.Clusters).Should().Be((226, 60), "đúng dòng breakout-55 nhóm tuổi 0 của lần chạy 29/11/2026");
+    }
+
+    [Fact]
     public async Task an_unadjusted_series_gets_no_trap_events_because_a_split_gap_would_fake_a_breakout()
     {
         Prices(RangeThenFailedBreakout(adjusted: false));
