@@ -67,10 +67,23 @@ public static class ScenarioStatsBuilder
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     /// <summary>
-    /// Lần chạy back-test v2 trên chuỗi đã điều chỉnh đã lưu của VN30. CHƯA có: bản nháp dựng bằng dữ liệu giả; số liệu thật được thêm vào đây sau lần chạy trực tiếp
-    /// (xem docs/project-context.md), cùng test ghim số. Null thì thẻ vẫn hiện trạng thái nhưng ghi "chưa có số liệu".
+    /// Lần chạy back-test v2 trực tiếp (chỉ đọc) ngày 29/11/2026 trên chuỗi đã điều chỉnh đã lưu của 30 mã VN30 hiện tại, 29/11/2023 đến 27/11/2026. Sinh bằng ScenarioBacktestLive
+    /// (Infrastructure.Tests); không sửa tay. Số liệu mô tả quá khứ trong mẫu, KHÔNG phải dự báo. Quá 180 ngày thì thẻ tự ghi cảnh báo cần chạy lại (xem docs/project-context.md).
     /// </summary>
-    public static readonly ScenarioSnapshot? Snapshot = null;
+    public static readonly ScenarioSnapshot? Snapshot =
+    new ScenarioSnapshot(new DateTime(2026, 11, 29), new DateTime(2023, 11, 29), new DateTime(2026, 11, 27), "30 mã VN30 hiện tại", new[]
+    {
+        new ScenarioRowRaw("bear-trap", "0", 205, 56, 1, 2, new BullishRaw(51, 100, 54, new ExcursionRaw(1.4, 3.9), new ExcursionRaw(3.7, 8.6)), null),
+        new ScenarioRowRaw("bear-trap", "1-5", 200, 55, 2, 0, new BullishRaw(47, 94, 59, new ExcursionRaw(1.1, 4.0), new ExcursionRaw(3.4, 8.5)), null),
+        new ScenarioRowRaw("failed-breakout", "0", 215, 72, 0, 4, null, new BearishRaw(new[] { new ForwardRaw(5, -4.9, -0.2, 5.6), new ForwardRaw(10, -6.6, 0.1, 7.8), new ForwardRaw(20, -9.4, -0.3, 11.2) }, 104, new ExcursionRaw(4.4, 13.5), null)),
+        new ScenarioRowRaw("failed-breakout", "1-5", 168, 74, 0, 4, null, new BearishRaw(new[] { new ForwardRaw(5, -4.0, 0.0, 4.9), new ForwardRaw(10, -5.6, 0.3, 7.6), new ForwardRaw(20, -8.0, -0.4, 13.1) }, 76, new ExcursionRaw(4.0, 13.7), null)),
+        new ScenarioRowRaw("breakout-55", "0", 226, 60, 8, 0, new BullishRaw(60, 159, 7, new ExcursionRaw(1.9, 5.0), new ExcursionRaw(1.8, 5.6)), null),
+        new ScenarioRowRaw("breakout-55", "1-5", 173, 57, 21, 0, new BullishRaw(57, 105, 11, new ExcursionRaw(1.8, 5.7), new ExcursionRaw(2.4, 7.0)), null),
+        new ScenarioRowRaw("breakout-20", "0", 276, 64, 15, 0, new BullishRaw(58, 212, 6, new ExcursionRaw(1.8, 4.1), new ExcursionRaw(1.8, 5.1)), null),
+        new ScenarioRowRaw("breakout-20", "1-5", 212, 64, 19, 0, new BullishRaw(51, 148, 13, new ExcursionRaw(1.7, 4.2), new ExcursionRaw(2.2, 5.9)), null),
+        new ScenarioRowRaw("breakdown-20", "0", 362, 54, 0, 20, null, new BearishRaw(new[] { new ForwardRaw(5, -5.5, 0.5, 6.7), new ForwardRaw(10, -7.2, 0.4, 8.7), new ForwardRaw(20, -7.8, 0.4, 11.3) }, 170, new ExcursionRaw(4.7, 14.2), 201)),
+        new ScenarioRowRaw("breakdown-20", "1-5", 271, 55, 0, 19, null, new BearishRaw(new[] { new ForwardRaw(5, -6.0, 0.3, 6.1), new ForwardRaw(10, -8.6, 0.1, 7.9), new ForwardRaw(20, -7.8, 0.0, 10.7) }, 127, new ExcursionRaw(4.7, 15.4), 110)),
+    });
 
     /// <summary>Dòng số liệu cho (kịch bản, nhóm tuổi), hoặc null khi không có.</summary>
     public static ScenarioHistoricalMatch? Match(ScenarioSnapshot? snap, string key, string bucket, DateTimeOffset now)
