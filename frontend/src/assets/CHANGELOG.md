@@ -2,6 +2,12 @@
 
 ---
 
+## [v2.134.1] — 2026-11-29 · Kho dòng tiền có job làm mới riêng
+
+### Sửa lỗi
+
+- Kho dòng tiền (khối ngoại, tự doanh, thoả thuận) không bao giờ được lấp đầy trên môi trường thật: lượt làm mới nằm cuối job giá, mà job giá chạy 09:00-14:45 còn lượt làm mới chỉ làm việc sau 15:30 (giờ Việt Nam). Nay có job riêng `/internal/jobs/daily-flow` chạy sau giờ đóng cửa; người vận hành cần tạo lịch cho job này (hướng dẫn trong tài liệu triển khai). Chưa có lịch thì kho vẫn rỗng như trước, không lỗi.
+
 ## [v2.134.0] — 2026-11-29 · Dòng tiền khối ngoại và tự doanh trên biểu đồ
 
 ### Tính năng mới
