@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.130.3] — 2026-11-30 · Số liệu doanh nghiệp: lỗi nguồn dữ liệu được ghi nhận rõ hơn
+## [v2.130.3] — 2026-11-29 · Số liệu doanh nghiệp: lỗi nguồn dữ liệu được ghi nhận rõ hơn
 
 ### Nội bộ
 

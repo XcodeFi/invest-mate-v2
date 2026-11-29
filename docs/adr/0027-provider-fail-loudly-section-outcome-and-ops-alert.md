@@ -1,7 +1,7 @@
 # ADR-0027 — Provider số liệu doanh nghiệp hỏng phải ra tiếng: phân loại lỗi từng khối, đếm theo số mã phân biệt, kênh cảnh báo vận hành tách khỏi cảnh báo người dùng
 
 - **Status:** Accepted (số ADR tạm, root đánh số lại khi merge)
-- **Date:** 2026-11-30
+- **Date:** 2026-11-29
 - **Related plan:** `docs/plans/p1-provider-fail-loudly.md` (Phần A)
 - **Affected layers:** Application (giao diện, kiểu kết quả) / Infrastructure (provider, bộ đếm, kênh log) / Api (đăng ký DI, cấu hình)
 

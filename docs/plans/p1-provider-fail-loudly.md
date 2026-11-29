@@ -189,7 +189,7 @@ Bước 3 quan trọng hơn vẻ ngoài của nó: ngưỡng đặt trên giấy
 
 ---
 
-## Phần A: đã làm (2026-11-30, nhánh feat/provider-fail-loudly, ADR-0027)
+## Phần A: đã làm (2026-11-29, nhánh feat/provider-fail-loudly, ADR-0027)
 
 - A1: `SectionOutcome<T>` / `SectionFailure`; `ComprehensiveStockData.SectionFailures` là carrier (không ra DTO nào, có test). Hủy của người dùng ném lại chỉ khi `ct.IsCancellationRequested`; hết hạn HttpClient là Upstream.
 - A2: vỏ rỗng nâng lên ContractDrift ở tầng query bằng `HasAnyValue`. Ngoại lệ so với plan: `foreignTrading` không bị coi là vỏ rỗng (giá trị 0 là số thật); hai phần lõi cùng rỗng là mã sai, không tính.
