@@ -1,3 +1,4 @@
+using InvestmentApp.Application.Common;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.MarketData.Valuation;
 using InvestmentApp.Infrastructure.Services.Hmoney;
@@ -64,7 +65,12 @@ public class ValuationPictureService : IValuationPictureService
 
         // Mã ngoài kho sàng lọc (hoặc kho chưa có): KHÔNG gọi nguồn; chỉ phục vụ số liệu đã lưu nếu có.
         var income = await EnsureIncomeAsync(sym, inUniverse, ct);
-        if (!inUniverse && income == null) return null;
+        if (!inUniverse && income == null)
+        {
+            // Kho sàng lọc chưa có (không biết mã có trong dữ liệu hay không): đừng nói "không có trong dữ liệu sàng lọc", nói thử lại sau (503).
+            if (snapshot.UnavailableReason != null) throw new DataSourceUnavailableException("Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.");
+            return null;
+        }
 
         var growth = income == null ? new IncomeGrowthResult() : IncomeGrowth.Compute(income.Quarters);
         var picture = ValuationSummary.Build(sym, industry, growth, income?.FetchedAtUtc, income?.RevenueLabel);

@@ -94,6 +94,23 @@ describe('ScreenerComponent: so sánh nhóm ngành', () => {
     expect(cellOf('screener-tag-pe').textContent).not.toContain('P80');
   });
 
+  it('the P/E cell renders the pe4q metric of the row, never the ROE or P/B metric (distinct values prove which one is read)', () => {
+    const ind = industry();
+    ind.metrics = [
+      { key: 'pe4q', value: 7, peerCount: 21, comparable: true, median: 9.8, p25: 7, p75: 14, percentile: 11, vsMedianPct: -28.6 },
+      { key: 'pb4q', value: 1, peerCount: 22, comparable: true, median: 1.2, p25: 1, p75: 2, percentile: 33, vsMedianPct: -16.7 },
+      { key: 'roe', value: 18, peerCount: 23, comparable: true, median: 12, p25: 8, p75: 16, percentile: 88, vsMedianPct: 50 },
+      { key: 'marketCap', value: 20000, peerCount: 24, comparable: true, median: 3000, p25: 900, p75: 8000, percentile: 99, vsMedianPct: 566 }
+    ];
+    setup(result([row('AAA', { industry: ind })]));
+
+    const pe = qa('screener-tag-pe')[0].textContent!;
+    expect(pe).toContain('P11 (n=21)');
+    expect(pe).not.toContain('P88');
+    expect(pe).not.toContain('P33');
+    expect(qa('screener-tag-roe')[0].textContent).toContain('P88 (n=23)');
+  });
+
   it('a row without P/E shows a dash with no number, and still shows why it cannot be compared', () => {
     const ind = industry();
     ind.metrics[0] = { key: 'pe4q', value: null, peerCount: 20, comparable: false, reason: 'not_applicable_loss' };

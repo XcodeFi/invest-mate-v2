@@ -149,6 +149,153 @@ public class ValuationInfraTests
             .Should().Throw<FormatException>();
     }
 
+    // ---- #235 vòng 2: giá trị null hay không phải số là null, KHÔNG BAO GIỜ 0 (mỗi loại trường số)
+
+    private static string Report(string revenueKey, string profitKey, string revenueValues, string profitValues)
+        => "{\"status\":200,\"data\":{\"headers\":[{\"year\":2026,\"quarter\":4},{\"year\":2026,\"quarter\":3},{\"year\":2026,\"quarter\":2},{\"year\":2026,\"quarter\":1}],"
+         + "\"rows\":[{\"key\":\"" + revenueKey + "\",\"name\":\"Doanh thu\",\"values\":" + revenueValues + "},"
+         + "{\"key\":\"" + profitKey + "\",\"name\":\"Lợi nhuận sau thuế\",\"values\":" + profitValues + "}]}}";
+
+    [Theory]
+    [InlineData("isa3", "isa20")]
+    [InlineData("total_revenue", "isa22")]
+    public void A_null_or_non_number_value_is_null_never_zero_for_both_revenue_and_profit_rows(string revenueKey, string profitKey)
+    {
+        // quý 4: null, quý 3: chuỗi, quý 2: true, quý 1: số thật
+        var json = Report(revenueKey, profitKey, "[null,\"abc\",true,12.5]", "[null,\"7\",{},-3.25]");
+
+        var q = IncomeReportParser.Parse(json);
+
+        q.Select(x => x.Revenue).Should().Equal(null, null, null, 12.5m);
+        q.Select(x => x.NetProfit).Should().Equal(null, null, null, -3.25m);
+    }
+
+    [Fact]
+    public void A_real_zero_stays_zero_and_a_short_values_array_gives_null_for_the_missing_quarters()
+    {
+        var q = IncomeReportParser.Parse(Report("isa3", "isa20", "[0,5]", "[0]"));
+
+        q.Should().HaveCount(4);
+        q[0].Revenue.Should().Be(0m, "số 0 thật của nguồn không bị đổi thành null");
+        q[0].NetProfit.Should().Be(0m);
+        q[1].Revenue.Should().Be(5m);
+        q[1].NetProfit.Should().BeNull();
+        q[2].Revenue.Should().BeNull();
+        q[3].NetProfit.Should().BeNull();
+    }
+
+    // ---- #235 vòng 2: ghim biểu diễn Decimal128 của tiền
+
+    [Fact]
+    public void The_money_fields_are_pinned_to_Decimal128_both_by_attribute_and_in_the_serialised_bson()
+    {
+        foreach (var name in new[] { nameof(QuarterlyIncomeDocument.Revenue), nameof(QuarterlyIncomeDocument.NetProfit) })
+        {
+            var attr = typeof(QuarterlyIncomeDocument).GetProperty(name)!
+                .GetCustomAttributes(typeof(MongoDB.Bson.Serialization.Attributes.BsonRepresentationAttribute), false)
+                .Cast<MongoDB.Bson.Serialization.Attributes.BsonRepresentationAttribute>().SingleOrDefault();
+            attr.Should().NotBeNull($"{name} phải ghim biểu diễn, không dựa vào mặc định của driver");
+            attr!.Representation.Should().Be(BsonType.Decimal128, name);
+        }
+
+        var doc = SymbolIncomeStore.ToDocument(new CachedIncome("FPT", DateTime.UtcNow, DateTime.UtcNow,
+            new[] { new QuarterlyIncome(2026, 2, 13788.5035m, -2570.3391m) })).ToBsonDocument();
+        var q = doc["Quarters"].AsBsonArray[0].AsBsonDocument;
+        q["Revenue"].BsonType.Should().Be(BsonType.Decimal128);
+        q["NetProfit"].BsonType.Should().Be(BsonType.Decimal128);
+        q["NetProfit"].AsDecimal128.Should().Be(MongoDB.Bson.Decimal128.Parse("-2570.3391"));
+    }
+
+    // ---- #235 vòng 2: đúng biên 60 phút và 24 giờ (hết cửa sổ thì gọi lại, một giây trước đó thì chưa)
+
+    [Fact]
+    public async Task The_failure_window_ends_exactly_at_60_minutes()
+    {
+        var (sut, source, _, time, _) = Build(Peers());
+        source.Fail = () => new HttpRequestException("500");
+        await sut.GetAsync("P1");
+
+        time.Advance(TimeSpan.FromMinutes(60) - TimeSpan.FromSeconds(1));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(1, "59 phút 59 giây: vẫn trong cửa sổ");
+
+        time.Advance(TimeSpan.FromSeconds(1));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(2, "đúng 60 phút: hết cửa sổ");
+    }
+
+    [Fact]
+    public async Task The_empty_reply_window_ends_exactly_at_24_hours()
+    {
+        var (sut, source, _, time, _) = Build(Peers());
+        source.Result = () => Array.Empty<QuarterlyIncome>();
+        await sut.GetAsync("P1");
+
+        time.Advance(TimeSpan.FromHours(24) - TimeSpan.FromSeconds(1));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(1);
+
+        time.Advance(TimeSpan.FromSeconds(1));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task With_older_numbers_the_failure_and_empty_windows_end_at_the_same_exact_boundaries()
+    {
+        foreach (var (empty, window) in new[] { (false, TimeSpan.FromHours(1)), (true, TimeSpan.FromHours(24)) })
+        {
+            var (sut, source, store, time, _) = Build(Peers());
+            store.Data["P1"] = new CachedIncome("P1", Now.UtcDateTime.AddDays(-100), Now.UtcDateTime.AddDays(-100), Quarters(2026, 2));
+            if (empty) source.Result = () => Array.Empty<QuarterlyIncome>(); else source.Fail = () => new HttpRequestException("500");
+            await sut.GetAsync("P1");
+
+            time.Advance(window - TimeSpan.FromSeconds(1));
+            await sut.GetAsync("P1");
+            source.Calls.Should().Be(1, $"empty={empty}: một giây trước biên");
+
+            time.Advance(TimeSpan.FromSeconds(1));
+            await sut.GetAsync("P1");
+            source.Calls.Should().Be(2, $"empty={empty}: đúng biên");
+        }
+    }
+
+    // ---- #235 vòng 2: kho sàng lọc chưa có KHÔNG được nói "không có trong dữ liệu sàng lọc"
+
+    [Fact]
+    public async Task An_unavailable_screener_with_no_stored_numbers_throws_a_503_style_exception_with_the_retry_wording_and_calls_nothing()
+    {
+        var (sut, source, _, _, screener) = Build();
+        screener.Unavailable = "Dữ liệu sàng lọc quá cũ";
+
+        var act = () => sut.GetAsync("FPT");
+
+        (await act.Should().ThrowAsync<InvestmentApp.Application.Common.DataSourceUnavailableException>())
+            .Which.Message.Should().Be("Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.");
+        source.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task An_unavailable_screener_still_serves_stored_numbers_without_throwing()
+    {
+        var (sut, source, store, _, screener) = Build();
+        screener.Unavailable = "Dữ liệu sàng lọc quá cũ";
+        store.Data["FPT"] = new CachedIncome("FPT", Now.UtcDateTime.AddDays(-60), Now.UtcDateTime.AddDays(-60), Quarters(2026, 2));
+
+        var p = await sut.GetAsync("FPT");
+
+        p!.IncomeDataThrough.Should().Be("Q2/2026");
+        source.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_healthy_screener_and_a_symbol_outside_it_is_still_null_not_the_unavailable_exception()
+    {
+        var (sut, _, _, _, _) = Build(Peers());
+
+        (await sut.GetAsync("ZZZ")).Should().BeNull();
+    }
+
     private sealed class StubHandler(HttpStatusCode code, string body) : HttpMessageHandler
     {
         public List<string> Urls = new();
@@ -454,16 +601,6 @@ public class ValuationInfraTests
         var p = await sut.GetAsync("ZZZ");
 
         p!.IncomeDataThrough.Should().Be("Q2/2026");
-        source.Calls.Should().Be(0);
-    }
-
-    [Fact]
-    public async Task When_the_screener_has_nothing_the_service_does_not_call_the_source_for_anyone()
-    {
-        var (sut, source, _, _, screener) = Build();
-        screener.Unavailable = "Dữ liệu sàng lọc quá cũ";
-
-        (await sut.GetAsync("FPT")).Should().BeNull();
         source.Calls.Should().Be(0);
     }
 

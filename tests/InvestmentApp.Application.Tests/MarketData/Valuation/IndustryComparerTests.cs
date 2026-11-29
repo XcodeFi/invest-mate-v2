@@ -108,6 +108,36 @@ public class IndustryComparerTests
     }
 
     [Fact]
+    public void A_group_whose_roe_median_is_not_positive_still_gets_a_percentile_but_no_percent_versus_median()
+    {
+        // ROE của nhóm: -12, -9, -6, -3, -1, -0,5 → trung vị -4,5 (≤ 0); mã đang xét có ROE -6 (đứng thứ ba từ dưới)
+        var roes = new decimal[] { -12m, -9m, -6m, -3m, -1m, -0.5m };
+        var rows = Group("G", 6, i => 8m + i, i => roes[i]);
+
+        var m = IndustryComparer.CompareAll(rows)["G2"].Metrics.Single(x => x.Key == "roe");
+
+        m.Comparable.Should().BeTrue();
+        m.Median.Should().Be(-4.5m);
+        m.Median!.Value.Should().BeLessThanOrEqualTo(0);
+        m.Percentile.Should().Be(42, "100 × (2 mã thấp hơn + nửa mã bằng chính nó) / 6 = 41,67 → 42");
+        m.VsMedianPct.Should().BeNull("chia cho trung vị ≤ 0 không có nghĩa: không in phần trăm chênh");
+    }
+
+    [Fact]
+    public void A_group_whose_roe_median_is_exactly_zero_also_has_no_percent_versus_median()
+    {
+        // trung vị 0 (hai mã giữa -1 và +1): ROE đúng 0 bị coi là chưa có số, nên dùng -1 và 1
+        var roes = new decimal[] { -8m, -4m, -1m, 1m, 4m, 8m };
+        var rows = Group("G", 6, i => 8m + i, i => roes[i]);
+
+        var m = IndustryComparer.CompareAll(rows)["G3"].Metrics.Single(x => x.Key == "roe");
+
+        m.Median.Should().Be(0m);
+        m.VsMedianPct.Should().BeNull();
+        m.Percentile.Should().Be(58, "100 × (3 + 0,5) / 6 = 58,33");
+    }
+
+    [Fact]
     public void Zero_pe_pb_and_roe_from_the_source_mean_missing_not_a_value_and_stay_out_of_the_set()
     {
         var rows = Group("G", 5, i => 8m + i).Concat(new[] { R("Z", "G", 0m, 0m, 0m) }).ToList();

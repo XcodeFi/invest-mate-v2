@@ -1,4 +1,5 @@
 using FluentValidation;
+using InvestmentApp.Application.Common;
 using InvestmentApp.Application.CompanyDossiers.Gate;
 using InvestmentApp.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
@@ -107,6 +108,7 @@ public class ExceptionMiddleware
             UnauthorizedAccessException => (int)HttpStatusCode.Unauthorized,
             ArgumentException => (int)HttpStatusCode.BadRequest,
             KeyNotFoundException => (int)HttpStatusCode.NotFound,
+            DataSourceUnavailableException => (int)HttpStatusCode.ServiceUnavailable,
             InvalidOperationException => (int)HttpStatusCode.Conflict,
             _ => (int)HttpStatusCode.InternalServerError
         };
@@ -116,6 +118,7 @@ public class ExceptionMiddleware
             UnauthorizedAccessException => "Unauthorized",
             ArgumentException => "Bad Request",
             KeyNotFoundException => "Not Found",
+            DataSourceUnavailableException => "Service Unavailable",
             InvalidOperationException => "Conflict",
             _ => "An error occurred"
         };

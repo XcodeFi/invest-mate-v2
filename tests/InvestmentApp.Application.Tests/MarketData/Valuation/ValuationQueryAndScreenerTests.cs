@@ -45,6 +45,31 @@ public class ValuationQueryAndScreenerTests
         await act.Should().ThrowAsync<KeyNotFoundException>();
     }
 
+    [Fact]
+    public async Task A_symbol_truly_outside_the_universe_says_it_is_not_in_the_screener_data()
+    {
+        var svc = new Mock<IValuationPictureService>();
+        svc.Setup(s => s.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((ValuationPicture?)null);
+
+        var act = async () => await new GetValuationPictureQueryHandler(svc.Object).Handle(new GetValuationPictureQuery { Symbol = "ZZZ" }, default);
+
+        (await act.Should().ThrowAsync<KeyNotFoundException>()).Which.Message.Should().Be("Mã ZZZ không có trong dữ liệu sàng lọc.");
+    }
+
+    [Fact]
+    public async Task An_unavailable_screener_is_not_turned_into_a_not_found_and_keeps_its_retry_wording()
+    {
+        var svc = new Mock<IValuationPictureService>();
+        svc.Setup(s => s.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvestmentApp.Application.Common.DataSourceUnavailableException("Dữ liệu sàng lọc tạm thời chưa có, thử lại sau."));
+
+        var act = async () => await new GetValuationPictureQueryHandler(svc.Object).Handle(new GetValuationPictureQuery { Symbol = "FPT" }, default);
+
+        var ex = (await act.Should().ThrowAsync<InvestmentApp.Application.Common.DataSourceUnavailableException>()).Which;
+        ex.Message.Should().Be("Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.");
+        ex.Message.Should().NotContain("không có trong dữ liệu sàng lọc");
+    }
+
     private static ScreenerRow R(string sym, string group, decimal pe, decimal roe = 20m)
         => new(sym, "HOSE", group, 2_000m, 20_000m, 1_000_000m, 20_000m, pe, 1m, roe, 5m, 100m, 60, 60, 60, 1m);
 
