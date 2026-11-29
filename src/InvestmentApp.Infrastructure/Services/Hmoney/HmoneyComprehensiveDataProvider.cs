@@ -78,9 +78,9 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             indexTask.ContinueWith(_ => { }, ct)
         );
 
-        var indicators = indicatorsTask.IsCompletedSuccessfully ? indicatorsTask.Result : null;
-        var company = companyTask.IsCompletedSuccessfully ? companyTask.Result : null;
-        var identity = identityTask.IsCompletedSuccessfully ? identityTask.Result : null;
+        var indicators = ValueOf(indicatorsTask);
+        var company = ValueOf(companyTask);
+        var identity = ValueOf(identityTask);
 
         // At minimum we need indicators or company data
         if (indicators == null && company == null)
@@ -153,69 +153,73 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
         }
 
         // Map income statements
-        if (incomeTask.IsCompletedSuccessfully && incomeTask.Result != null)
-            result.IncomeStatements = incomeTask.Result;
+        if (ValueOf(incomeTask) is { } incomeValue)
+            result.IncomeStatements = incomeValue;
 
         // Map peers
-        if (peersTask.IsCompletedSuccessfully && peersTask.Result != null)
-            result.Peers = peersTask.Result;
+        if (ValueOf(peersTask) is { } peersValue)
+            result.Peers = peersValue;
 
         // Map dividend events
-        if (dividendTask.IsCompletedSuccessfully && dividendTask.Result != null)
-            result.DividendEvents = dividendTask.Result;
+        if (ValueOf(dividendTask) is { } dividendValue)
+            result.DividendEvents = dividendValue;
 
         // Map business plan
-        if (planTask.IsCompletedSuccessfully && planTask.Result != null)
-            result.BusinessPlan = planTask.Result;
+        if (ValueOf(planTask) is { } planValue)
+            result.BusinessPlan = planValue;
 
         // Map analyst reports
-        if (reportsTask.IsCompletedSuccessfully && reportsTask.Result != null)
-            result.AnalystReports = reportsTask.Result;
+        if (ValueOf(reportsTask) is { } reportsValue)
+            result.AnalystReports = reportsValue;
 
         // Map foreign trading
-        if (foreignTask.IsCompletedSuccessfully && foreignTask.Result != null)
-            result.ForeignTrading = foreignTask.Result;
+        if (ValueOf(foreignTask) is { } foreignValue)
+            result.ForeignTrading = foreignValue;
 
         // Map market index
-        if (indexTask.IsCompletedSuccessfully && indexTask.Result != null)
-            result.MarketIndex = indexTask.Result;
+        if (ValueOf(indexTask) is { } indexValue)
+            result.MarketIndex = indexValue;
 
         return result;
     }
+
+    /// <summary>Giá trị của một khối đã chạy xong; khối ném ngoại lệ (huỷ) thì null như trước.</summary>
+    private static T? ValueOf<T>(Task<SectionOutcome<T>> task) where T : class
+        => task.IsCompletedSuccessfully ? task.Result.Value : null;
 
     // =============================================
     // Private API fetch methods
     // =============================================
 
-    private async Task<HmoneyFinanceIndicators?> GetFinanceIndicatorsAsync(
+    private async Task<SectionOutcome<HmoneyFinanceIndicators>> GetFinanceIndicatorsAsync(
         string symbol, CancellationToken ct)
     {
         try
         {
             var url = $"{_baseUrl}/v2/ios/companies/index?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyFinanceIndicators>>(url, JsonOptions, ct);
-            return resp?.Status == 200 ? resp.Data : null;
+            return SectionOutcome<HmoneyFinanceIndicators>.From(resp?.Status == 200 ? resp.Data : null);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get finance indicators for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<HmoneyFinanceIndicators>.Upstream();
         }
     }
 
-    private async Task<HmoneyCompanyDetail?> GetCompanyDetailAsync(
+    private async Task<SectionOutcome<HmoneyCompanyDetail>> GetCompanyDetailAsync(
         string symbol, CancellationToken ct)
     {
         try
         {
             var url = $"{_baseUrl}/v1/ios/company/detail?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyCompanyDetail>>(url, JsonOptions, ct);
-            return resp?.Status == 200 ? resp.Data : null;
+            return SectionOutcome<HmoneyCompanyDetail>.From(resp?.Status == 200 ? resp.Data : null);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get company detail for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<HmoneyCompanyDetail>.Upstream();
         }
     }
 
@@ -223,23 +227,23 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
     /// `/company/detail` không còn trả tên công ty và sàn, nên lấy từ `/stock/detail` —
     /// endpoint đang dùng cho giá nên vẫn chạy.
     /// </summary>
-    private async Task<HmoneyShareDetail?> GetStockIdentityAsync(
+    private async Task<SectionOutcome<HmoneyShareDetail>> GetStockIdentityAsync(
         string symbol, CancellationToken ct)
     {
         try
         {
             var url = $"{_baseUrl}/v1/ios/stock/detail?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyStockDetailData>>(url, JsonOptions, ct);
-            return resp?.Status == 200 ? resp.Data?.ShareDetail : null;
+            return SectionOutcome<HmoneyShareDetail>.From(resp?.Status == 200 ? resp.Data?.ShareDetail : null);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get stock identity for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<HmoneyShareDetail>.Upstream();
         }
     }
 
-    private async Task<List<IncomeStatementItem>?> GetIncomeStatementAsync(
+    private async Task<SectionOutcome<List<IncomeStatementItem>>> GetIncomeStatementAsync(
         string symbol, CancellationToken ct)
     {
         try
@@ -248,7 +252,7 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var url = $"{_baseUrl}/v1/ios/company/financial-report?symbol={symbol}&view=2&period=2&expanded=false&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyFinancialReportData>>(url, JsonOptions, ct);
             if (resp?.Status != 200 || resp.Data?.Headers == null || resp.Data.Rows == null)
-                return null;
+                return SectionOutcome<List<IncomeStatementItem>>.NoData();
 
             var headers = resp.Data.Headers;
             var rows = resp.Data.Rows;
@@ -271,16 +275,16 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 });
             }
 
-            return items;
+            return SectionOutcome<List<IncomeStatementItem>>.From(items);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get income statement for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<List<IncomeStatementItem>>.Upstream();
         }
     }
 
-    private async Task<List<PeerStock>?> GetPeersAsync(
+    private async Task<SectionOutcome<List<PeerStock>>> GetPeersAsync(
         string symbol, CancellationToken ct)
     {
         try
@@ -288,9 +292,9 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var url = $"{_baseUrl}/v1/ios/stock-recommend/get_stock_related_bussiness?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyPeersData>>(url, JsonOptions, ct);
             if (resp?.Status != 200 || resp.Data?.All?.Data == null)
-                return null;
+                return SectionOutcome<List<PeerStock>>.NoData();
 
-            return resp.Data.All.Data
+            return SectionOutcome<List<PeerStock>>.From(resp.Data.All.Data
                 .Where(p => !string.Equals(p.Symbol, symbol, StringComparison.OrdinalIgnoreCase))
                 .Take(5)
                 .Select(p => new PeerStock
@@ -302,16 +306,16 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                     PB = p.PB,
                     MarketCap = p.MarketCap,
                     ChangePercent = p.ChangePercent
-                }).ToList();
+                }).ToList());
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get peers for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<List<PeerStock>>.Upstream();
         }
     }
 
-    private async Task<List<DividendEvent>?> GetDividendEventsAsync(
+    private async Task<SectionOutcome<List<DividendEvent>>> GetDividendEventsAsync(
         string symbol, CancellationToken ct)
     {
         try
@@ -319,9 +323,9 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var url = $"{_baseUrl}/v1/ios/announcement/dividend-events?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<List<HmoneyDividendEvent>>>(url, JsonOptions, ct);
             if (resp?.Status != 200 || resp.Data == null)
-                return null;
+                return SectionOutcome<List<DividendEvent>>.NoData();
 
-            return resp.Data.Take(10).Select(e => new DividendEvent
+            return SectionOutcome<List<DividendEvent>>.From(resp.Data.Take(10).Select(e => new DividendEvent
             {
                 EventType = e.Type,
                 Description = e.Title,
@@ -330,16 +334,16 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 // Nguồn không còn trả trường số riêng; giá trị chỉ nằm trong câu tiêu đề.
                 // Bóc số từ câu tiếng Việt mong manh hơn là để trống.
                 Value = null
-            }).ToList();
+            }).ToList());
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get dividend events for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<List<DividendEvent>>.Upstream();
         }
     }
 
-    private async Task<CompanyPlan?> GetBusinessPlanAsync(
+    private async Task<SectionOutcome<CompanyPlan>> GetBusinessPlanAsync(
         string symbol, CancellationToken ct)
     {
         try
@@ -347,9 +351,9 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var url = $"{_baseUrl}/v1/ios/company/plan?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyCompanyPlanData>>(url, JsonOptions, ct);
             if (resp?.Status != 200 || resp.Data?.Plan == null || resp.Data.Plan.Count == 0)
-                return null;
+                return SectionOutcome<CompanyPlan>.NoData();
 
-            return new CompanyPlan
+            return SectionOutcome<CompanyPlan>.From(new CompanyPlan
             {
                 Year = resp.Data.Year,
                 Quarter = resp.Data.Quarter,
@@ -362,16 +366,16 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                     Actual = p.Current,
                     PercentComplete = p.Percent
                 }).ToList()
-            };
+            });
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get business plan for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<CompanyPlan>.Upstream();
         }
     }
 
-    private async Task<List<AnalystReport>?> GetAnalystReportsAsync(
+    private async Task<SectionOutcome<List<AnalystReport>>> GetAnalystReportsAsync(
         string symbol, CancellationToken ct)
     {
         try
@@ -379,24 +383,24 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var url = $"{_baseUrl}/v1/ios/announcement/report-analytics?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<List<HmoneyAnalystReport>>>(url, JsonOptions, ct);
             if (resp?.Status != 200 || resp.Data == null)
-                return null;
+                return SectionOutcome<List<AnalystReport>>.NoData();
 
-            return resp.Data.Take(5).Select(r => new AnalystReport
+            return SectionOutcome<List<AnalystReport>>.From(resp.Data.Take(5).Select(r => new AnalystReport
             {
                 Title = r.Title,
                 Source = r.Source,
                 PublishDate = r.PublishDate,
                 Summary = r.Summary
-            }).ToList();
+            }).ToList());
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get analyst reports for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<List<AnalystReport>>.Upstream();
         }
     }
 
-    private async Task<ForeignTradingSummary?> GetForeignTradingAsync(
+    private async Task<SectionOutcome<ForeignTradingSummary>> GetForeignTradingAsync(
         string symbol, CancellationToken ct)
     {
         try
@@ -404,9 +408,9 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var url = $"{_baseUrl}/v1/ios/stock/foreign-trading-series?symbol={symbol}&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyForeignTradingData>>(url, JsonOptions, ct);
             if (resp?.Status != 200 || resp.Data == null)
-                return null;
+                return SectionOutcome<ForeignTradingSummary>.NoData();
 
-            return new ForeignTradingSummary
+            return SectionOutcome<ForeignTradingSummary>.From(new ForeignTradingSummary
             {
                 TodayBuyValue = resp.Data.TodayBuyValue,
                 TodaySellValue = resp.Data.TodaySellValue,
@@ -414,26 +418,26 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 WeekSellValue = resp.Data.WeekSellValue,
                 MonthBuyValue = resp.Data.MonthBuyValue,
                 MonthSellValue = resp.Data.MonthSellValue
-            };
+            });
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get foreign trading for {Symbol}", symbol);
-            return null;
+            return SectionOutcome<ForeignTradingSummary>.Upstream();
         }
     }
 
-    private async Task<MarketIndexSnapshot?> GetMarketIndexAsync(CancellationToken ct)
+    private async Task<SectionOutcome<MarketIndexSnapshot>> GetMarketIndexAsync(CancellationToken ct)
     {
         try
         {
             var url = $"{_baseUrl}/v1/ios/indices/detail?floor_code=10&{CommonParams}";
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyIndexDetailData>>(url, JsonOptions, ct);
             if (resp?.Status != 200 || resp.Data?.ShareDetail == null)
-                return null;
+                return SectionOutcome<MarketIndexSnapshot>.NoData();
 
             var detail = resp.Data.ShareDetail;
-            return new MarketIndexSnapshot
+            return SectionOutcome<MarketIndexSnapshot>.From(new MarketIndexSnapshot
             {
                 Value = detail.MarketIndex,
                 Change = detail.Change,
@@ -445,12 +449,12 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 TotalValue = detail.AccumulatedVal,               // tỷ VND
                 ForeignBuyValue = detail.ForeignTodayBuyValue,    // tỷ VND
                 ForeignSellValue = detail.ForeignTodaySellValue   // tỷ VND
-            };
+            });
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to get VN-Index data");
-            return null;
+            return SectionOutcome<MarketIndexSnapshot>.Upstream();
         }
     }
 
