@@ -351,6 +351,36 @@ describe('ValuationCardComponent', () => {
     host.remove();
   });
 
+  it('long unbroken numbers and tags in every column still fit the 285px box (break-words on every cell, no nowrap anywhere)', () => {
+    const huge = 1e30;   // 1.000.000.000.000.000.000.000.000.000.000: một chuỗi dài 40 ký tự không có chỗ ngắt
+    const long = {
+      ...PICTURE,
+      industry: {
+        ...PICTURE.industry,
+        metrics: ['pe4q', 'pb4q', 'roe', 'marketCap'].map(key => ({
+          key, value: huge, peerCount: 18, comparable: true, median: huge, p25: huge, p75: huge * 2, percentile: 20, vsMedianPct: -33.8
+        }))
+      }
+    };
+    setup(true, of(long));
+    const host = el();
+    host.style.display = 'block';
+    host.style.width = '285px';
+    document.body.appendChild(host);
+    fixture.detectChanges();
+
+    const table = q('val-metrics')!;
+    const box = table.parentElement as HTMLElement;
+    expect(table.textContent).toContain('1.000.000.000.000.000.000.000.000.000.000');
+    expect(table.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    Array.from(table.querySelectorAll('th, td')).forEach(c => {
+      expect(getComputedStyle(c).whiteSpace).withContext(c.textContent!.trim().slice(0, 20)).not.toBe('nowrap');
+      expect(getComputedStyle(c).overflowWrap).withContext(c.textContent!.trim().slice(0, 20)).toBe('break-word');
+    });
+    host.remove();
+  });
+
   it('the last column header breaks onto two lines and its cells may wrap (no nowrap)', () => {
     setup(true);
 
