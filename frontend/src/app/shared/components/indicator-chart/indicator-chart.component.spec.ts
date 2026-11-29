@@ -716,4 +716,53 @@ describe('IndicatorChartComponent', () => {
       expect(change.style.color).toBe('rgb(74, 222, 128)');   // #4ade80: nến tăng
     });
   });
+
+  describe('focusDate: đưa khoảng nhìn tới một ngày', () => {
+    const visible = () => {
+      const charts = (component as any).charts as { timeScale: () => { getVisibleLogicalRange: () => { from: number; to: number } | null } }[];
+      return charts[charts.length - 1].timeScale().getVisibleLogicalRange();
+    };
+
+    const frame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
+
+    it('centres the visible range around the given date without rebuilding the charts', async () => {
+      setInputs(layers([]));
+      await frame();   // chart mới dựng bỏ qua setVisibleLogicalRange tới khung đầu tiên
+      const before = (component as any).charts;
+
+      fixture.componentRef.setInput('focusDate', dates[20]);
+      fixture.detectChanges();
+
+      const r = visible()!;
+      expect((r.from + r.to) / 2).withContext('tâm khoảng nhìn').toBeCloseTo(20, 0);
+      expect((component as any).charts).withContext('không dựng lại').toBe(before);
+    });
+
+    it('a date after the last session focuses on the last session and a date before the first on the first', async () => {
+      setInputs(layers([]));
+      await frame();
+      const charts = (component as any).charts as { timeScale: () => { setVisibleLogicalRange: (r: { from: number; to: number }) => void } }[];
+      const spy = spyOn(charts[charts.length - 1].timeScale(), 'setVisibleLogicalRange');   // lightweight-charts tự kẹp khoảng nhìn nên kiểm điều ta yêu cầu
+
+      fixture.componentRef.setInput('focusDate', '2099-01-01T00:00:00Z');
+      fixture.detectChanges();
+      fixture.componentRef.setInput('focusDate', '1999-01-01T00:00:00Z');
+      fixture.detectChanges();
+
+      expect(spy.calls.allArgs()).toEqual([[{ from: N - 1 - 30, to: N - 1 + 30 }], [{ from: -30, to: 30 }]]);
+    });
+
+    it('a null focusDate leaves the range alone', async () => {
+      setInputs(layers([]));
+      await frame();
+      fixture.componentRef.setInput('focusDate', dates[10]);
+      fixture.detectChanges();
+      const r1 = visible()!;
+
+      fixture.componentRef.setInput('focusDate', null);
+      fixture.detectChanges();
+
+      expect(visible()).toEqual(r1);
+    });
+  });
 });
