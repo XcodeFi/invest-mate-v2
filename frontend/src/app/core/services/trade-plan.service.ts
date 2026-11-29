@@ -373,6 +373,35 @@ export interface ExpectancyStatsDto {
 export interface StrategyExpectancyDto {
   total: ExpectancyStatsDto;
   strategies: ExpectancyStatsDto[];
+  /** Cùng các chiến dịch của `total`, tách theo trạng thái cổng kỳ vọng lúc chốt. Vắng ở bản máy chủ cũ. */
+  evStatus?: EvStatusBreakdownDto;
+}
+
+/** Thống kê R của một nhóm trạng thái cổng. Nhóm rỗng: n = 0 và các số còn lại vắng mặt (không phải 0). */
+export interface EvStatusBucketDto {
+  n: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRate?: number | null;
+  avgR?: number | null;
+  totalR?: number | null;
+}
+
+/** Một lần vượt cổng kỳ vọng: lý do người dùng đã ghi cùng R thật của chiến dịch. */
+export interface OverrideReasonDto {
+  planId: string;
+  symbol: string;
+  reason: string;
+  realizedR: number;
+}
+
+export interface EvStatusBreakdownDto {
+  passed: EvStatusBucketDto;
+  overridden: EvStatusBucketDto;
+  skipped: EvStatusBucketDto;
+  noGateData: EvStatusBucketDto;
+  overrideReasons: OverrideReasonDto[];
 }
 
 /** Một mức ước lượng của độ khớp. Mọi tỉ lệ là phân số 0–1; null = chưa có mẫu. */

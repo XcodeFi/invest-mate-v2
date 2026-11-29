@@ -2,6 +2,16 @@
 
 ---
 
+## [v2.133.0] — 2026-11-29 · Thống kê R tách theo cổng kỳ vọng
+
+### Tính năng mới
+
+- Khối **Kỳ vọng theo R** (trang Phân tích và Chiến lược) có thêm phần **Theo cổng kỳ vọng lúc chốt**: cùng các chiến dịch đã đóng, tách thành **Qua cổng** (EV > 0 lúc chốt), **Vượt cổng có lý do** (EV ≤ 0 hoặc chưa ước lượng nhưng bạn đã ghi lý do) và **Bỏ qua cổng** (vào lệnh khi EV ≤ 0 hoặc chưa ước lượng, không có lý do), mỗi nhóm có số mẫu, % thắng, thắng/thua/hoà, R trung bình và tổng R. Kế hoạch cũ trước khi có cổng rơi vào dòng **Không có dữ liệu cổng** (chỉ hiện khi có). Dưới đó là danh sách **lý do đã ghi khi vượt cổng** kèm R thật.
+- Chỉ là số mô tả quá khứ để bạn tự xem lại kỷ luật chọn kèo, không phải kết luận; nhóm rỗng hiện n = 0 và n/a, không bao giờ là 0.
+- **MCP** `get_strategy_expectancy` và `GET /trade-plans/expectancy` có thêm `evStatus` (bốn nhóm cộng lại bằng `total.n`) và `overrideReasons` (tối đa 50, mới nhất trước).
+
+---
+
 ## [v2.130.0] — 2026-11-29 · Kho dòng tiền khối ngoại, tự doanh và thoả thuận (chưa có giao diện)
 
 ### Tính năng mới

@@ -225,4 +225,165 @@ public class GetStrategyExpectancyQueryHandlerTests
         _strategies.Verify(r => r.GetByUserIdAsync("u1", It.IsAny<CancellationToken>()), Times.Once);
         _plans.VerifyNoOtherCalls();
     }
+
+    // ---------- P1b: tách theo trạng thái cổng kỳ vọng (FIFO #23)
+
+    private const string OverrideReason = "Chấp nhận kỳ vọng âm vì đây là lệnh thử nghiệm quy mô nhỏ";
+
+    private static OutcomeScenario Sc(string label, decimal p, decimal exit) => new() { Label = label, ProbabilityPercent = p, ExitPrice = exit };
+    private static List<OutcomeScenario> Pos() => new() { Sc("Thắng", 60m, 120m), Sc("Thua", 40m, 90m) };
+    private static List<OutcomeScenario> Neg() => new() { Sc("Thắng", 20m, 120m), Sc("Thua", 80m, 90m) };
+
+    private enum Gate { Passed, Overridden, Skipped, NoData }
+
+    private static TradePlan Closed(Gate gate, double r, string symbol = "VNM", string? reason = null)
+    {
+        var plan = new TradePlan("u1", symbol, "Buy", 100m, 90m, 130m, 100, thesis: "Luận điểm mẫu đủ dài cho test kỳ vọng R");
+        switch (gate)
+        {
+            case Gate.Passed: plan.SetOutcomeScenarios(Pos()); plan.MarkReadyWithEvGate(null); break;
+            case Gate.Overridden: plan.SetOutcomeScenarios(Neg()); plan.MarkReadyWithEvGate(reason ?? OverrideReason); break;
+            case Gate.Skipped: plan.SetOutcomeScenarios(Neg()); plan.MarkReady(); break;
+            case Gate.NoData: plan.MarkReady(); break;
+        }
+        plan.MarkInProgress();
+        plan.Execute("t1");
+        plan.MarkReviewed(new CampaignReviewData { PnLAmount = (decimal)r * 1_000m });
+        if (gate == Gate.NoData)
+        {
+            // kế hoạch cũ: trước khi có ước lượng và cổng nên không có cờ nào
+            typeof(TradePlan).GetProperty(nameof(TradePlan.EvGateSkipped))!.SetValue(plan, false);
+        }
+        return plan;
+    }
+
+    [Fact]
+    public async Task ev_status_splits_every_closed_plan_into_exactly_one_bucket_and_the_counts_add_up_to_total()
+    {
+        Setup(new[]
+        {
+            Closed(Gate.Passed, 2), Closed(Gate.Passed, -1), Closed(Gate.Passed, 3),
+            Closed(Gate.Overridden, -1), Closed(Gate.Overridden, 2),
+            Closed(Gate.Skipped, -1),
+            Closed(Gate.NoData, 1),
+        });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.Passed.N.Should().Be(3);
+        r.EvStatus.Overridden.N.Should().Be(2);
+        r.EvStatus.Skipped.N.Should().Be(1);
+        r.EvStatus.NoGateData.N.Should().Be(1);
+        (r.EvStatus.Passed.N + r.EvStatus.Overridden.N + r.EvStatus.Skipped.N + r.EvStatus.NoGateData.N).Should().Be(r.Total.N);
+    }
+
+    [Fact]
+    public async Task each_bucket_reports_wins_losses_win_rate_average_r_and_total_r()
+    {
+        Setup(new[] { Closed(Gate.Passed, 2), Closed(Gate.Passed, -1), Closed(Gate.Passed, 3), Closed(Gate.Overridden, -1), Closed(Gate.Overridden, -1) });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        var passed = r.EvStatus.Passed;
+        passed.Wins.Should().Be(2);
+        passed.Losses.Should().Be(1);
+        passed.Draws.Should().Be(0);
+        passed.WinRate.Should().BeApproximately(2m / 3m, 0.0001m);
+        passed.TotalR.Should().Be(4m);
+        passed.AvgR.Should().BeApproximately(4m / 3m, 0.0001m);
+        var overridden = r.EvStatus.Overridden;
+        overridden.WinRate.Should().Be(0m);
+        overridden.TotalR.Should().Be(-2m);
+        overridden.AvgR.Should().Be(-1m);
+    }
+
+    [Fact]
+    public async Task an_empty_bucket_has_n_zero_and_absent_numbers_never_zeros()
+    {
+        Setup(new[] { Closed(Gate.Passed, 2) });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        var empty = r.EvStatus.Skipped;
+        empty.N.Should().Be(0);
+        empty.WinRate.Should().BeNull();
+        empty.AvgR.Should().BeNull();
+        empty.TotalR.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task a_bucket_with_only_draws_has_no_win_rate_but_has_its_totals()
+    {
+        Setup(new[] { Closed(Gate.Skipped, 0.05) });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.Skipped.N.Should().Be(1);
+        r.EvStatus.Skipped.Draws.Should().Be(1);
+        r.EvStatus.Skipped.WinRate.Should().BeNull("chưa có lệnh thắng hay thua");
+        r.EvStatus.Skipped.TotalR.Should().BeApproximately(0.05m, 0.0001m);
+    }
+
+    [Fact]
+    public async Task override_reasons_list_only_overridden_plans_with_symbol_reason_and_r_capped()
+    {
+        var plans = new List<TradePlan> { Closed(Gate.Passed, 2, "AAA"), Closed(Gate.Skipped, -1, "BBB") };
+        for (var i = 0; i < EvStatusBreakdownDto.MaxReasons + 5; i++)
+            plans.Add(Closed(Gate.Overridden, i % 2 == 0 ? 1 : -1, $"S{i:000}", $"Lý do vượt cổng số {i:000} đủ dài"));
+        Setup(plans);
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.OverrideReasons.Should().HaveCount(EvStatusBreakdownDto.MaxReasons);
+        r.EvStatus.OverrideReasons.Should().OnlyContain(x => x.Reason.StartsWith("Lý do vượt cổng") && x.Symbol.StartsWith("S") && x.PlanId.Length > 0);
+        r.EvStatus.Overridden.N.Should().Be(EvStatusBreakdownDto.MaxReasons + 5, "danh sách bị cắt nhưng thống kê nhóm vẫn đủ");
+        r.EvStatus.OverrideReasons.Select(x => x.Symbol).Should().NotContain(new[] { "AAA", "BBB" });
+        EvStatusBreakdownDto.MaxReasons.Should().Be(50);
+    }
+
+    [Fact]
+    public async Task override_reason_text_is_trimmed_and_carries_the_realized_r()
+    {
+        Setup(new[] { Closed(Gate.Overridden, 2.5, "VNM", "   Lý do có khoảng trắng thừa đầu cuối   ") });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        var x = r.EvStatus.OverrideReasons.Single();
+        x.Reason.Should().Be("Lý do có khoảng trắng thừa đầu cuối");
+        x.RealizedR.Should().Be(2.5m);
+    }
+
+    [Fact]
+    public async Task ev_status_only_counts_the_same_plans_as_the_total_unreviewed_and_sell_plans_stay_out()
+    {
+        var sell = new TradePlan("u1", "VNM", "Sell", 100m, 110m, 70m, 100, thesis: "Luận điểm mẫu đủ dài cho test kỳ vọng R");
+        sell.MarkReady(); sell.MarkInProgress(); sell.Execute("t1");
+        sell.MarkReviewed(new CampaignReviewData { PnLAmount = 3_000m });
+        Setup(new[] { Closed(Gate.Passed, 1), Unreviewed("s1"), sell, Closed(Gate.Overridden, 1, "VNM", OverrideReason) });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.Total.N.Should().Be(2);
+        (r.EvStatus.Passed.N + r.EvStatus.Overridden.N + r.EvStatus.Skipped.N + r.EvStatus.NoGateData.N).Should().Be(2);
+    }
+
+    [Fact]
+    public void the_breakdown_dtos_expose_exactly_the_agreed_fields()
+    {
+        typeof(EvStatusBreakdownDto).GetProperties().Select(p => p.Name).Should().BeEquivalentTo("Passed", "Overridden", "Skipped", "NoGateData", "OverrideReasons");
+        typeof(EvStatusBucketDto).GetProperties().Select(p => p.Name).Should().BeEquivalentTo("N", "Wins", "Losses", "Draws", "WinRate", "AvgR", "TotalR");
+        typeof(OverrideReasonDto).GetProperties().Select(p => p.Name).Should().BeEquivalentTo("PlanId", "Symbol", "Reason", "RealizedR");
+        typeof(StrategyExpectancyDto).GetProperties().Select(p => p.Name).Should().BeEquivalentTo("Total", "Strategies", "EvStatus");
+    }
+
+    [Fact]
+    public async Task no_closed_plans_gives_an_all_empty_breakdown()
+    {
+        Setup(Array.Empty<TradePlan>());
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.Passed.N.Should().Be(0);
+        r.EvStatus.OverrideReasons.Should().BeEmpty();
+    }
 }

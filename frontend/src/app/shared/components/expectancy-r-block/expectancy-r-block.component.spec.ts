@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ExpectancyRBlockComponent } from './expectancy-r-block.component';
 import {
-  ExpectancyStatsDto, StrategyExpectancyDto, TradePlanService
+  EvStatusBreakdownDto, EvStatusBucketDto, ExpectancyStatsDto, StrategyExpectancyDto, TradePlanService
 } from '../../../core/services/trade-plan.service';
 
 const stats = (over: Partial<ExpectancyStatsDto> = {}): ExpectancyStatsDto => ({
@@ -108,5 +108,156 @@ describe('ExpectancyRBlockComponent', () => {
     expect(component.formatR(null)).toBe('n/a');
     expect(component.formatPct(0.6)).toBe('60%');
     expect(component.formatPct(null)).toBe('n/a');
+  });
+
+  // ---------- P1b: theo cổng kỳ vọng
+
+  const bucket = (over: Partial<EvStatusBucketDto> = {}): EvStatusBucketDto => ({ n: 0, wins: 0, losses: 0, draws: 0, winRate: null, avgR: null, totalR: null, ...over });
+
+  const withEv = (ev: Partial<EvStatusBreakdownDto> = {}): StrategyExpectancyDto => ({
+    total: stats({ strategyId: null, strategyName: 'Tất cả', n: 12 }),
+    strategies: [stats()],
+    evStatus: {
+      passed: bucket({ n: 7, wins: 5, losses: 2, winRate: 5 / 7, avgR: 1.2, totalR: 8.4 }),
+      overridden: bucket({ n: 3, wins: 0, losses: 3, winRate: 0, avgR: -1, totalR: -3 }),
+      skipped: bucket(),
+      noGateData: bucket(),
+      overrideReasons: [{ planId: 'p1', symbol: 'VNM', reason: 'Lệnh thử quy mô nhỏ để kiểm chứng', realizedR: -1 }],
+      ...ev,
+    },
+  });
+
+  const evRows = () => Array.from(fixture.nativeElement.querySelectorAll('[data-testid="ev-status-row"]')) as HTMLElement[];
+
+  it('shows the three gate buckets with n, win rate, wins/losses/draws, average R and total R', () => {
+    setup(withEv());
+
+    const rowsText = evRows().map(r => r.textContent as string);
+    expect(evRows().map(r => r.getAttribute('data-status'))).toEqual(['passed', 'overridden', 'skipped']);
+    expect(rowsText[0]).toContain('Qua cổng');
+    expect(rowsText[0]).toContain('n = 7');
+    expect(rowsText[0]).toContain('71%');
+    expect(rowsText[0]).toContain('5 thắng · 2 thua · 0 hoà');
+    expect(rowsText[0]).toContain('+1.20R');
+    expect(rowsText[0]).toContain('+8.40R');
+    expect(rowsText[1]).toContain('Vượt cổng có lý do');
+    expect(rowsText[1]).toContain('0%');
+    expect(rowsText[1]).toContain('-3.00R');
+    expect(rowsText[2]).toContain('Bỏ qua cổng');
+  });
+
+  it('an empty bucket shows n = 0 and n/a, never a zero rate or zero R', () => {
+    setup(withEv());
+
+    const skipped = evRows()[2].textContent as string;
+    expect(skipped).toContain('n = 0');
+    expect((skipped.match(/n\/a/g) ?? []).length).toBe(3);
+    expect(skipped).not.toContain('0.00R');
+    expect(skipped).not.toContain('chưa đủ mẫu');
+  });
+
+  it('a small bucket warns that the sample is too small to trust, a large one does not', () => {
+    setup(withEv({ passed: bucket({ n: 25, wins: 15, losses: 10, winRate: 0.6, avgR: 0.5, totalR: 12.5 }) }));
+
+    expect(evRows()[0].textContent).not.toContain('chưa đủ mẫu để tin');
+    expect(evRows()[1].textContent).toContain('chưa đủ mẫu để tin');
+  });
+
+  it('the no-gate-data row is hidden when no old plan falls into it', () => {
+    setup(withEv());
+
+    expect(evRows().length).toBe(3);
+  });
+
+  it('the no-gate-data row appears when old plans fall into it', () => {
+    setup(withEv({ noGateData: bucket({ n: 2, wins: 1, losses: 1, winRate: 0.5, avgR: 0.2, totalR: 0.4 }) }));
+
+    expect(evRows().length).toBe(4);
+    expect(evRows()[3].textContent).toContain('Không có dữ liệu cổng');
+  });
+
+  it('lists the override reasons with symbol, text and realised R', () => {
+    setup(withEv());
+
+    const items = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="override-reason"]')) as HTMLElement[];
+    expect(items.length).toBe(1);
+    expect(items[0].textContent).toContain('VNM');
+    expect(items[0].textContent).toContain('Lệnh thử quy mô nhỏ để kiểm chứng');
+    expect(items[0].textContent).toContain('-1.00R');
+  });
+
+  it('renders the reasons as plain text, never as HTML', () => {
+    setup(withEv({ overrideReasons: [{ planId: 'p', symbol: 'VNM', reason: '<img src=x onerror=alert(1)>', realizedR: 1 }] }));
+
+    expect(fixture.nativeElement.querySelector('[data-testid="override-reason"] img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="override-reason"]').textContent).toContain('<img');
+  });
+
+  it('without reasons there is no reasons list', () => {
+    setup(withEv({ overrideReasons: [] }));
+
+    expect(fixture.nativeElement.querySelector('[data-testid="override-reasons"]')).toBeNull();
+  });
+
+  it('an older backend without evStatus shows no gate section and nothing breaks', () => {
+    setup({ total: stats({ strategyId: null, strategyName: 'Tất cả' }), strategies: [stats()] });
+
+    expect(fixture.nativeElement.querySelector('[data-testid="ev-status-section"]')).toBeNull();
+    expect(rows().length).toBe(1);
+  });
+
+  it('no closed plans means no gate section', () => {
+    setup({ ...withEv(), total: stats({ n: 0, strategyId: null, strategyName: 'Tất cả' }), strategies: [] });
+
+    expect(fixture.nativeElement.querySelector('[data-testid="ev-status-section"]')).toBeNull();
+  });
+
+  it('says it is a description of the past and not a verdict, and contains no verdict words', () => {
+    setup(withEv());
+
+    const t = (fixture.nativeElement.querySelector('[data-testid="ev-status-section"]') as HTMLElement).textContent as string;
+    expect(t).toContain('không phải kết luận về chất lượng quyết định');
+    expect(t).not.toMatch(/\b(nên|khuyến nghị|tốt hơn|kém hơn|sai lầm)\b/i);
+  });
+
+  /** Màu thật người xem thấy ở cả hai giao diện: tiêu đề, giải thích, nhãn trạng thái và chữ gợi ý. */
+  const contrast = (dark: boolean, node: HTMLElement): number => {
+    const root = document.documentElement;
+    const had = root.classList.contains('dark');
+    root.classList.toggle('dark', dark);
+    try {
+      const parse = (c: string): number[] => (c.match(/[\d.]+/g) ?? []).map(Number).slice(0, 3);
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const card = fixture.nativeElement.querySelector('[data-testid="expectancy-r-block"]') as HTMLElement;
+      const [hi, lo] = [lum(parse(getComputedStyle(node).color)), lum(parse(getComputedStyle(card).backgroundColor))].sort((a, b) => b - a);
+      return (hi + 0.05) / (lo + 0.05);
+    } finally { root.classList.toggle('dark', had); }
+  };
+
+  it('the gate section text meets AA contrast (4.5:1) in the light and the dark theme, including the small-sample warning', () => {
+    setup(withEv());
+    document.body.appendChild(fixture.nativeElement);
+    const section = fixture.nativeElement.querySelector('[data-testid="ev-status-section"]') as HTMLElement;
+
+    const nodes = [section.querySelector('h4')!, section.querySelector('p')!, evRows()[0].querySelector('td')!, evRows()[0].querySelector('td div')!, evRows()[1].querySelector('td:nth-child(2) div.text-amber-700')!] as HTMLElement[];
+    nodes.forEach((n, i) => {
+      expect(contrast(false, n)).withContext(`sáng, phần tử ${i}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(true, n)).withContext(`tối, phần tử ${i}`).toBeGreaterThanOrEqual(4.5);
+    });
+    fixture.nativeElement.remove();
+  });
+
+  it('does not overflow horizontally at 400px (the table scrolls inside its own container)', () => {
+    setup(withEv({ overrideReasons: Array.from({ length: 5 }, (_, i) => ({ planId: `p${i}`, symbol: 'ABCDEFGHIJ', reason: 'Lý do rất dài '.repeat(12), realizedR: 1 })) }));
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.width = '400px';
+    host.style.display = 'block';
+    document.body.appendChild(host);
+
+    expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+    host.remove();
   });
 });

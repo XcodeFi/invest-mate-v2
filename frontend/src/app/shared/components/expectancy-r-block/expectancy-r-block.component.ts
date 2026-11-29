@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ExpectancyStatsDto, StrategyExpectancyDto, TradePlanService } from '../../../core/services/trade-plan.service';
+import { EvStatusBucketDto, ExpectancyStatsDto, StrategyExpectancyDto, TradePlanService } from '../../../core/services/trade-plan.service';
 
 /** Dưới ngưỡng này, % thắng dao động quá mạnh để tin (khoảng Wilson rất rộng). */
 const MIN_RELIABLE_SAMPLE = 10;
@@ -69,6 +69,57 @@ const MIN_RELIABLE_SAMPLE = 10;
             </tbody>
           </table>
         </div>
+
+        <!-- Theo cổng kỳ vọng: cùng các chiến dịch, tách theo việc đã qua cổng lúc chốt thế nào -->
+        <section *ngIf="data.evStatus && data.total.n > 0" class="mt-5" data-testid="ev-status-section">
+          <h4 class="text-sm font-semibold text-gray-900">Theo cổng kỳ vọng lúc chốt</h4>
+          <p class="text-xs text-gray-600 mb-2">
+            Cùng các chiến dịch ở trên, tách theo việc kế hoạch đã qua cổng kỳ vọng thế nào. Đây là số mô tả quá khứ để bạn tự xem lại kỷ luật chọn kèo,
+            không phải kết luận về chất lượng quyết định; nhóm có ít chiến dịch thì chưa đủ để suy ra xu hướng.
+          </p>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm" data-testid="ev-status-table">
+              <thead>
+                <tr class="text-left text-xs text-gray-600 border-b">
+                  <th class="py-1 pr-3">Trạng thái cổng</th>
+                  <th class="py-1 pr-3 text-right">Mẫu</th>
+                  <th class="py-1 pr-3 text-right">% thắng</th>
+                  <th class="py-1 pr-3 text-right">Thắng / thua / hoà</th>
+                  <th class="py-1 pr-3 text-right">R trung bình</th>
+                  <th class="py-1 text-right">Tổng R</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let b of evBuckets(data)" data-testid="ev-status-row" [attr.data-status]="b.key" class="border-b last:border-0">
+                  <td class="py-1.5 pr-3">
+                    {{ b.label }}
+                    <div class="text-xs text-gray-600">{{ b.hint }}</div>
+                  </td>
+                  <td class="py-1.5 pr-3 text-right">
+                    n = {{ b.bucket.n }}
+                    <div *ngIf="b.bucket.n > 0 && b.bucket.n < minSample" class="text-xs text-amber-700">chưa đủ mẫu để tin</div>
+                  </td>
+                  <td class="py-1.5 pr-3 text-right">{{ formatPct(b.bucket.winRate) }}</td>
+                  <td class="py-1.5 pr-3 text-right">{{ b.bucket.wins }} thắng · {{ b.bucket.losses }} thua · {{ b.bucket.draws }} hoà</td>
+                  <td class="py-1.5 pr-3 text-right">{{ formatR(b.bucket.avgR) }}</td>
+                  <td class="py-1.5 text-right font-medium">{{ formatR(b.bucket.totalR) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details *ngIf="data.evStatus.overrideReasons.length > 0" class="mt-3" data-testid="override-reasons">
+            <summary class="cursor-pointer text-sm text-gray-800">Lý do đã ghi khi vượt cổng ({{ data.evStatus.overrideReasons.length }})</summary>
+            <ul class="mt-2 text-sm text-gray-800 divide-y divide-gray-100">
+              <li *ngFor="let r of data.evStatus.overrideReasons" data-testid="override-reason" class="py-1.5 flex flex-wrap gap-x-3">
+                <span class="font-semibold">{{ r.symbol }}</span>
+                <span class="flex-1 min-w-[12rem]">{{ r.reason }}</span>
+                <span class="tabular-nums text-gray-700">{{ formatR(r.realizedR) }}</span>
+              </li>
+            </ul>
+          </details>
+          <!-- TODO(FIFO #23 P1b, sau khi #237 merge): loại các kế hoạch Experiment đã khoá khỏi bốn nhóm này và hiện riêng một dòng "Thử nghiệm". -->
+        </section>
       </ng-container>
     </div>
   `
@@ -91,6 +142,19 @@ export class ExpectancyRBlockComponent implements OnInit {
   /** Các chiến lược, rồi dòng tổng cuối cùng (chỉ khi có từ 2 nhóm trở lên, nếu không dòng tổng trùng nhóm duy nhất). */
   rowsOf(d: StrategyExpectancyDto): ExpectancyStatsDto[] {
     return d.strategies.length > 1 ? [...d.strategies, d.total] : d.strategies;
+  }
+
+  /** Bốn nhóm theo thứ tự cố định; nhóm "không có dữ liệu" chỉ hiện khi có kế hoạch cũ rơi vào đó. */
+  evBuckets(d: StrategyExpectancyDto): { key: string; label: string; hint: string; bucket: EvStatusBucketDto }[] {
+    const ev = d.evStatus;
+    if (!ev) return [];
+    const rows = [
+      { key: 'passed', label: 'Qua cổng', hint: 'EV > 0 lúc chốt', bucket: ev.passed },
+      { key: 'overridden', label: 'Vượt cổng có lý do', hint: 'EV ≤ 0 hoặc chưa ước lượng, bạn đã ghi lý do', bucket: ev.overridden },
+      { key: 'skipped', label: 'Bỏ qua cổng', hint: 'Vào lệnh khi EV ≤ 0 hoặc chưa ước lượng, không có lý do', bucket: ev.skipped },
+    ];
+    if (ev.noGateData.n > 0) rows.push({ key: 'noGateData', label: 'Không có dữ liệu cổng', hint: 'Kế hoạch cũ, trước khi có cổng kỳ vọng', bucket: ev.noGateData });
+    return rows;
   }
 
   formatR(r: number | null | undefined): string {

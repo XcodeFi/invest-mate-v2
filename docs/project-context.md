@@ -226,3 +226,9 @@ Tóm tắt 3 trụ:
 - Ba điểm cuối cho ba đơn vị khác nhau: GDKhoiNgoai và GDTuDoanh trả ĐỒNG ĐẦY ĐỦ, PriceHistory trả giá trị khớp lệnh và thoả thuận bằng TỶ đồng (và giá bằng nghìn đồng). Nhân tỷ ở đúng một nơi (parser) và khoá bằng bản chụp thật + kiểm chéo giá × khối lượng. `TotalCount` của PriceHistory (244) khác hai nguồn kia (246): không giả định ba nguồn cùng độ dài, gộp theo ngày và để trường thiếu là null.
 - Dòng tiền là số CHƯA điều chỉnh: không bao giờ chia cho giá điều chỉnh. Gộp theo ngày bỏ qua (không điền 0) ngày thiếu ở một phía; ghi một ngày lại không được xoá trường mà nguồn tạm thiếu.
 - Nguồn không tài liệu có thể đổi dạng hoặc chặn bất kỳ lúc nào: mỗi GET đếm ngân sách ngày (bền, cho cả lần khởi động lại), gặp lỗi là dừng lượt và không thử lại trong lượt, ghi mã chỉ khi cả ba nguồn đã xong, không đổi StartDate để đào sâu. Chưa có địa chỉ gốc trong cấu hình thì nguồn tắt êm (không phải lỗi khởi động).
+
+### Tách thống kê theo trạng thái cổng: nhóm "bỏ qua" và "vượt cổng" loại trừ nhau theo cách cờ được đặt (FIFO #23 P1b, 2026-11-29)
+
+- `EvGateSkipped` chỉ được đặt khi KHÔNG có `EvGateReason` (xem `LockEstimateAndRecordGate`), nên hai nhóm không giao nhau trên dữ liệu thật; thứ tự trong `EvStatusClassifier` vẫn được ghim bằng test đặt cờ trực tiếp để một thay đổi cách đặt cờ sau này không làm đổi lặng lẽ nhóm của kế hoạch cũ. Tương tự biên EV = 0: kế hoạch đã khoá với EV = 0 và không lý do luôn là Skipped, nên Passed (EV > 0) chỉ test được bằng cách dựng Estimate trực tiếp.
+- Kế hoạch cũ không có Estimate lẫn cờ không được tính vào "qua cổng" (sẽ làm đẹp số): chúng vào nhóm riêng "không có dữ liệu cổng" để bốn nhóm cộng lại bằng `total.n`.
+- Nhóm rỗng trả `n = 0` và các số vắng mặt, không phải 0: tránh đọc "0% thắng" cho một nhóm chưa có lệnh nào.
