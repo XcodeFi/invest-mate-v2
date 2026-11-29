@@ -311,4 +311,84 @@ public class PriceSnapshotJobServiceTests
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
+    private PriceSnapshotJobService WithFlow(IDailyFlowWarmup flow, TimeSpan? timeout = null) => new(
+        _tradeRepo.Object, _priceRepo.Object, _indexRepo.Object, _marketData.Object, _slRepo.Object, _corporateActionRepo.Object,
+        _warmup.Object, NullLogger<PriceSnapshotJobService>.Instance, flowWarmup: flow, flowTimeout: timeout);
+
+    [Fact]
+    public void The_daily_flow_cutoff_defaults_to_120_seconds()
+        => PriceSnapshotJobService.DefaultFlowTimeout.Should().Be(TimeSpan.FromSeconds(120));
+
+    [Fact]
+    public async Task A_daily_flow_run_that_overruns_its_deadline_is_cut_off_without_failing_the_job()
+    {
+        OneTradeOneSymbol();
+        var flow = new Mock<IDailyFlowWarmup>();
+        CancellationToken seen = default;
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>()))
+            .Returns(async (CancellationToken ct) => { seen = ct; await Task.Delay(Timeout.Infinite, ct); return new DailyFlowWarmupOutcome(0, 0, "x"); });
+
+        var result = await WithFlow(flow.Object, TimeSpan.FromMilliseconds(50)).RunAsync(CancellationToken.None);
+
+        result.PricesPersisted.Should().Be(1);
+        seen.IsCancellationRequested.Should().BeTrue("hạn đã cắt lượt");
+    }
+
+    [Fact]
+    public async Task A_cancelled_request_still_surfaces_through_the_daily_flow_step()
+    {
+        OneTradeOneSymbol();
+        using var cts = new CancellationTokenSource();
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>()))
+            .Returns((CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.FromResult(new DailyFlowWarmupOutcome(0, 0, "x")); });
+
+        await FluentActions.Awaiting(() => WithFlow(flow.Object).RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task the_daily_flow_warmup_runs_after_the_prices_work_and_the_signal_warmup()
+    {
+        OneTradeOneSymbol();
+        var order = new List<string>();
+        _marketData.Setup(m => m.GetBatchPricesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("prices"))
+            .ReturnsAsync(new Dictionary<string, StockPriceData> { ["FPT"] = CreatePriceData("FPT", 100_000m) });
+        _warmup.Setup(w => w.WarmNextAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("signal")).ReturnsAsync(new SignalWarmupOutcome(0, "ok"));
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>())).Callback(() => order.Add("flow")).ReturnsAsync(new DailyFlowWarmupOutcome(0, 0, "ok"));
+
+        await WithFlow(flow.Object).RunAsync(CancellationToken.None);
+
+        order.Should().Equal("prices", "signal", "flow");
+    }
+
+    [Theory]
+    [InlineData(typeof(NullReferenceException))]
+    [InlineData(typeof(InvalidCastException))]
+    [InlineData(typeof(IndexOutOfRangeException))]
+    public async Task prices_job_result_unaffected_by_any_daily_flow_exception_type_the_jobs_catch_is_broad(Type exceptionType)
+    {
+        OneTradeOneSymbol();
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync((Exception)Activator.CreateInstance(exceptionType, "lỗi lập trình")!);
+
+        var result = await WithFlow(flow.Object).RunAsync(CancellationToken.None);
+
+        result.SymbolsFetched.Should().Be(1);
+        result.PricesPersisted.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task prices_job_result_unaffected_by_a_daily_flow_exception()
+    {
+        OneTradeOneSymbol();
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("nguồn chết"));
+
+        var result = await WithFlow(flow.Object).RunAsync(CancellationToken.None);
+
+        result.PricesPersisted.Should().Be(1);
+    }
 }
