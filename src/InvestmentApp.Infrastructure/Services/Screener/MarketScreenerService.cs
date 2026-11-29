@@ -10,11 +10,20 @@ public class ScreenerOptions
     /// <summary>Host JSON công khai của HOSE (không phải bí mật).</summary>
     public string HsxBaseUrl { get; set; } = "https://api.hsx.vn";
 
-    /// <summary>Dữ liệu còn "tươi" trong chừng này giờ; quá hạn thì làm mới (một lần tại một thời điểm).</summary>
+    /// <summary>Danh sách HOSE (không gắn với phiên) còn "tươi" trong chừng này giờ; quá hạn thì làm mới (một lần tại một thời điểm).</summary>
     public int FreshHours { get; set; } = 6;
 
-    /// <summary>Khi làm mới lỗi, bản tốt gần nhất chỉ được phục vụ (đánh dấu cũ) tối đa chừng này giờ.</summary>
+    /// <summary>
+    /// Khi làm mới lỗi, bản tốt gần nhất vẫn được phục vụ (đánh dấu cũ) nếu không cũ hơn rộng hơn của chừng này giờ
+    /// và "09:00 của ngày giao dịch trước" (xem <see cref="ScreenerSession.StaleCutoff"/>).
+    /// </summary>
     public int MaxStaleHours { get; set; } = 48;
+
+    /// <summary>Trong phiên (09:00 đến <see cref="CloseSnapshotTime"/>, thứ Hai đến thứ Sáu giờ Việt Nam) kho còn tươi chừng này phút. Nếu nguồn chỉ đổi theo ngày, đặt lớn (ví dụ 360) bằng cấu hình.</summary>
+    public int InSessionTtlMinutes { get; set; } = 60;
+
+    /// <summary>Từ giờ này (giờ Việt Nam) một bản lấy được là bản sau đóng cửa: dùng đến 09:00 phiên sau.</summary>
+    public TimeOnly CloseSnapshotTime { get; set; } = new(15, 30);
 
     /// <summary>Sau một lần làm mới lỗi, không gọi lại nguồn trong chừng này phút (tránh dồn dập khi nguồn đang chặn).</summary>
     public int FailureBackoffMinutes { get; set; } = 5;
@@ -39,30 +48,36 @@ public sealed class ScreenerStateStore
     internal DateTimeOffset? UniverseFailedAt;
     internal string? UniverseFailure;
     internal readonly SemaphoreSlim UniverseLock = new(1, 1);
+    internal bool UniverseSeeded;   // đã thử nạp từ Mongo (một lần mỗi instance)
 
     internal HoseEntry? Hose;
     internal DateTimeOffset? HoseFailedAt;
     internal readonly SemaphoreSlim HoseLock = new(1, 1);
+    internal bool HoseSeeded;
 }
 
 /// <summary>
 /// Kho dữ liệu sàng lọc có đệm. Lấy MỘT LẦN toàn thị trường rồi áp ngưỡng trong bộ nhớ (ngưỡng không bao giờ nằm trong khoá lấy).
-/// Làm mới là tất cả-hoặc-không: lỗi bất kỳ hay không đạt kiểm tra chất lượng thì giữ bản tốt gần nhất (đánh dấu cũ, tối đa 48 giờ).
-/// Danh sách HOSE có bộ đệm và hạn riêng; không có danh sách thì trả null (đóng, không coi là sạch).
+/// Làm mới là tất cả-hoặc-không: lỗi bất kỳ hay không đạt kiểm tra chất lượng thì giữ bản tốt gần nhất (đánh dấu cũ, xem <see cref="ScreenerSession.StaleCutoff"/>).
+/// Độ tươi theo phiên giao dịch (<see cref="ScreenerSession"/>). Thứ tự đọc: RAM, rồi Mongo (nạp một lần khi instance khởi động, TRƯỚC khi quyết định lấy
+/// và TRƯỚC cổng chất lượng để so với bản tốt đã lưu), rồi nguồn. Chỉ bản đã qua cổng chất lượng mới được ghi xuống Mongo; Mongo lỗi thì ghi cảnh báo và đi tiếp.
+/// Danh sách HOSE có bộ đệm và hạn riêng (TTL phẳng, không theo phiên); không có danh sách thì trả null (đóng, không coi là sạch).
 /// </summary>
 public class MarketScreenerService : IMarketScreenerService
 {
     private readonly IScreenerDataSource _source;
     private readonly ScreenerStateStore _store;
+    private readonly IScreenerSnapshotStore _snapshots;
     private readonly TimeProvider _time;
     private readonly ScreenerOptions _options;
     private readonly ILogger<MarketScreenerService> _logger;
 
-    public MarketScreenerService(IScreenerDataSource source, ScreenerStateStore store, TimeProvider time,
+    public MarketScreenerService(IScreenerDataSource source, ScreenerStateStore store, IScreenerSnapshotStore snapshots, TimeProvider time,
         IOptions<ScreenerOptions> options, ILogger<MarketScreenerService> logger)
     {
         _source = source;
         _store = store;
+        _snapshots = snapshots;
         _time = time;
         _options = options.Value;
         _logger = logger;
@@ -85,7 +100,7 @@ public class MarketScreenerService : IMarketScreenerService
             return new ScreenerSnapshot { UnavailableReason = reason, Notes = notes };
         }
 
-        var stale = now - universe.AsOf >= TimeSpan.FromHours(_options.FreshHours);
+        var stale = !ScreenerSession.IsFresh(universe.AsOf, now, _options);
         if (stale)
             notes.Add(_store.UniverseFailure ?? "Lần làm mới dữ liệu gần nhất bị lỗi; đang dùng dữ liệu cũ.");
 
@@ -104,12 +119,13 @@ public class MarketScreenerService : IMarketScreenerService
 
     private async Task<ScreenerStateStore.UniverseEntry?> EnsureUniverseAsync(CancellationToken ct)
     {
-        if (IsFresh(_store.Universe?.AsOf)) return _store.Universe;
+        if (IsUniverseFresh(_store.Universe?.AsOf)) return _store.Universe;
 
         await _store.UniverseLock.WaitAsync(ct);
         try
         {
-            if (!IsFresh(_store.Universe?.AsOf) && !InBackoff(_store.UniverseFailedAt))
+            await SeedUniverseAsync(ct);
+            if (!IsUniverseFresh(_store.Universe?.AsOf) && !InBackoff(_store.UniverseFailedAt))
             {
                 try
                 {
@@ -124,6 +140,7 @@ public class MarketScreenerService : IMarketScreenerService
                         _store.Universe = new ScreenerStateStore.UniverseEntry(fetch.Rows, _time.GetUtcNow());
                         _store.UniverseFailedAt = null;
                         _store.UniverseFailure = null;
+                        await PersistAsync(() => _snapshots.SaveUniverseAsync(new PersistedUniverse(_store.Universe.Rows, _store.Universe.AsOf), ct), "kho dữ liệu", ct);
                     }
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -137,7 +154,7 @@ public class MarketScreenerService : IMarketScreenerService
         finally { _store.UniverseLock.Release(); }
 
         var entry = _store.Universe;
-        return entry != null && _time.GetUtcNow() - entry.AsOf <= TimeSpan.FromHours(_options.MaxStaleHours) ? entry : null;
+        return entry != null && entry.AsOf >= ScreenerSession.StaleCutoff(_time.GetUtcNow(), _options) ? entry : null;
 
         void Fail(string message)
         {
@@ -148,18 +165,20 @@ public class MarketScreenerService : IMarketScreenerService
 
     private async Task<ScreenerStateStore.HoseEntry?> EnsureHoseAsync(CancellationToken ct)
     {
-        if (!IsFresh(_store.Hose?.AsOf))
+        if (!IsHoseFresh(_store.Hose?.AsOf))
         {
             await _store.HoseLock.WaitAsync(ct);
             try
             {
-                if (!IsFresh(_store.Hose?.AsOf) && !InBackoff(_store.HoseFailedAt))
+                await SeedHoseAsync(ct);
+                if (!IsHoseFresh(_store.Hose?.AsOf) && !InBackoff(_store.HoseFailedAt))
                 {
                     try
                     {
                         var lists = await _source.FetchHoseListsAsync(ct);
                         _store.Hose = new ScreenerStateStore.HoseEntry(lists, _time.GetUtcNow());
                         _store.HoseFailedAt = null;
+                        await PersistAsync(() => _snapshots.SaveHoseAsync(new PersistedHose(lists, _store.Hose.AsOf), ct), "danh sách HOSE", ct);
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                     catch (Exception ex) when (ex is HttpRequestException or FormatException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
@@ -196,8 +215,53 @@ public class MarketScreenerService : IMarketScreenerService
         return null;
     }
 
-    private bool IsFresh(DateTimeOffset? asOf)
+    private bool IsUniverseFresh(DateTimeOffset? asOf)
+        => asOf is { } t && ScreenerSession.IsFresh(t, _time.GetUtcNow(), _options);
+
+    private bool IsHoseFresh(DateTimeOffset? asOf)
         => asOf is { } t && _time.GetUtcNow() - t < TimeSpan.FromHours(_options.FreshHours);
+
+    /// <summary>Nạp bản đã lưu một lần mỗi instance, trong khoá và trước khi quyết định lấy từ nguồn. Mongo lỗi thì bỏ qua (cảnh báo).</summary>
+    private async Task SeedUniverseAsync(CancellationToken ct)
+    {
+        if (_store.UniverseSeeded) return;
+        try
+        {
+            var saved = await _snapshots.GetUniverseAsync(ct);
+            if (saved != null && _store.Universe == null)
+                _store.Universe = new ScreenerStateStore.UniverseEntry(saved.Rows, saved.AsOf);
+        }
+        catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
+        {
+            _logger.LogWarning(ex, "Screener: không đọc được bản đã lưu của kho dữ liệu, lấy từ nguồn");
+        }
+        _store.UniverseSeeded = true;
+    }
+
+    private async Task SeedHoseAsync(CancellationToken ct)
+    {
+        if (_store.HoseSeeded) return;
+        try
+        {
+            var saved = await _snapshots.GetHoseAsync(ct);
+            if (saved != null && _store.Hose == null)
+                _store.Hose = new ScreenerStateStore.HoseEntry(saved.Lists, saved.AsOf);
+        }
+        catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
+        {
+            _logger.LogWarning(ex, "Screener: không đọc được bản đã lưu của danh sách HOSE, lấy từ nguồn");
+        }
+        _store.HoseSeeded = true;
+    }
+
+    private async Task PersistAsync(Func<Task> save, string what, CancellationToken ct)
+    {
+        try { await save(); }
+        catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
+        {
+            _logger.LogWarning(ex, "Screener: không ghi được bản lưu của {What}; vẫn phục vụ từ bộ nhớ", what);
+        }
+    }
 
     private bool InBackoff(DateTimeOffset? failedAt)
         => failedAt is { } t && _time.GetUtcNow() - t < TimeSpan.FromMinutes(_options.FailureBackoffMinutes);

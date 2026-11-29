@@ -164,6 +164,7 @@ builder.Services.AddScoped<ITradeRepository, TradeRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IStockPriceRepository, StockPriceRepository>();
 builder.Services.AddScoped<IAdjustedPriceSeriesStore, AdjustedPriceSeriesStore>();
+builder.Services.AddScoped<IScreenerSnapshotStore, ScreenerSnapshotStore>();   // bản lưu bền của bộ đệm sàng lọc (collection screener_snapshots)
 builder.Services.AddScoped<IWarmupCallBudget, WarmupCallBudgetStore>();   // ngân sách gọi nguồn của việc lấy trước chuỗi giá, lưu bền theo ngày VN
 builder.Services.AddScoped<IMarketIndexRepository, MarketIndexRepository>();
 builder.Services.AddScoped<ICapitalFlowRepository, CapitalFlowRepository>();

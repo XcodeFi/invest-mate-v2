@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.128.0] — 2026-11-28 · Tần suất lịch sử khi giá vượt đỉnh 20 / 55 phiên
+## [v2.129.0] — 2026-11-28 · Tần suất lịch sử khi giá vượt đỉnh 20 / 55 phiên
 
 ### Tính năng mới
 
@@ -10,6 +10,16 @@
 - Khoảng tin cậy Wilson 95% tính theo **số cụm ngày** chứ không theo số sự kiện (sự kiện dồn cụm nên số thô làm khoảng hẹp giả tạo). Khi hai khoảng "đạt +2R" và "chạm cắt lỗ" chồng nhau, thẻ in rõ: "Đạt +2R không nhiều hơn chạm cắt lỗ — không có lợi thế rõ ràng." (đúng với cả ba mẫu trong lần chạy này).
 - Chỉ hiện % khi đủ 30 lần độc lập VÀ 30 cụm (vượt đỉnh 20 phiên, vượt đỉnh 55 phiên, giá lấy lại hỗ trợ sau khi thủng). Cốc tay cầm mới có 9 lần trong 3 năm nên chỉ ghi số lần bằng lời, không có tỉ lệ. Thẻ nêu giới hạn (một chu kỳ thị trường, rổ VN30 hiện tại nên thiên lệch sống sót, dồn cụm, biên độ ±7%) và cảnh báo khi số liệu quá 180 ngày.
 - **MCP**: `get_technical_analysis` có thêm `historicalStats` (cùng số liệu, danh sách trường cố định, không có điểm số, xác suất hay phán quyết). Mục **Cách đọc** của Kênh Donchian có thêm đoạn giải thích cách đọc thẻ.
+
+---
+
+## [v2.128.0] — 2026-11-28 · Sàng lọc cổ phiếu: bộ đệm bền và theo phiên giao dịch
+
+### Tính năng mới
+
+- Dữ liệu **Sàng lọc cổ phiếu** được đệm theo phiên giao dịch (giờ Việt Nam): trong phiên 09:00–15:30 làm mới tối đa mỗi 60 phút (chỉnh được bằng `Screener:InSessionTtlMinutes`); từ 15:30 dùng một bản chốt đến 09:00 phiên giao dịch sau; cuối tuần và trước giờ mở cửa dùng bản chiều ngày giao dịch trước. Nhiều lần lọc liên tiếp chỉ gọi nguồn một lần.
+- Bản đệm được **lưu bền** (collection `screener_snapshots`): máy chủ khởi động lại hoặc thêm instance mới đọc lại bản đã lưu thay vì lấy lại cả thị trường. Chỉ bản đã qua kiểm tra chất lượng mới được lưu; lưu hoặc đọc lỗi thì ghi cảnh báo và sàng lọc vẫn chạy.
+- Khi làm mới lỗi, bản cũ vẫn được dùng (đánh dấu **Dữ liệu cũ**) trong cận rộng hơn của 48 giờ và 09:00 ngày giao dịch trước (thứ Hai vẫn dùng được bản thứ Sáu). Danh sách HOSE vẫn đệm 6 giờ, nay cũng được lưu bền.
 
 ---
 
