@@ -462,6 +462,7 @@ public class MarketDataToolsTests
 
         d.Should().Contain("foreignNetVal").And.Contain("propNetVal").And.Contain("putThroughVal");
         d.Should().Contain("flowStatus").And.Contain("flowAsOf").And.Contain("flowNote");
+        d.Should().Contain("pending").And.Contain("lượt làm mới kế tiếp");
         d.Should().Contain("đồng đầy đủ").And.Contain("chưa điều chỉnh");
         d.Should().Contain("SỰ THẬT").And.Contain("không phải bằng chứng").And.Contain("không phải tín hiệu mua");
         d.Should().Contain("ETF").And.Contain("tạo lập thị trường");

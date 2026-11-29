@@ -92,6 +92,21 @@ describe('Dòng tiền khối ngoại và tự doanh trên biểu đồ (FIFO #1
     expect(l.notes).toEqual(['Chưa có dữ liệu dòng tiền khối ngoại và tự doanh cho mã này.']);
   });
 
+  it('a symbol whose flow is being fetched says so in one plain note and draws no flow pane', () => {
+    const l = layers(series({ flowStatus: 'pending' }));
+
+    expect(l.panes.length).toBe(3);
+    expect(l.notes).toEqual(['Đang lấy dữ liệu dòng tiền khối ngoại và tự doanh, có sau lượt làm mới kế tiếp (tối đa ~15 phút trong giờ làm việc).']);
+  });
+
+  it('pending is not an error: no flow pane, and the note differs from the "none" note so the user can tell the two apart', () => {
+    const pending = layers(series({ flowStatus: 'pending' })).notes[0];
+    const none = layers(series({ flowStatus: 'none' })).notes[0];
+
+    expect(pending).not.toBe(none);
+    expect(pending).toContain('Đang lấy');
+  });
+
   it('an older backend that sends no flow fields changes nothing (no panes, no note)', () => {
     const l = layers(series());
 

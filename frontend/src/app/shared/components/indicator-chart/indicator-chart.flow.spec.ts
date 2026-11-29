@@ -62,6 +62,26 @@ describe('IndicatorChartComponent với sáu tầng dòng tiền (FIFO #18 F2a)'
     host.remove();
   });
 
+  it('the pending note wraps inside a 400px column and uses the theme-mapped muted text colour (no hard-coded light colour, no nowrap)', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.display = 'block';
+    host.style.width = '400px';
+    document.body.appendChild(host);
+    fixture.componentRef.setInput('dates', dates);
+    fixture.componentRef.setInput('candles', candles);
+    fixture.componentRef.setInput('layers', { overlays: [], priceLines: [], panes: [], notes: ['Đang lấy dữ liệu dòng tiền khối ngoại và tự doanh, có sau lượt làm mới kế tiếp (tối đa ~15 phút trong giờ làm việc).'] } as GroupLayers);
+    fixture.detectChanges();
+
+    const ul = host.querySelector('[data-testid="indicator-chart-notes"]') as HTMLElement;
+    expect(ul).not.toBeNull();
+    expect(ul.textContent).toContain('Đang lấy dữ liệu dòng tiền');
+    expect(ul.className).toContain('text-gray-500');
+    expect(ul.className).not.toContain('nowrap');
+    expect(ul.scrollWidth).toBeLessThanOrEqual(ul.clientWidth + 1);
+    expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth + 1);
+    host.remove();
+  });
+
   it('the whole block stays within the sticky budget (about 560px) even with six panes', () => {
     const host = render(900);
 

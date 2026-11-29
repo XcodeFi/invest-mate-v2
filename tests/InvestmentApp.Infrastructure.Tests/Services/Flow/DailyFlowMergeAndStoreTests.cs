@@ -248,4 +248,16 @@ public class DailyFlowMergeAndStoreTests
 
         DailyFlowStore.ToSeries(legacy).BackfillVersion.Should().Be(0);
     }
+    [Fact]
+    public void The_failure_mark_key_is_the_exact_day_and_symbol_string_and_never_collides_with_the_budget_key()
+    {
+        var day = new DateTime(2026, 11, 30, 17, 45, 0);
+
+        FlowFailureMarkStore.KeyFor(day, "FPT").Should().Be("daily-flow-fail:2026-11-30:FPT");
+        FlowFailureMarkStore.KeyFor(day, "VCB").Should().NotBe(FlowFailureMarkStore.KeyFor(day, "FPT"));
+        FlowFailureMarkStore.KeyFor(day.AddDays(1), "FPT").Should().NotBe(FlowFailureMarkStore.KeyFor(day, "FPT"));
+        FlowCallBudgetStore.KeyFor(day).Should().Be("daily-flow:2026-11-30");
+        FlowFailureMarkStore.KeyFor(day, "FPT").Should().NotBe(FlowCallBudgetStore.KeyFor(day));
+        FlowFailureMarkStore.KeyFor(day, "FPT").Should().NotStartWith(FlowCallBudgetStore.KeyFor(day) + ":", "khoá ngân sách và khoá dấu lỗi không được lồng nhau");
+    }
 }
