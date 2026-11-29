@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.131.0] — 2026-11-30 · Kịch bản hiện tại so với lịch sử
+## [v2.131.0] — 2026-11-29 · Kịch bản hiện tại so với lịch sử
 
 ### Tính năng mới
 
