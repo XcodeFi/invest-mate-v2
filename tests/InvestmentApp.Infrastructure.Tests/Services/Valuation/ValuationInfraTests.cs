@@ -29,10 +29,71 @@ public class ValuationInfraTests
         q.Should().OnlyContain(x => x.Revenue > 0 && x.NetProfit > 0);
     }
 
+    // ---- ngân hàng và chứng khoán dùng khoá hàng khác: bản chụp thật VCB và SSI (29/11/2026)
+
     [Fact]
-    public void Keys_not_names_pick_the_rows_so_the_inconsistent_capitalisation_does_not_matter()
+    public void A_bank_VCB_uses_total_revenue_and_isa22_and_the_revenue_is_labelled_as_the_source_names_it()
     {
-        var json = Fx("financial-report-view2-FPT.json").Replace("LỢI NHUẬN SAU THUẾ TNDN", "x");
+        var r = IncomeReportParser.ParseReport(Fx("financial-report-view2-VCB.json"));
+
+        r.RevenueLabel.Should().Be("Tổng doanh thu");
+        r.Quarters[0].Label.Should().Be("Q3/2026");
+        r.Quarters[0].Revenue.Should().Be(47852.284m, "total_revenue, tỷ đồng");
+        r.Quarters[0].NetProfit.Should().Be(9033.302m, "isa22 Lợi nhuận sau thuế");
+        r.Quarters[1].NetProfit.Should().Be(14542.276m);
+        r.Quarters.Should().OnlyContain(q => q.Revenue != null && q.NetProfit != null);
+    }
+
+    [Fact]
+    public void A_securities_firm_SSI_uses_isa3_operating_revenue_and_isa22()
+    {
+        var r = IncomeReportParser.ParseReport(Fx("financial-report-view2-SSI.json"));
+
+        r.RevenueLabel.Should().Be("Doanh thu thuần về hoạt động kinh doanh");
+        r.Quarters[0].Revenue.Should().Be(3167.958m);
+        r.Quarters[0].NetProfit.Should().Be(1124.9235m, "isa22 Lợi nhuận sau thuế thu nhập doanh nghiệp");
+    }
+
+    [Fact]
+    public void A_non_financial_company_FPT_keeps_isa3_and_isa20_with_its_own_revenue_label()
+    {
+        var r = IncomeReportParser.ParseReport(Fx("financial-report-view2-FPT.json"));
+
+        r.RevenueLabel.Should().Be("Doanh thu thuần");
+        r.Quarters[0].NetProfit.Should().Be(2570.3391m);
+    }
+
+    [Fact]
+    public void Net_profit_is_chosen_by_key_AND_a_name_that_says_profit_after_tax_so_a_stray_isa20_or_isa22_row_is_not_taken()
+    {
+        var json = """{"status":200,"data":{"headers":[{"year":2026,"quarter":1}],"rows":[{"key":"isa20","name":"Chi phí khác","values":[99]},{"key":"isa22","name":"Lợi nhuận sau thuế","values":[7]},{"key":"isa3","name":"Doanh thu thuần","values":[50]}]}}""";
+
+        IncomeReportParser.ParseReport(json).Quarters[0].NetProfit.Should().Be(7m);
+    }
+
+    [Fact]
+    public void When_both_isa20_and_isa22_are_profit_after_tax_isa20_wins_as_before()
+    {
+        var json = """{"status":200,"data":{"headers":[{"year":2026,"quarter":1}],"rows":[{"key":"isa22","name":"Lợi nhuận sau thuế","values":[7]},{"key":"isa20","name":"LỢI NHUẬN SAU THUẾ TNDN","values":[5]}]}}""";
+
+        IncomeReportParser.ParseReport(json).Quarters[0].NetProfit.Should().Be(5m);
+    }
+
+    [Fact]
+    public void An_unknown_statement_with_neither_revenue_nor_profit_rows_gives_nulls_and_no_label()
+    {
+        var json = """{"status":200,"data":{"headers":[{"year":2026,"quarter":1}],"rows":[{"key":"zzz","name":"Khác","values":[1]}]}}""";
+
+        var r = IncomeReportParser.ParseReport(json);
+
+        r.RevenueLabel.Should().BeNull();
+        r.Quarters.Should().ContainSingle().Which.Should().Be(new QuarterlyIncome(2026, 1, null, null));
+    }
+
+    [Fact]
+    public void Keys_pick_the_rows_and_the_inconsistent_capitalisation_of_the_name_does_not_matter()
+    {
+        var json = Fx("financial-report-view2-FPT.json").Replace("LỢI NHUẬN SAU THUẾ TNDN", "lợi nhuận Sau thuế");
 
         IncomeReportParser.Parse(json)[0].NetProfit.Should().Be(2570.3391m);
     }
@@ -51,7 +112,7 @@ public class ValuationInfraTests
     [Fact]
     public void Annual_columns_quarter_zero_are_skipped()
     {
-        var json = """{"status":200,"data":{"headers":[{"year":2025,"quarter":0},{"year":2025,"quarter":4}],"rows":[{"key":"isa3","values":[1,2]},{"key":"isa20","values":[3,4]}]}}""";
+        var json = """{"status":200,"data":{"headers":[{"year":2025,"quarter":0},{"year":2025,"quarter":4}],"rows":[{"key":"isa3","name":"Doanh thu thuần","values":[1,2]},{"key":"isa20","name":"Lợi nhuận sau thuế","values":[3,4]}]}}""";
 
         var q = IncomeReportParser.Parse(json);
 
@@ -137,15 +198,16 @@ public class ValuationInfraTests
         public int Calls;
         public List<string> Symbols = new();
         public Func<IReadOnlyList<QuarterlyIncome>> Result = () => Quarters(2026, 2);
+        public string? Label = "Doanh thu thuần";
         public Func<Exception?>? Fail;
 
-        public Task<IReadOnlyList<QuarterlyIncome>> FetchAsync(string symbol, CancellationToken ct = default)
+        public Task<IncomeHistory> FetchAsync(string symbol, CancellationToken ct = default)
         {
             Calls++;
             Symbols.Add(symbol);
             var ex = Fail?.Invoke();
             if (ex != null) throw ex;
-            return Task.FromResult(Result());
+            return Task.FromResult(new IncomeHistory(Result(), Label));
         }
     }
 
@@ -193,6 +255,28 @@ public class ValuationInfraTests
         p!.Industry.HasGroup.Should().BeTrue();
         p.IncomeDataThrough.Should().Be("Q2/2026");
         p.Growth.NetProfitQuarterYoY.Status.Should().Be("ok");
+    }
+
+    [Fact]
+    public async Task The_revenue_label_from_the_source_is_cached_and_carried_to_the_picture()
+    {
+        var (sut, source, store, _, _) = Build(Peers());
+        source.Label = "Tổng doanh thu";
+
+        var p = await sut.GetAsync("P1");
+
+        p!.RevenueLabel.Should().Be("Tổng doanh thu");
+        store.Data["P1"].RevenueLabel.Should().Be("Tổng doanh thu");
+        p.Facts.Should().Contain(f => f.StartsWith("Tổng doanh thu 4 quý"));
+        p.Facts.Should().NotContain(f => f.StartsWith("Doanh thu 4 quý"));
+    }
+
+    [Fact]
+    public void The_revenue_label_round_trips_through_the_document()
+    {
+        var c = new CachedIncome("VCB", DateTime.UtcNow, DateTime.UtcNow, new[] { new QuarterlyIncome(2026, 3, 1m, 2m) }, "Tổng doanh thu");
+
+        SymbolIncomeStore.ToCached(SymbolIncomeStore.ToDocument(c)).RevenueLabel.Should().Be("Tổng doanh thu");
     }
 
     [Fact]

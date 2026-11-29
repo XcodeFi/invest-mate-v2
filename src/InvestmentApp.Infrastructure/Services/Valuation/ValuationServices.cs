@@ -21,11 +21,11 @@ public class HmoneyIncomeHistorySource : IIncomeHistorySource
         return $"/v1/ios/company/financial-report?symbol={s}&view=2&period=2&expanded=false&{HmoneyMarketDataProvider.CommonParams}";
     }
 
-    public async Task<IReadOnlyList<QuarterlyIncome>> FetchAsync(string symbol, CancellationToken ct = default)
+    public async Task<IncomeHistory> FetchAsync(string symbol, CancellationToken ct = default)
     {
         using var response = await _http.GetAsync(BuildPath(symbol), ct);
         response.EnsureSuccessStatusCode();
-        return IncomeReportParser.Parse(await response.Content.ReadAsStringAsync(ct));
+        return IncomeReportParser.ParseReport(await response.Content.ReadAsStringAsync(ct));
     }
 }
 
@@ -66,7 +66,7 @@ public class ValuationPictureService : IValuationPictureService
         if (!inUniverse && income == null) return null;
 
         var growth = income == null ? new IncomeGrowthResult() : IncomeGrowth.Compute(income.Quarters);
-        var picture = ValuationSummary.Build(sym, industry, growth, income?.FetchedAtUtc);
+        var picture = ValuationSummary.Build(sym, industry, growth, income?.FetchedAtUtc, income?.RevenueLabel);
         if (income == null) picture.Notes.Add("Chưa lấy được số liệu LNST và doanh thu theo quý.");
         if (snapshot.UnavailableReason != null) picture.Notes.Add("Kho dữ liệu sàng lọc chưa có: " + snapshot.UnavailableReason + ".");
         return picture;
@@ -85,9 +85,9 @@ public class ValuationPictureService : IValuationPictureService
 
         try
         {
-            var quarters = await _source.FetchAsync(sym, ct);
-            if (quarters.Count == 0) throw new FormatException("Nguồn không trả quý nào");
-            var fresh = new CachedIncome(sym, now, now, quarters);
+            var history = await _source.FetchAsync(sym, ct);
+            if (history.Quarters.Count == 0) throw new FormatException("Nguồn không trả quý nào");
+            var fresh = new CachedIncome(sym, now, now, history.Quarters, history.RevenueLabel);
             await TrySaveAsync(fresh, ct);
             return fresh;
         }

@@ -21,6 +21,9 @@ public class SymbolIncomeDocument
     public DateTime CheckedAt { get; set; }
 
     public List<QuarterlyIncomeDocument> Quarters { get; set; } = new();
+
+    /// <summary>Tên dòng doanh thu theo nguồn; bản ghi cũ không có thì null.</summary>
+    public string? RevenueLabel { get; set; }
 }
 
 public class QuarterlyIncomeDocument
@@ -67,11 +70,12 @@ public class SymbolIncomeStore : ISymbolIncomeStore
             FetchedAt = DateTime.SpecifyKind(c.FetchedAtUtc, DateTimeKind.Utc),
             CheckedAt = DateTime.SpecifyKind(c.CheckedAtUtc, DateTimeKind.Utc),
             Quarters = c.Quarters.OrderByDescending(q => q.Index).Take(8)
-                .Select(q => new QuarterlyIncomeDocument { Year = q.Year, Quarter = q.Quarter, Revenue = q.Revenue, NetProfit = q.NetProfit }).ToList()
+                .Select(q => new QuarterlyIncomeDocument { Year = q.Year, Quarter = q.Quarter, Revenue = q.Revenue, NetProfit = q.NetProfit }).ToList(),
+            RevenueLabel = c.RevenueLabel
         };
     }
 
     public static CachedIncome ToCached(SymbolIncomeDocument d) => new(
         d.Symbol, DateTime.SpecifyKind(d.FetchedAt, DateTimeKind.Utc), DateTime.SpecifyKind(d.CheckedAt, DateTimeKind.Utc),
-        d.Quarters.Select(q => new QuarterlyIncome(q.Year, q.Quarter, q.Revenue, q.NetProfit)).ToList());
+        d.Quarters.Select(q => new QuarterlyIncome(q.Year, q.Quarter, q.Revenue, q.NetProfit)).ToList(), d.RevenueLabel);
 }

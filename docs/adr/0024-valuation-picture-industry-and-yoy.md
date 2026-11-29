@@ -32,6 +32,6 @@ Người dùng muốn thấy một mã đang đắt hay rẻ so với chính nó
 
 **Positive:** không thêm lệnh gọi cho phần so ngành; không bịa số lịch sử; MCP và giao diện cùng nguồn.
 
-**Negative / trade-offs:** so sánh thô (11 nhóm; nhóm 2000 có ~689 mã); không có P/E hay vốn hoá một năm trước; báo cáo ngân hàng/chứng khoán dùng khoá hàng khác nên tăng trưởng của nhóm tài chính hiện là "chưa có dữ liệu" cho đến khi kiểm chứng riêng; nguồn có thể chậm một quý.
+**Negative / trade-offs:** so sánh thô (11 nhóm; nhóm 2000 có ~689 mã); không có P/E hay vốn hoá một năm trước; khoá hàng báo cáo khác nhau theo loại (LNST isa20 hoặc isa22; doanh thu isa3 hoặc total_revenue của ngân hàng, đã ghim bằng bản chụp FPT, VCB, SSI) và nhãn doanh thu lấy đúng tên nguồn; bảo hiểm và phần còn lại của nhóm 8000 chưa kiểm chứng nên là "chưa có dữ liệu"; nguồn có thể chậm một quý.
 
-**Việc sau:** tên nhóm ngành từ FIFO #19 (đưa vào thẻ qua `groupName`); khoá hàng báo cáo của nhóm tài chính; ROE năm trước nếu có nguồn.
+**Việc sau:** tên nhóm ngành từ FIFO #19 (đưa vào thẻ qua `groupName`); khoá hàng báo cáo của bảo hiểm và các công ty tài chính khác; ROE năm trước nếu có nguồn.

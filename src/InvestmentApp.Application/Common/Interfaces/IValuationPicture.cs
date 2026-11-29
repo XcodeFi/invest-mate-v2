@@ -3,12 +3,15 @@ using InvestmentApp.Application.MarketData.Valuation;
 namespace InvestmentApp.Application.Interfaces;
 
 /// <summary>Số liệu quý đã lưu bền của một mã, kèm lúc lấy và lúc kiểm tra gần nhất (để không kiểm tra dồn dập khi nguồn chưa có quý mới).</summary>
-public sealed record CachedIncome(string Symbol, DateTime FetchedAtUtc, DateTime CheckedAtUtc, IReadOnlyList<QuarterlyIncome> Quarters);
+public sealed record CachedIncome(string Symbol, DateTime FetchedAtUtc, DateTime CheckedAtUtc, IReadOnlyList<QuarterlyIncome> Quarters, string? RevenueLabel = null);
+
+/// <summary>Số liệu quý đã đọc từ nguồn, kèm nhãn của dòng "doanh thu" theo đúng tên nguồn (ngân hàng: "Tổng doanh thu"; chứng khoán: "Doanh thu thuần về hoạt động kinh doanh").</summary>
+public sealed record IncomeHistory(IReadOnlyList<QuarterlyIncome> Quarters, string? RevenueLabel);
 
 /// <summary>Nguồn LNST và doanh thu theo quý: đúng MỘT GET báo cáo kết quả kinh doanh (view=2) cho một mã. Lỗi hoặc sai dạng là ném lỗi.</summary>
 public interface IIncomeHistorySource
 {
-    Task<IReadOnlyList<QuarterlyIncome>> FetchAsync(string symbol, CancellationToken ct = default);
+    Task<IncomeHistory> FetchAsync(string symbol, CancellationToken ct = default);
 }
 
 public interface ISymbolIncomeStore

@@ -152,6 +152,19 @@ public class ValuationSummaryTests
     }
 
     [Fact]
+    public void The_revenue_line_uses_the_label_the_source_gave_never_a_hard_coded_word()
+    {
+        var g = new IncomeGrowthResult { LatestQuarter = "Q3/2026", RevenueFourQuarters = IncomeGrowth.Change(120m, 100m, new ValuationOptions()) };
+
+        var bank = ValuationSummary.Build("VCB", new IndustryComparison(), g, null, "Tổng doanh thu");
+        var plain = ValuationSummary.Build("FPT", new IndustryComparison(), g);
+
+        bank.Facts.Should().Contain("Tổng doanh thu 4 quý +20% so với 4 quý trước");
+        bank.RevenueLabel.Should().Be("Tổng doanh thu");
+        plain.Facts.Should().Contain("Doanh thu 4 quý +20% so với 4 quý trước", "không có nhãn từ nguồn thì dùng chữ trung tính");
+    }
+
+    [Fact]
     public void The_picture_always_carries_the_fixed_granularity_note()
     {
         ValuationPicture.GranularityNote.Should().Be("So sánh thô theo nhóm ngành cấp 1; chưa có ngành chi tiết.");

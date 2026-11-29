@@ -26,7 +26,7 @@ public class ValuationPictureToolTests
     [Fact]
     public void ValuationPicture_exposes_exactly_the_agreed_fields()
         => Names(typeof(ValuationPicture)).Should().BeEquivalentTo(
-            "Symbol", "Industry", "Growth", "Facts", "Summary", "IncomeDataThrough", "IncomeFetchedAtUtc", "Notes");
+            "Symbol", "Industry", "Growth", "Facts", "Summary", "IncomeDataThrough", "IncomeFetchedAtUtc", "RevenueLabel", "Notes");
 
     [Fact]
     public void IndustryComparison_exposes_exactly_the_agreed_fields()
@@ -70,11 +70,11 @@ public class ValuationPictureToolTests
     {
         var universe = Enumerable.Range(0, 6).Select(i => new ScreenerRow($"P{i}", "HOSE", "2000", 1000m + i, 20_000m, 1e6m, 20_000m, 5m + i, 1m, 15m, 5m, 100m, 50, 50, 50, 1m)).ToList();
         var picture = ValuationSummary.Build("P1", IndustryComparer.CompareAll(universe)["P1"],
-            IncomeGrowth.Compute(Enumerable.Range(0, 8).Select(i => new QuarterlyIncome(2026 - (i + 2) / 4, (3 - i % 4 + 4) % 4 + 1, 100m, 10m)).ToList()));
+            IncomeGrowth.Compute(Enumerable.Range(0, 8).Select(i => new QuarterlyIncome(2026 - (i + 2) / 4, (3 - i % 4 + 4) % 4 + 1, 100m, 10m)).ToList()), null, "Doanh thu thuần");
 
         var json = JsonSerializer.SerializeToElement(picture, McpJsonUtilities.DefaultOptions);
 
-        json.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("symbol", "industry", "growth", "facts", "summary", "incomeDataThrough", "notes");
+        json.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("symbol", "industry", "growth", "facts", "summary", "incomeDataThrough", "revenueLabel", "notes");
         json.GetProperty("industry").EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("group", "groupSize", "isFinance", "hasGroup", "metrics", "capRank");
         json.GetProperty("industry").GetProperty("metrics")[0].EnumerateObject().Select(p => p.Name).Should()
             .Contain(new[] { "key", "value", "peerCount", "comparable", "median", "p25", "p75", "percentile", "vsMedianPct" });
@@ -99,7 +99,8 @@ public class ValuationPictureToolTests
             .And.Contain("KHÔNG có điểm số, kết luận hay khuyến nghị")
             .And.Contain("not_applicable_loss").And.Contain("no_value").And.Contain("too_few_peers")
             .And.Contain("base_not_positive").And.Contain("nguồn có thể chậm một quý")
-            .And.Contain("không phải 0");
+            .And.Contain("không phải 0")
+            .And.Contain("revenueLabel").And.Contain("Tổng doanh thu").And.Contain("ngân hàng");
     }
 
     [Fact]

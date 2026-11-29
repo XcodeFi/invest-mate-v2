@@ -104,6 +104,21 @@ describe('ValuationCardComponent', () => {
     expect(el().textContent).toContain('đến Q2/2026');
   });
 
+  it('labels the revenue line with the name the source gave (bank: Tổng doanh thu), never plain "Doanh thu"', () => {
+    setup(true, of({ ...PICTURE, revenueLabel: 'Tổng doanh thu' }));
+
+    const rows = all('val-growth-row');
+    expect(rows[2].textContent).toContain('Tổng doanh thu Q2/2026');
+    expect(rows[3].textContent).toContain('Tổng doanh thu 4 quý');
+    expect(rows.map(r => r.textContent).join(' ')).not.toMatch(/(^|\s)Doanh thu\s/);
+  });
+
+  it('without a label from the server the revenue line falls back to the neutral word', () => {
+    setup(true);
+
+    expect(all('val-growth-row')[2].textContent).toContain('Doanh thu Q2/2026');
+  });
+
   it('a missing value is a dash, never zero', () => {
     const noPe = { ...PICTURE, industry: { ...PICTURE.industry, metrics: [{ key: 'pe4q', value: null, peerCount: 18, comparable: false, reason: 'no_value' }] } };
     setup(true, of(noPe as ValuationPicture));

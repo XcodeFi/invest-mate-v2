@@ -62,8 +62,8 @@ import { INDUSTRY_NOTE, growthText, industryTag, capRankTag, metric, metricLabel
         <ul class="mt-1 text-sm divide-y divide-gray-100" data-testid="val-growth">
           <li class="py-1" data-testid="val-growth-row"><span class="text-gray-600">LNST {{ p.growth.latestQuarter ?? 'quý gần nhất' }} so với cùng quý năm trước: </span><span class="text-gray-800">{{ growth(p.growth.netProfitQuarterYoY) }}</span></li>
           <li class="py-1" data-testid="val-growth-row"><span class="text-gray-600">LNST 4 quý so với 4 quý trước: </span><span class="text-gray-800">{{ growth(p.growth.netProfitFourQuarters) }}</span></li>
-          <li class="py-1" data-testid="val-growth-row"><span class="text-gray-600">Doanh thu {{ p.growth.latestQuarter ?? 'quý gần nhất' }} so với cùng quý năm trước: </span><span class="text-gray-800">{{ growth(p.growth.revenueQuarterYoY) }}</span></li>
-          <li class="py-1" data-testid="val-growth-row"><span class="text-gray-600">Doanh thu 4 quý so với 4 quý trước: </span><span class="text-gray-800">{{ growth(p.growth.revenueFourQuarters) }}</span></li>
+          <li class="py-1" data-testid="val-growth-row"><span class="text-gray-600">{{ p.revenueLabel ?? 'Doanh thu' }} {{ p.growth.latestQuarter ?? 'quý gần nhất' }} so với cùng quý năm trước: </span><span class="text-gray-800">{{ growth(p.growth.revenueQuarterYoY) }}</span></li>
+          <li class="py-1" data-testid="val-growth-row"><span class="text-gray-600">{{ p.revenueLabel ?? 'Doanh thu' }} 4 quý so với 4 quý trước: </span><span class="text-gray-800">{{ growth(p.growth.revenueFourQuarters) }}</span></li>
         </ul>
         @for (n of extraNotes(p); track n) { <p class="mt-1 text-xs text-gray-600" data-testid="val-extra-note">{{ n }}</p> }
         <p class="mt-2 text-xs text-gray-600">

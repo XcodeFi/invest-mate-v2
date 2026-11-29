@@ -256,6 +256,8 @@ export interface ValuationPicture {
   facts: string[];
   summary: string;
   incomeDataThrough?: string | null;
+  /** Tên dòng doanh thu đúng như nguồn gọi (ngân hàng: "Tổng doanh thu"; chứng khoán: "Doanh thu thuần về hoạt động kinh doanh"). */
+  revenueLabel?: string | null;
   incomeFetchedAtUtc?: string | null;
   notes: string[];
 }

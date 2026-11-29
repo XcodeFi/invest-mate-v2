@@ -23,6 +23,9 @@ public sealed class ValuationPicture
     /// <summary>LNST/doanh thu đến quý nào (nguồn có thể chậm một quý); null khi không có dữ liệu.</summary>
     public string? IncomeDataThrough { get; init; }
 
+    /// <summary>Tên dòng "doanh thu" đúng như nguồn gọi ("Doanh thu thuần", "Tổng doanh thu" của ngân hàng, "Doanh thu thuần về hoạt động kinh doanh" của chứng khoán); null khi nguồn không có dòng này.</summary>
+    public string? RevenueLabel { get; init; }
+
     /// <summary>Thời điểm lấy dữ liệu báo cáo (UTC); null khi chưa có.</summary>
     public DateTime? IncomeFetchedAtUtc { get; init; }
 
@@ -34,7 +37,7 @@ public static class ValuationSummary
 {
     private static readonly CultureInfo Vi = new("vi-VN");
 
-    public static ValuationPicture Build(string symbol, IndustryComparison industry, IncomeGrowthResult growth, DateTime? incomeFetchedAtUtc = null)
+    public static ValuationPicture Build(string symbol, IndustryComparison industry, IncomeGrowthResult growth, DateTime? incomeFetchedAtUtc = null, string? revenueLabel = null)
     {
         var facts = new List<string>();
         var order = industry.IsFinance ? new[] { "pb4q", "roe", "pe4q" } : new[] { "pe4q", "pb4q", "roe" };
@@ -50,7 +53,7 @@ public static class ValuationSummary
 
         AddGrowth(facts, "LNST 4 quý", growth.NetProfitFourQuarters, "so với 4 quý trước");
         AddGrowth(facts, growth.LatestQuarter == null ? "LNST quý" : $"LNST {growth.LatestQuarter}", growth.NetProfitQuarterYoY, "so với cùng quý năm trước");
-        AddGrowth(facts, "Doanh thu 4 quý", growth.RevenueFourQuarters, "so với 4 quý trước");
+        AddGrowth(facts, $"{(string.IsNullOrWhiteSpace(revenueLabel) ? "Doanh thu" : revenueLabel)} 4 quý", growth.RevenueFourQuarters, "so với 4 quý trước");
         if (growth.LatestQuarter != null) facts.Add($"Số liệu LNST và doanh thu đến {growth.LatestQuarter}");
 
         return new ValuationPicture
@@ -61,6 +64,7 @@ public static class ValuationSummary
             Facts = facts,
             Summary = string.Join(" · ", facts),
             IncomeDataThrough = growth.LatestQuarter,
+            RevenueLabel = revenueLabel,
             IncomeFetchedAtUtc = incomeFetchedAtUtc
         };
     }
