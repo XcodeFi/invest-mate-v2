@@ -154,7 +154,7 @@ gcloud scheduler jobs list --location=$SCHED_REGION
 
 ```
 ID                          SCHEDULE          STATE
-invest-mate-prices          */15 2-10 * * 1-5  ENABLED   (sau bước 5.4; ban đầu 2-7)
+invest-mate-prices          */15 2-10 * * 1-5 ENABLED
 invest-mate-snapshot        0 0 * * *         ENABLED
 invest-mate-exchange-rate   0 1 * * *         ENABLED
 ```

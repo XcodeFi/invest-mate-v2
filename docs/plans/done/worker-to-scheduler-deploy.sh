@@ -49,7 +49,8 @@ create_job() {
     2>/dev/null || echo "  ($name already exists, skipping)"
 }
 
-create_job invest-mate-prices        "*/15 2-7 * * 1-5" /internal/jobs/prices
+# 2026-11-29: kéo dài tới 17:45 VN, xem deploy guide §5.4
+create_job invest-mate-prices        "*/15 2-10 * * 1-5" /internal/jobs/prices
 create_job invest-mate-snapshot      "0 0 * * *"        /internal/jobs/snapshot
 create_job invest-mate-exchange-rate "0 1 * * *"        /internal/jobs/exchange-rate
 

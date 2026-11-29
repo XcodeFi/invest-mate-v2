@@ -58,6 +58,7 @@
 ```
 [Cloud Scheduler] ──OIDC POST──▶ [invest-mate-api]
    prices-job   (*/15 2-7 * * 1-5 UTC)   /internal/jobs/prices
+   (lịch hiện tại: 2-10, xem deploy guide §5.4)
    exchange    (0 1 * * *)                /internal/jobs/exchange-rate
    snapshot    (0 0 * * *)                /internal/jobs/snapshot
 
@@ -118,6 +119,7 @@ gcloud run services add-iam-policy-binding invest-mate-api \
 # Jobs
 gcloud scheduler jobs create http invest-mate-prices \
   --schedule="*/15 2-7 * * 1-5" --time-zone="UTC" \
+  # (lịch hiện tại: 2-10, xem deploy guide §5.4)
   --uri="${API_URL}/internal/jobs/prices" --http-method=POST \
   --oidc-service-account-email=${SA_EMAIL} \
   --oidc-token-audience="${API_URL}"
