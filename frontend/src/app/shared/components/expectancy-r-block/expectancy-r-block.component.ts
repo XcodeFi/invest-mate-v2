@@ -149,8 +149,8 @@ export class ExpectancyRBlockComponent implements OnInit {
     const ev = d.evStatus;
     if (!ev) return [];
     const rows = [
-      { key: 'passed', label: 'Qua cổng', hint: 'EV > 0 lúc chốt', bucket: ev.passed },
-      { key: 'overridden', label: 'Vượt cổng có lý do', hint: 'EV ≤ 0 hoặc chưa ước lượng, bạn đã ghi lý do', bucket: ev.overridden },
+      { key: 'passed', label: 'Qua cổng', hint: 'EV > 0 lúc khoá', bucket: ev.passed },
+      { key: 'overridden', label: 'Vượt cổng có lý do', hint: 'EV ≤ 0 hoặc chưa ước lượng lúc khoá, bạn đã ghi lý do', bucket: ev.overridden },
       { key: 'skipped', label: 'Bỏ qua cổng', hint: 'Vào lệnh khi EV ≤ 0 hoặc chưa ước lượng, không có lý do', bucket: ev.skipped },
     ];
     if (ev.noGateData.n > 0) rows.push({ key: 'noGateData', label: 'Không có dữ liệu cổng', hint: 'Kế hoạch cũ, trước khi có cổng kỳ vọng', bucket: ev.noGateData });

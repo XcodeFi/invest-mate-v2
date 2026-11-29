@@ -80,16 +80,72 @@ public class EvStatusClassifierTests
     }
 
     [Fact]
-    public void skipped_wins_over_everything_and_a_reason_without_skip_is_overridden_even_if_ev_turned_positive()
+    public void a_stale_reason_with_a_locked_ev_above_zero_is_passed_because_the_plan_entered_with_a_positive_ev()
     {
         var plan = Plan();
         plan.SetOutcomeScenarios(Negative());
         plan.MarkReadyWithEvGate(Reason);
-        plan.SetOutcomeScenarios(Positive());   // sửa kịch bản sau khi đã ghi lý do, trước khi khớp: ước lượng chụp lại
+        plan.SetOutcomeScenarios(Positive());   // sửa kịch bản khi đang Sẵn sàng: ước lượng chụp lại, EV lúc khoá là +0,8R
 
         plan.MarkInProgress();
 
-        EvStatusClassifier.Classify(plan).Should().Be(EvStatus.Overridden, "lý do đã ghi lúc chốt vẫn là dấu vết của việc vượt cổng");
+        plan.EvGateReason.Should().NotBeNullOrWhiteSpace("lý do cũ vẫn còn trên kế hoạch");
+        plan.Estimate!.EvR.Should().BeGreaterThan(0m);
+        EvStatusClassifier.Classify(plan).Should().Be(EvStatus.Passed, "phân loại theo EV lúc khoá: lý do cũ là lý do lỗi thời");
+    }
+
+    [Fact]
+    public void a_reason_with_ev_not_above_zero_or_missing_at_lock_stays_overridden()
+    {
+        var zero = Plan();
+        Set(zero, nameof(TradePlan.EvGateReason), Reason);
+        Set(zero, nameof(TradePlan.Estimate), new EstimateSnapshot { EvR = 0m, LockedAt = DateTime.UtcNow });
+        EvStatusClassifier.Classify(zero).Should().Be(EvStatus.Overridden, "EV = 0 không phải EV > 0");
+
+        var noEv = Plan();
+        Set(noEv, nameof(TradePlan.EvGateReason), Reason);
+        Set(noEv, nameof(TradePlan.Estimate), new EstimateSnapshot { EvR = null, LockedAt = DateTime.UtcNow });
+        EvStatusClassifier.Classify(noEv).Should().Be(EvStatus.Overridden);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t\n ")]
+    public void a_blank_reason_set_directly_is_not_overridden_it_falls_through_to_no_gate_data(string blank)
+    {
+        var plan = Plan();
+        Set(plan, nameof(TradePlan.EvGateReason), blank);
+
+        EvStatusClassifier.Classify(plan).Should().Be(EvStatus.NoGateData, "chuỗi chỉ có khoảng trắng không phải lý do (IsNullOrEmpty sẽ sai)");
+    }
+
+    [Fact]
+    public void a_blank_reason_with_a_positive_locked_ev_is_passed_and_with_a_non_positive_one_is_no_gate_data()
+    {
+        var pos = Plan();
+        Set(pos, nameof(TradePlan.EvGateReason), "   ");
+        Set(pos, nameof(TradePlan.Estimate), new EstimateSnapshot { EvR = 0.5m, LockedAt = DateTime.UtcNow });
+        EvStatusClassifier.Classify(pos).Should().Be(EvStatus.Passed);
+
+        var neg = Plan();
+        Set(neg, nameof(TradePlan.EvGateReason), "   ");
+        Set(neg, nameof(TradePlan.Estimate), new EstimateSnapshot { EvR = -0.5m, LockedAt = DateTime.UtcNow });
+        EvStatusClassifier.Classify(neg).Should().Be(EvStatus.NoGateData);
+    }
+
+    [Fact]
+    public void the_order_is_skipped_then_ev_above_zero_then_a_real_reason_then_no_gate_data()
+    {
+        var skippedWithPositiveEv = Plan();
+        Set(skippedWithPositiveEv, nameof(TradePlan.EvGateSkipped), true);
+        Set(skippedWithPositiveEv, nameof(TradePlan.Estimate), new EstimateSnapshot { EvR = 1m, LockedAt = DateTime.UtcNow });
+        EvStatusClassifier.Classify(skippedWithPositiveEv).Should().Be(EvStatus.Skipped);
+
+        var positiveWithReason = Plan();
+        Set(positiveWithReason, nameof(TradePlan.EvGateReason), Reason);
+        Set(positiveWithReason, nameof(TradePlan.Estimate), new EstimateSnapshot { EvR = 1m, LockedAt = DateTime.UtcNow });
+        EvStatusClassifier.Classify(positiveWithReason).Should().Be(EvStatus.Passed);
     }
 
     [Fact]

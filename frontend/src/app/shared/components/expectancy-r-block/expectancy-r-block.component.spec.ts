@@ -186,6 +186,26 @@ describe('ExpectancyRBlockComponent', () => {
     expect(items[0].textContent).toContain('-1.00R');
   });
 
+  it('the reasons summary shows the exact count in the form "Lý do đã ghi khi vượt cổng (N)"', () => {
+    setup(withEv({ overrideReasons: Array.from({ length: 3 }, (_, i) => ({ planId: `p${i}`, symbol: 'VNM', reason: `Lý do ${i}`, realizedR: 1 })) }));
+
+    const summary = fixture.nativeElement.querySelector('[data-testid="override-reasons"] summary') as HTMLElement;
+    expect(summary.textContent!.trim()).toBe('Lý do đã ghi khi vượt cổng (3)');
+
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    setup(withEv());
+    expect((fixture.nativeElement.querySelector('[data-testid="override-reasons"] summary') as HTMLElement).textContent!.trim()).toBe('Lý do đã ghi khi vượt cổng (1)');
+  });
+
+  it('the Overridden hint says EV not above zero or not estimated AT LOCK and that a reason was given', () => {
+    setup(withEv());
+
+    const row = evRows().find(r => (r.textContent ?? '').includes('Vượt cổng có lý do'))!;
+    expect(row.textContent).toContain('EV ≤ 0 hoặc chưa ước lượng lúc khoá');
+    expect(row.textContent).toContain('bạn đã ghi lý do');
+  });
+
   it('renders the reasons as plain text, never as HTML', () => {
     setup(withEv({ overrideReasons: [{ planId: 'p', symbol: 'VNM', reason: '<img src=x onerror=alert(1)>', realizedR: 1 }] }));
 

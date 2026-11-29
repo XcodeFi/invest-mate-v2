@@ -341,6 +341,70 @@ public class GetStrategyExpectancyQueryHandlerTests
         EvStatusBreakdownDto.MaxReasons.Should().Be(50);
     }
 
+    private static void SetUpdatedAt(TradePlan plan, DateTime at)
+        => typeof(TradePlan).GetProperty(nameof(TradePlan.UpdatedAt))!.SetValue(plan, at);
+
+    [Fact]
+    public async Task override_reasons_are_listed_newest_first_by_the_plan_update_time_whatever_order_the_plans_arrive_in()
+    {
+        var oldest = Closed(Gate.Overridden, 1, "OLD", "Lý do cũ nhất của kế hoạch OLD");
+        var middle = Closed(Gate.Overridden, 1, "MID", "Lý do ở giữa của kế hoạch MID");
+        var newest = Closed(Gate.Overridden, 1, "NEW", "Lý do mới nhất của kế hoạch NEW");
+        SetUpdatedAt(oldest, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        SetUpdatedAt(middle, new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+        SetUpdatedAt(newest, new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc));
+        Setup(new[] { middle, oldest, newest });   // thứ tự đến lộn xộn
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.OverrideReasons.Select(x => x.Symbol).Should().Equal("NEW", "MID", "OLD");
+    }
+
+    [Fact]
+    public async Task a_padded_reason_stored_on_the_plan_is_output_trimmed_even_when_the_domain_did_not_trim_it()
+    {
+        var plan = Closed(Gate.Overridden, 2.5, "VNM", "Lý do gốc đủ dài mười ký tự");
+        typeof(TradePlan).GetProperty(nameof(TradePlan.EvGateReason))!.SetValue(plan, "   Lý do có khoảng trắng thừa \t");
+        Setup(new[] { plan });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.OverrideReasons.Single().Reason.Should().Be("Lý do có khoảng trắng thừa");
+    }
+
+    [Fact]
+    public async Task a_whitespace_only_reason_set_directly_is_not_overridden_and_is_not_listed()
+    {
+        var plan = Closed(Gate.NoData, 1, "VNM");
+        typeof(TradePlan).GetProperty(nameof(TradePlan.EvGateReason))!.SetValue(plan, "    ");
+        Setup(new[] { plan });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.Overridden.N.Should().Be(0);
+        r.EvStatus.NoGateData.N.Should().Be(1);
+        r.EvStatus.OverrideReasons.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task a_stale_reason_with_a_locked_ev_above_zero_counts_as_passed_and_is_not_in_the_override_reasons()
+    {
+        var stale = new TradePlan("u1", "STALE", "Buy", 100m, 90m, 130m, 100, thesis: "Luận điểm mẫu đủ dài cho test kỳ vọng R");
+        stale.SetOutcomeScenarios(Neg());
+        stale.MarkReadyWithEvGate(OverrideReason);
+        stale.SetOutcomeScenarios(Pos());   // sửa kịch bản khi đang Sẵn sàng: EV lúc khoá > 0
+        stale.MarkInProgress();
+        stale.Execute("t1");
+        stale.MarkReviewed(new CampaignReviewData { PnLAmount = 1_000m });
+        Setup(new[] { stale, Closed(Gate.Overridden, -1, "REAL", "Lý do thật vì EV âm lúc khoá") });
+
+        var r = await Sut().Handle(new GetStrategyExpectancyQuery { UserId = "u1" }, CancellationToken.None);
+
+        r.EvStatus.Passed.N.Should().Be(1, "kế hoạch vào lệnh với EV > 0");
+        r.EvStatus.Overridden.N.Should().Be(1);
+        r.EvStatus.OverrideReasons.Select(x => x.Symbol).Should().Equal("REAL");
+    }
+
     [Fact]
     public async Task override_reason_text_is_trimmed_and_carries_the_realized_r()
     {

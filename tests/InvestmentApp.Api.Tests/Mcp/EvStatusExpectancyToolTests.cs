@@ -61,5 +61,6 @@ public class EvStatusExpectancyToolTests
 
         d.Should().Contain("evStatus").And.Contain("passed").And.Contain("overridden").And.Contain("skipped").And.Contain("noGateData")
             .And.Contain("overrideReasons").And.Contain("total.n").And.Contain("KHÔNG phải kết luận").And.Contain("vắng mặt");
+        d.Should().Contain("EV > 0 lúc khoá, kể cả khi còn lý do cũ lỗi thời").And.Contain("EV ≤ 0 hoặc chưa ước lượng lúc khoá và người dùng đã ghi lý do");
     }
 }
