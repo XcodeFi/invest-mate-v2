@@ -219,8 +219,9 @@ public class CreateTradePlanCommandHandler : IRequestHandler<CreateTradePlanComm
 
         if (request.Status == "Ready")
         {
+            var wasReady = plan.Status == TradePlanStatus.Ready;   // kế hoạch mới luôn Nháp; giữ cùng quy tắc "chỉ chụp ở lần chuyển VÀO Sẵn sàng"
             plan.MarkReadyWithEvGate(request.EvGateReason, PlanFees.Create(_fees));
-            if (_capture != null) await _capture.CaptureMoodAsync(plan, cancellationToken);
+            if (_capture != null && !wasReady) await _capture.CaptureMoodAsync(plan, cancellationToken);
         }
         else if (request.Status == "Executed" && request.TradeId != null)
         {

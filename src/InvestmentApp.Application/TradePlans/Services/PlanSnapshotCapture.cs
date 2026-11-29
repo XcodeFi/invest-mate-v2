@@ -56,12 +56,15 @@ public class PlanSnapshotCapture
     }
 
     /// <summary>
-    /// Gọi ngay trước mọi đường có thể khớp lệnh đầu tiên. Đã khoá thì không làm gì (không tốn truy vấn). Kế hoạch chưa từng qua Sẵn sàng
-    /// thì chụp cả tâm trạng; kế hoạch đã Sẵn sàng giữ tâm trạng đã chụp lúc chốt, không bị ghi đè bằng tâm trạng lúc khớp.
+    /// Gọi ngay trước mọi đường có thể khớp lệnh đầu tiên. CHỈ làm việc với kế hoạch Nháp hoặc Sẵn sàng: kế hoạch đã chạy (InProgress trở đi)
+    /// mà chưa có ảnh chụp là kế hoạch cũ, và đóng dấu Kelly/tâm trạng của hôm nay lên nó là hậu kiến nên để null mãi mãi.
+    /// Đã khoá thì không làm gì (không tốn truy vấn). Kế hoạch chưa từng qua Sẵn sàng thì chụp cả tâm trạng; kế hoạch đã Sẵn sàng
+    /// giữ tâm trạng đã chụp lúc chốt, không bị ghi đè bằng tâm trạng lúc khớp.
     /// </summary>
     public async Task BeforeFillAsync(TradePlan plan, CancellationToken ct)
     {
         if (plan.SnapshotLockedAt != null) return;
+        if (plan.Status != TradePlanStatus.Draft && plan.Status != TradePlanStatus.Ready) return;
         if (plan.Status == TradePlanStatus.Draft) await CaptureMoodAsync(plan, ct);
         await CaptureKellyAsync(plan, ct);
     }

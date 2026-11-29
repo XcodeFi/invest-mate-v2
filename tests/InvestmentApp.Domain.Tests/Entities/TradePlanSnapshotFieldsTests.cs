@@ -216,6 +216,29 @@ public class TradePlanSnapshotFieldsTests
     }
 
     [Fact]
+    public void a_null_mood_never_overwrites_an_already_captured_mood_but_a_real_one_does()
+    {
+        var plan = NewPlan();
+        plan.CaptureMoodAtReady(MoodState.Fomo);
+
+        plan.CaptureMoodAtReady(null);
+        plan.MoodAtReady.Should().Be(MoodState.Fomo);
+
+        plan.CaptureMoodAtReady(MoodState.Calm);
+        plan.MoodAtReady.Should().Be(MoodState.Calm);
+    }
+
+    [Fact]
+    public void a_null_mood_on_a_plan_with_no_mood_stays_null()
+    {
+        var plan = NewPlan();
+
+        plan.CaptureMoodAtReady(null);
+
+        plan.MoodAtReady.Should().BeNull();
+    }
+
+    [Fact]
     public void a_fill_without_any_context_locks_with_nulls_and_never_invents_values()
     {
         var plan = LockedByFirstFill();

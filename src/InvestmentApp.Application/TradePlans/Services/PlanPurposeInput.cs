@@ -20,8 +20,13 @@ public static class PlanPurposeInput
         plan.SetPurpose(target, text);
     }
 
+    /// <summary>Chỉ nhận đúng tên Core hoặc Experiment (không phân biệt hoa thường). Số ("5", "1") và danh sách ("Core,Experiment") bị từ chối dù Enum.TryParse chịu nhận.</summary>
     public static PlanPurpose Parse(string value)
-        => Enum.TryParse<PlanPurpose>(value.Trim(), ignoreCase: true, out var p) && Enum.IsDefined(p)
+    {
+        var text = value.Trim();
+        return text.Length > 0 && text.All(char.IsLetter)
+               && Enum.TryParse<PlanPurpose>(text, ignoreCase: true, out var p) && Enum.IsDefined(p)
             ? p
             : throw new ArgumentException("Mục đích không hợp lệ: chỉ nhận Core hoặc Experiment.", nameof(value));
+    }
 }

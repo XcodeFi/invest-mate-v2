@@ -65,9 +65,10 @@ public class UpdateTradePlanStatusCommandHandler : IRequestHandler<UpdateTradePl
             case "ready":
                 // Đường quyết định tường minh: qua cổng kỳ vọng. Các đường dưới (inprogress/executed tự chuỗi từ Draft) là ghi lại
                 // lệnh đã khớp: không chặn, domain đánh dấu EvGateSkipped lúc khoá ảnh chụp.
+                var wasReady = plan.Status == TradePlanStatus.Ready;   // gửi lại ready trên kế hoạch đã Sẵn sàng: không chụp lại tâm trạng
                 PlanPurposeInput.Apply(plan, request.Purpose, request.Hypothesis);
                 plan.MarkReadyWithEvGate(request.EvGateReason, PlanFees.Create(_fees));
-                if (_capture != null) await _capture.CaptureMoodAsync(plan, cancellationToken);
+                if (_capture != null && !wasReady) await _capture.CaptureMoodAsync(plan, cancellationToken);
                 break;
             case "inprogress":
             case "in_progress":

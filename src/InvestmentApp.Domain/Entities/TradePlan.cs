@@ -133,10 +133,14 @@ public class TradePlan : AggregateRoot
         IncrementVersion();
     }
 
-    /// <summary>Chụp tâm trạng của ngày. Bỏ qua (không ném) sau khi đã khoá: ảnh chụp bất biến.</summary>
+    /// <summary>
+    /// Chụp tâm trạng của ngày. Bỏ qua (không ném) sau khi đã khoá: ảnh chụp bất biến. Không bao giờ ghi đè một giá trị đã chụp bằng null
+    /// (hôm đó chưa chấm hoặc nguồn lỗi không được xoá tâm trạng đã ghi lúc chốt).
+    /// </summary>
     public void CaptureMoodAtReady(MoodState? mood)
     {
         if (SnapshotLockedAt != null) return;
+        if (mood == null && MoodAtReady != null) return;
         MoodAtReady = mood;
     }
 

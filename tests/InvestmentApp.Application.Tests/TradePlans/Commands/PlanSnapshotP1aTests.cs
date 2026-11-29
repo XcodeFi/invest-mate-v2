@@ -29,7 +29,12 @@ public class PlanSnapshotP1aTests
     private readonly Mock<IMediator> _mediator = new();
     private readonly FakeTime _time = new(new DateTimeOffset(2026, 11, 30, 3, 0, 0, TimeSpan.Zero));   // 10:00 giờ VN, thứ Hai 30/11
 
-    private sealed class FakeTime(DateTimeOffset now) : TimeProvider { public override DateTimeOffset GetUtcNow() => now; }
+    private sealed class FakeTime(DateTimeOffset start) : TimeProvider
+    {
+        private DateTimeOffset _now = start;
+        public override DateTimeOffset GetUtcNow() => _now;
+        public void Advance(TimeSpan by) => _now += by;
+    }
 
     private PlanSnapshotCapture Capture() => new(_mood.Object, _mediator.Object, _time);
 
@@ -529,4 +534,150 @@ public class PlanSnapshotP1aTests
 
         plan.IsExcludedFromKellyInput.Should().BeFalse();
     }
+
+    // ---------- vòng review 1 của #237
+
+    [Fact]
+    public async Task a_legacy_in_progress_plan_with_no_snapshot_never_gets_a_hindsight_kelly_on_a_later_lot()
+    {
+        var plan = Draft(withLots: true);
+        plan.MarkReady();
+        plan.MarkInProgress();
+        typeof(TradePlan).GetProperty(nameof(TradePlan.SnapshotLockedAt))!.SetValue(plan, null);   // kế hoạch cũ: đã chạy trước khi có ảnh chụp
+        TodaysMood(MoodState.Fomo);
+        Kelly(n: 40);
+
+        await new ExecuteLotCommandHandler(_plans.Object, _trades.Object, _portfolios.Object, Capture())
+            .Handle(new ExecuteLotCommand { PlanId = plan.Id, UserId = Me, LotNumber = 2, TradeId = "t2", ActualPrice = 100m }, default);
+
+        plan.KellyAtLock.Should().BeNull("không đóng dấu hậu kiến lên kế hoạch đã chạy");
+        plan.MoodAtReady.Should().BeNull();
+        _mediator.Verify(m => m.Send(It.IsAny<GetKellyFromHistoryQuery>(), It.IsAny<CancellationToken>()), Times.Never);
+        _mood.Verify(m => m.GetByUserAndDateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("inprogress")]
+    [InlineData("executed")]
+    public async Task a_legacy_in_progress_plan_recorded_through_the_status_path_is_not_stamped_either(string status)
+    {
+        var plan = Draft();
+        plan.MarkReady();
+        plan.MarkInProgress();
+        typeof(TradePlan).GetProperty(nameof(TradePlan.SnapshotLockedAt))!.SetValue(plan, null);
+        TodaysMood(MoodState.Fomo);
+        Kelly(n: 40);
+        _trades.Setup(t => t.GetByIdAsync("t1", It.IsAny<CancellationToken>())).ReturnsAsync((Trade?)null);
+
+        try { await Status(plan, status, tradeId: "t1"); } catch (InvalidOperationException) { /* inprogress lặp lại bị domain từ chối: không quan trọng */ }
+
+        plan.KellyAtLock.Should().BeNull();
+        plan.MoodAtReady.Should().BeNull();
+        _mediator.Verify(m => m.Send(It.IsAny<GetKellyFromHistoryQuery>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task before_fill_only_works_on_draft_or_ready_plans()
+    {
+        foreach (var make in new Func<TradePlan>[]
+                 {
+                     () => { var p = Draft(); p.MarkReady(); p.MarkInProgress(); p.Execute("t1"); return p; },
+                     () => { var p = Draft(); p.MarkReady(); p.MarkInProgress(); return p; },
+                 })
+        {
+            var plan = make();
+            typeof(TradePlan).GetProperty(nameof(TradePlan.SnapshotLockedAt))!.SetValue(plan, null);
+            await Capture().BeforeFillAsync(plan, default);
+            plan.KellyAtLock.Should().BeNull(plan.Status.ToString());
+        }
+        _mediator.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task resending_ready_on_an_already_ready_plan_does_not_recapture_the_mood_next_day()
+    {
+        var plan = Draft();
+        TodaysMood(MoodState.Calm);
+        await Status(plan, "ready");
+        plan.MoodAtReady.Should().Be(MoodState.Calm);
+
+        TodaysMood(MoodState.Fomo);   // hôm sau chấm khác, gửi lại ready
+        _time.Advance(TimeSpan.FromDays(1));
+        await Status(plan, "ready");
+
+        plan.MoodAtReady.Should().Be(MoodState.Calm, "chỉ chụp ở lần chuyển VÀO Sẵn sàng");
+    }
+
+    [Fact]
+    public async Task create_as_ready_still_captures_the_mood_on_the_transition()
+    {
+        TodaysMood(MoodState.Fear);
+
+        var plan = await Create(Cmd("Ready"));
+
+        plan.MoodAtReady.Should().Be(MoodState.Fear);
+    }
+
+    [Fact]
+    public async Task a_missing_or_failing_mood_source_never_overwrites_a_captured_mood_with_null()
+    {
+        var plan = Draft();
+        plan.MarkReady();
+        plan.CaptureMoodAtReady(MoodState.Fomo);
+
+        TodaysMood(null);
+        await Capture().CaptureMoodAsync(plan, default);
+        plan.MoodAtReady.Should().Be(MoodState.Fomo, "chưa chấm hôm nay: giữ giá trị cũ");
+
+        _mood.Setup(m => m.GetByUserAndDateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("mongo"));
+        await Capture().CaptureMoodAsync(plan, default);
+        plan.MoodAtReady.Should().Be(MoodState.Fomo, "nguồn lỗi: giữ giá trị cũ");
+    }
+
+    [Fact]
+    public async Task a_cancelled_request_is_not_swallowed_while_capturing_the_mood()
+    {
+        var plan = Draft();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        _mood.Setup(m => m.GetByUserAndDateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new OperationCanceledException(cts.Token));
+
+        await FluentActions.Awaiting(() => Capture().CaptureMoodAsync(plan, cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task the_min_20_guard_applies_to_n_even_when_the_source_returns_a_lower_bound_and_suggestion()
+    {
+        var plan = Draft();
+        Kelly(n: 19, lower: 0.4m, half: 0.1m);
+
+        await Capture().CaptureKellyAsync(plan, default);
+
+        plan.KellyAtLock.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("1")]
+    [InlineData("-1")]
+    [InlineData("0")]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("Core,Experiment")]
+    public void a_numeric_or_malformed_purpose_is_refused(string value)
+    {
+        var plan = Draft();
+
+        var act = () => PlanPurposeInput.Apply(plan, value, null);
+
+        if (string.IsNullOrWhiteSpace(value)) act.Should().NotThrow("trống nghĩa là không đổi");
+        else act.Should().Throw<ArgumentException>().Which.Message.Should().Contain("Core hoặc Experiment");
+    }
+
+    [Theory]
+    [InlineData("Core")]
+    [InlineData("core")]
+    [InlineData("EXPERIMENT")]
+    public void the_two_names_are_accepted_in_any_case(string value)
+        => FluentActions.Invoking(() => PlanPurposeInput.Parse(value)).Should().NotThrow();
 }
