@@ -90,6 +90,16 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
         }
 
         var result = new ComprehensiveStockData { Symbol = symbol };
+        Note(result, "indicators", indicatorsTask);
+        Note(result, "companyDetail", companyTask);
+        Note(result, "stockIdentity", identityTask);
+        Note(result, "incomeStatements", incomeTask);
+        Note(result, "peers", peersTask);
+        Note(result, "dividendEvents", dividendTask);
+        Note(result, "businessPlan", planTask);
+        Note(result, "analystReports", reportsTask);
+        Note(result, "foreignTrading", foreignTask);
+        Note(result, "marketIndex", indexTask);
 
         // Map company overview
         if (company != null || indicators != null)
@@ -183,6 +193,32 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
         return result;
     }
 
+    /// <summary>Người dùng huỷ (ct đã huỷ) không phải lỗi nguồn: ngoại lệ đi tiếp, không log, không đếm. Hết hạn của HttpClient (ct chưa huỷ) vẫn là lỗi nguồn.</summary>
+    private static bool IsSourceFailure(Exception ex, CancellationToken ct) => !(ex is OperationCanceledException && ct.IsCancellationRequested);
+
+    /// <summary>
+    /// Phân loại ngoại lệ của một khối: JSON lệch hợp đồng (nguồn đổi cấu trúc) là ContractDrift; HTTP lỗi, hết hạn của HttpClient, DNS là Upstream.
+    /// Người dùng huỷ (ct đã huỷ) không tới đây: bộ lọc catch để ngoại lệ đi tiếp.
+    /// </summary>
+    private static SectionOutcome<T> Classify<T>(Exception ex) where T : class
+        => ex is JsonException
+            ? SectionOutcome<T>.Drift(ShortDetail(ex.Message))
+            : SectionOutcome<T>.Upstream(ShortDetail($"{ex.GetType().Name}: {ex.Message}"));
+
+    /// <summary>Một câu ngắn cho người đọc cảnh báo: dòng đầu, tối đa 200 ký tự, không stack trace.</summary>
+    private static string ShortDetail(string message)
+    {
+        var line = (message ?? string.Empty).Split('\n', 2)[0].Trim();
+        return line.Length <= 200 ? line : line[..200];
+    }
+
+    /// <summary>Ghi loại lỗi của khối vào kết quả cho tầng query (không đi ra DTO nào).</summary>
+    private static void Note<T>(ComprehensiveStockData result, string section, Task<SectionOutcome<T>> task) where T : class
+    {
+        if (task.IsCompletedSuccessfully && task.Result.Failure != SectionFailure.None)
+            result.SectionFailures[section] = new SectionFailureInfo(task.Result.Failure, task.Result.Detail);
+    }
+
     /// <summary>Giá trị của một khối đã chạy xong; khối ném ngoại lệ (huỷ) thì null như trước.</summary>
     private static T? ValueOf<T>(Task<SectionOutcome<T>> task) where T : class
         => task.IsCompletedSuccessfully ? task.Result.Value : null;
@@ -200,10 +236,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyFinanceIndicators>>(url, JsonOptions, ct);
             return SectionOutcome<HmoneyFinanceIndicators>.From(resp?.Status == 200 ? resp.Data : null);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get finance indicators for {Symbol}", symbol);
-            return SectionOutcome<HmoneyFinanceIndicators>.Upstream();
+            return Classify<HmoneyFinanceIndicators>(ex);
         }
     }
 
@@ -216,10 +252,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyCompanyDetail>>(url, JsonOptions, ct);
             return SectionOutcome<HmoneyCompanyDetail>.From(resp?.Status == 200 ? resp.Data : null);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get company detail for {Symbol}", symbol);
-            return SectionOutcome<HmoneyCompanyDetail>.Upstream();
+            return Classify<HmoneyCompanyDetail>(ex);
         }
     }
 
@@ -236,10 +272,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
             var resp = await _httpClient.GetFromJsonAsync<HmoneyResponse<HmoneyStockDetailData>>(url, JsonOptions, ct);
             return SectionOutcome<HmoneyShareDetail>.From(resp?.Status == 200 ? resp.Data?.ShareDetail : null);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get stock identity for {Symbol}", symbol);
-            return SectionOutcome<HmoneyShareDetail>.Upstream();
+            return Classify<HmoneyShareDetail>(ex);
         }
     }
 
@@ -277,10 +313,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
 
             return SectionOutcome<List<IncomeStatementItem>>.From(items);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get income statement for {Symbol}", symbol);
-            return SectionOutcome<List<IncomeStatementItem>>.Upstream();
+            return Classify<List<IncomeStatementItem>>(ex);
         }
     }
 
@@ -308,10 +344,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                     ChangePercent = p.ChangePercent
                 }).ToList());
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get peers for {Symbol}", symbol);
-            return SectionOutcome<List<PeerStock>>.Upstream();
+            return Classify<List<PeerStock>>(ex);
         }
     }
 
@@ -336,10 +372,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 Value = null
             }).ToList());
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get dividend events for {Symbol}", symbol);
-            return SectionOutcome<List<DividendEvent>>.Upstream();
+            return Classify<List<DividendEvent>>(ex);
         }
     }
 
@@ -368,10 +404,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 }).ToList()
             });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get business plan for {Symbol}", symbol);
-            return SectionOutcome<CompanyPlan>.Upstream();
+            return Classify<CompanyPlan>(ex);
         }
     }
 
@@ -393,10 +429,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 Summary = r.Summary
             }).ToList());
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get analyst reports for {Symbol}", symbol);
-            return SectionOutcome<List<AnalystReport>>.Upstream();
+            return Classify<List<AnalystReport>>(ex);
         }
     }
 
@@ -420,10 +456,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 MonthSellValue = resp.Data.MonthSellValue
             });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get foreign trading for {Symbol}", symbol);
-            return SectionOutcome<ForeignTradingSummary>.Upstream();
+            return Classify<ForeignTradingSummary>(ex);
         }
     }
 
@@ -451,10 +487,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
                 ForeignSellValue = detail.ForeignTodaySellValue   // tỷ VND
             });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (IsSourceFailure(ex, ct))
         {
             _logger.LogWarning(ex, "Failed to get VN-Index data");
-            return SectionOutcome<MarketIndexSnapshot>.Upstream();
+            return Classify<MarketIndexSnapshot>(ex);
         }
     }
 

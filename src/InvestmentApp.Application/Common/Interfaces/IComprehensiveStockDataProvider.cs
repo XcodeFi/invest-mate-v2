@@ -36,7 +36,16 @@ public class ComprehensiveStockData
 
     // Section 7: Market Index (VN-Index)
     public MarketIndexSnapshot? MarketIndex { get; set; }
+
+    /// <summary>
+    /// Vì sao từng khối không lấy được (khoá = tên khối của provider; chỉ có khối lỗi hoặc rỗng). Chỉ cho tầng query ghi nhận sức khoẻ provider (ADR-0027):
+    /// KHÔNG được đưa vào DTO REST hay MCP nào.
+    /// </summary>
+    public Dictionary<string, SectionFailureInfo> SectionFailures { get; } = new();
 }
+
+/// <summary>Loại lỗi và một câu ngắn (không stack trace) của một khối.</summary>
+public sealed record SectionFailureInfo(SectionFailure Failure, string? Detail);
 
 public class CompanyOverview
 {
