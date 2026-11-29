@@ -89,4 +89,47 @@ public class ScreenStocksToolTests
         json.GetProperty("reason").GetString().Should().Be("Dữ liệu sàng lọc quá cũ");
         json.GetProperty("passed").GetArrayLength().Should().Be(0);
     }
+
+    [Fact]
+    public void a_passed_row_carries_the_sector_name_next_to_the_code_with_an_exact_key_set()
+    {
+        var result = new ScreenerResult
+        {
+            Passed = { new ScreenerPassedRow { Symbol = "VCB", Floor = "HOSE", Sector = "8301", SectorName = "Ngân hàng", AdtvBn = 5m, MarketCapBn = 9m, PriceVnd = 1m, Roe = 1m, Pe = 1m, Rs3m = 50 } },
+            SectorCounts = { ["8301"] = new ScreenerSectorCount { Name = "Ngân hàng", Passed = 1, Excluded = 0 } }
+        };
+
+        var json = JsonSerializer.SerializeToElement(result, McpJsonUtilities.DefaultOptions);
+
+        var row = json.GetProperty("passed")[0];
+        row.GetProperty("sector").GetString().Should().Be("8301");
+        row.GetProperty("sectorName").GetString().Should().Be("Ngân hàng");
+        row.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(new[]
+        {
+            "symbol", "floor", "sector", "sectorName", "adtvBn", "marketCapBn", "priceVnd", "roe", "pe", "rs3m", "reasons", "flags", "notes", "inWatchlist"
+        });
+        json.GetProperty("sectorCounts").GetProperty("8301").GetProperty("name").GetString().Should().Be("Ngân hàng");
+    }
+
+    [Fact]
+    public void an_unnamed_code_has_no_sectorName_key_at_all_rather_than_an_empty_or_guessed_one()
+    {
+        var result = new ScreenerResult { Passed = { new ScreenerPassedRow { Symbol = "BSR", Floor = "HOSE", Sector = "0001" } } };
+
+        var json = JsonSerializer.SerializeToElement(result, McpJsonUtilities.DefaultOptions);
+
+        json.GetProperty("passed")[0].GetProperty("sector").GetString().Should().Be("0001");
+        json.GetProperty("passed")[0].TryGetProperty("sectorName", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void the_screen_stocks_description_explains_sectorName_and_that_it_must_not_be_guessed()
+    {
+        var desc = ((System.ComponentModel.DescriptionAttribute)typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.ScreenStocks))!
+            .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
+
+        desc.Should().Contain("sectorName").And.Contain("sector (mã ICB của 24hmoney, mã 4 chữ số, KHÔNG trùng chuẩn ICB 2019)");
+        desc.Should().Contain("vắng mặt").And.Contain("đừng tự đoán");
+        desc.Should().Contain("sectorCounts (mỗi mã ngành kèm name");
+    }
 }

@@ -7,6 +7,7 @@ import { UppercaseDirective } from '../../shared/directives/uppercase.directive'
 import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directive';
 import { WatchlistService, WatchlistSummary } from '../../core/services/watchlist.service';
 import { saveQuickBoardSymbols } from '../market-data/quick-board-storage';
+import { sectorLabel, sectorTooltip } from './screener-sector';
 
 /** Cột sắp xếp được. Mặc định (sortKey = null) giữ nguyên thứ tự server trả về: bảng chữ cái, không ngầm xếp hạng. */
 type SortKey = 'symbol' | 'floor' | 'sector' | 'adtvBn' | 'marketCapBn' | 'roe' | 'pe' | 'rs3m';
@@ -127,7 +128,7 @@ const MAX_SELECTION = 30;
                   <th class="py-2 pr-2" data-testid="screener-th"><span class="sr-only">Chọn</span></th>
                   <th class="py-2 pr-3" data-testid="screener-th"><button type="button" data-testid="screener-sort-symbol" (click)="sortBy('symbol')">Mã{{ arrow('symbol') }}</button></th>
                   <th class="py-2 pr-3" data-testid="screener-th">Sàn</th>
-                  <th class="py-2 pr-3" data-testid="screener-th">Ngành (ICB)</th>
+                  <th class="py-2 pr-3" data-testid="screener-th">Ngành <span class="whitespace-nowrap">(mã ICB)</span></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-adtv" (click)="sortBy('adtvBn')">GTGD TB (tỷ){{ arrow('adtvBn') }}</button></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-cap" (click)="sortBy('marketCapBn')">Vốn hoá (tỷ){{ arrow('marketCapBn') }}</button></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-roe" (click)="sortBy('roe')">ROE %{{ arrow('roe') }}</button></th>
@@ -144,7 +145,7 @@ const MAX_SELECTION = 30;
                   </td>
                   <td class="py-2 pr-3 font-semibold"><span data-testid="screener-symbol" [appSymbolLink]="r.symbol">{{ r.symbol }}</span><span *ngIf="r.inWatchlist" data-testid="screener-in-watchlist" [attr.data-symbol]="r.symbol" class="ml-1" title="Đã có trong watchlist" aria-label="Đã có trong watchlist">⭐</span></td>
                   <td class="py-2 pr-3">{{ r.floor }}</td>
-                  <td class="py-2 pr-3">{{ r.sector ?? '—' }}</td>
+                  <td class="py-2 pr-3 max-w-[11rem]" data-testid="screener-sector" [attr.title]="sectorTip(r)">{{ sectorText(r) }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.adtvBn != null ? (r.adtvBn | number:'1.0-1') : '—' }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.marketCapBn | number:'1.0-0' }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.roe != null ? (r.roe | number:'1.0-1') : '—' }}</td>
@@ -182,7 +183,7 @@ const MAX_SELECTION = 30;
           <details class="mt-3 text-sm text-gray-600" data-testid="screener-sectors">
             <summary class="cursor-pointer">Theo ngành (ICB): để thấy tiêu chí nghiêng về ngành nào</summary>
             <ul class="mt-1">
-              <li *ngFor="let s of sectorList">{{ s.sector }}: {{ s.passed }} đạt, {{ s.excluded }} bị loại</li>
+              <li *ngFor="let s of sectorList" data-testid="screener-sector-count">{{ s.label }}: {{ s.passed }} đạt, {{ s.excluded }} bị loại</li>
             </ul>
           </details>
         </div>
@@ -345,9 +346,14 @@ export class ScreenerComponent implements OnInit {
       .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
   }
 
-  get sectorList(): { sector: string; passed: number; excluded: number }[] {
-    return Object.entries(this.result?.sectorCounts ?? {}).map(([sector, c]) => ({ sector, passed: c.passed, excluded: c.excluded }));
+  get sectorList(): { sector: string; label: string; passed: number; excluded: number }[] {
+    return Object.entries(this.result?.sectorCounts ?? {}).map(([sector, c]) => ({
+      sector, label: sector === 'n/a' ? sector : sectorLabel(sector, c.name), passed: c.passed, excluded: c.excluded
+    }));
   }
+
+  sectorText(r: ScreenerPassedRow): string { return sectorLabel(r.sector, r.sectorName); }
+  sectorTip(r: ScreenerPassedRow): string | null { return sectorTooltip(r.sector, r.sectorName); }
 
   // --- Chọn mã rồi gửi sang Bảng giá nhanh (không tự điền gì) ---
 
