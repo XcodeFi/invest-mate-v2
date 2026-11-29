@@ -93,6 +93,12 @@ public class TechnicalAnalysisResult
     public InvestmentApp.Application.MarketData.Patterns.HistoricalStats? HistoricalStats { get; set; }
 
     /// <summary>
+    /// "Kịch bản hiện tại so với lịch sử": mã đang ở kịch bản nào (vượt đỉnh 20/55 phiên, bẫy tăng, thủng đáy 20 phiên, bẫy giảm), mức làm kịch bản sai, tần suất lịch sử CÓ ĐIỀU KIỆN
+    /// theo trạng thái và nhóm tuổi trên rổ VN30, và các lần trước của chính mã (chỉ đếm). Luôn có (kể cả không có kịch bản: kèm lý do). KHÔNG có điểm số, xác suất, dự đoán hay phán quyết.
+    /// </summary>
+    public InvestmentApp.Application.MarketData.Scenarios.CurrentScenario? CurrentScenario { get; set; }
+
+    /// <summary>
     /// <c>true</c> khi giá đã điều chỉnh theo sự kiện quyền (cổ tức, thưởng, chia tách); <c>false</c> khi dùng
     /// nguồn dự phòng chưa điều chỉnh (chỉ có giá đóng cửa); <c>null</c> khi không có dữ liệu.
     /// </summary>
