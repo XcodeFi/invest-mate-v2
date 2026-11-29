@@ -199,6 +199,65 @@ export interface ScreenerPassedRow {
   notes: string[];
   /** Mã đã nằm trong một watchlist của chính người dùng (server điền theo xác thực). */
   inWatchlist?: boolean;
+  /** So với nhóm ngành cấp 1 của mã (từ kho sàng lọc, không thêm lệnh gọi). Vắng ở bản máy chủ cũ. */
+  industry?: IndustryComparison | null;
+}
+
+/** Một chỉ số của mã so với nhóm ngành cấp 1: số đo và vị trí, KHÔNG có điểm hay kết luận. key = pe4q | pb4q | roe | marketCap. */
+export interface IndustryMetric {
+  key: 'pe4q' | 'pb4q' | 'roe' | 'marketCap' | string;
+  value?: number | null;
+  /** Số mã dùng được trong nhóm cho chỉ số này (n). */
+  peerCount: number;
+  comparable: boolean;
+  /** not_applicable_loss | no_value | out_of_range | too_few_peers */
+  reason?: string | null;
+  median?: number | null;
+  p25?: number | null;
+  p75?: number | null;
+  /** Vị trí trong nhóm 0–100 (20 = thấp hơn khoảng 80% mã cùng nhóm). */
+  percentile?: number | null;
+  vsMedianPct?: number | null;
+}
+
+export interface IndustryComparison {
+  group?: string | null;
+  groupSize: number;
+  isFinance: boolean;
+  hasGroup: boolean;
+  metrics: IndustryMetric[];
+  capRank?: number | null;
+}
+
+/** Thay đổi của LNST/doanh thu so với kỳ cơ sở (tỷ đồng). Cơ sở âm hoặc gần 0 thì KHÔNG có changePct, chỉ có absChange. */
+export interface GrowthChange {
+  current?: number | null;
+  base?: number | null;
+  changePct?: number | null;
+  absChange?: number | null;
+  /** ok | base_not_positive | base_tiny | unavailable */
+  status: string;
+  huge: boolean;
+}
+
+export interface IncomeGrowth {
+  latestQuarter?: string | null;
+  netProfitQuarterYoY: GrowthChange;
+  netProfitFourQuarters: GrowthChange;
+  revenueQuarterYoY: GrowthChange;
+  revenueFourQuarters: GrowthChange;
+}
+
+/** GET market/{symbol}/valuation. Chỉ số đo và sự kiện: không điểm số, kết luận hay khuyến nghị. */
+export interface ValuationPicture {
+  symbol: string;
+  industry: IndustryComparison;
+  growth: IncomeGrowth;
+  facts: string[];
+  summary: string;
+  incomeDataThrough?: string | null;
+  incomeFetchedAtUtc?: string | null;
+  notes: string[];
 }
 
 export interface ScreenerLookup {
@@ -220,6 +279,8 @@ export interface ScreenerResult {
   passed: ScreenerPassedRow[];
   /** Mã HOSE qua mọi tầng nhưng chưa kiểm được danh sách diện đặc biệt: KHÔNG phải mã đạt. */
   unverifiedHose: ScreenerPassedRow[];
+  /** Ghi chú cố định về độ thô của so sánh ngành. */
+  industryNote?: string;
   excludedCounts: Record<string, number>;
   sectorCounts: Record<string, { passed: number; excluded: number }>;
   tradeoffCount: number;
@@ -773,6 +834,12 @@ export class MarketDataService {
   /** `months` (3 đến 36) là số tháng lịch sử dùng để tính; bỏ trống thì backend dùng 12. */
   getTechnicalAnalysis(symbol: string, months?: number): Observable<TechnicalAnalysis> {
     return this.http.get<TechnicalAnalysis>(`${this.API_URL}/stock/${symbol}/analysis`, { headers: this.getHeaders(), params: this.monthsParams(months) })
+      .pipe(catchError(this.handleError));
+  }
+
+  /** Bức tranh đắt/rẻ của một mã: so nhóm ngành cấp 1 và tăng trưởng LNST/doanh thu so cùng kỳ. */
+  getValuationPicture(symbol: string): Observable<ValuationPicture> {
+    return this.http.get<ValuationPicture>(`${this.API_URL}/${encodeURIComponent(symbol)}/valuation`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 

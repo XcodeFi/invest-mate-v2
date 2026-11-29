@@ -220,3 +220,10 @@ Tóm tắt 3 trụ:
 - Cloud Run `--min-instances=0`: mỗi instance mới (khởi động nguội hoặc nhân bản) mất sạch bộ đệm RAM nên lấy lại cả thị trường (~1.800 dòng, nhiều trang) từ nguồn; TTL "6 giờ lăn" cũng không bám phiên giao dịch (cuối tuần vẫn lấy lại). Bộ đệm có giá trị phải lưu bền và hạn theo phiên.
 - Cổng chất lượng phải so với bản tốt ĐÃ LƯU: nạp từ Mongo TRƯỚC khi quyết định lấy và TRƯỚC `Validate`, nếu không lần lấy 900 dòng sau khởi động nguội lọt qua (không có bản tốt để so). Chỉ ghi xuống Mongo sau khi qua cổng chất lượng, để bản hỏng không bao giờ thành bản tốt của instance sau.
 - Mongo là bản sao để khởi động nhanh, không phải nguồn sự thật: đọc/ghi lỗi thì ghi cảnh báo và đi tiếp. Múi giờ cố định UTC+7, không dùng `FindSystemTimeZoneById` (id khác nhau giữa Windows và Linux). Ngày lễ chưa mô hình hoá (chỉ làm lấy lại tối đa mỗi giờ).
+
+### So sánh "đắt/rẻ" với ngành: nhóm quá thô và số 0 là chưa có dữ liệu (ADR-0024, 2026-11-29)
+
+- Đo trên 1.827 mã: `icb_group` chỉ có 11 mã cấp 1 (nhóm 2000 có 689 mã, 8000 gộp 203 mã tài chính phi ngân hàng, 8301 chỉ ngân hàng). "Cùng ngành" ở đây là nhóm ngành cấp 1: luôn ghi nhãn đó và câu "so sánh thô", không bao giờ chỉ viết "ngành".
+- Nguồn trả 0 cho "chưa có số": pe4Q = 0 ở 592 mã, pb4Q = 0 ở 639, roe = 0 ở 399 (so với 202 mã P/E 4 quý âm thật). Coi 0 là giá trị làm lệch trung vị và phân vị; 0 phải bị loại khỏi tập so và hiển thị là vắng mặt. Không lấp bằng P/E TTM (`pe`, phủ rộng hơn) vì trộn hai định nghĩa trong một phân vị là sai.
+- Số liệu quý của nguồn có thể chậm: mã FPT ngày 29/11 mới đến Q2/2026 dù Q3 đã đến hạn công bố. Chính sách làm mới theo "quý mong đợi" phải kiểm tối đa mỗi 7 ngày, nếu không sẽ lặp lại việc lấy mỗi lần xem. Báo cáo ngân hàng/chứng khoán dùng khoá hàng khác (isa3/isa20 là của doanh nghiệp phi tài chính): hàng vắng cho null, hiển thị "chưa có dữ liệu", chưa kiểm chứng cho nhóm tài chính (việc kế tiếp).
+- Câu tóm tắt chỉ ghép sự kiện đo được; có test grep cấm từ lời khuyên, phán xét và từ nối nguyên nhân (nên, dù, đi kèm, đổi lại...) trên MỌI chữ sinh ra.

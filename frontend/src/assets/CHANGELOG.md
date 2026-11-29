@@ -2,6 +2,16 @@
 
 ---
 
+## [v2.130.0] — 2026-11-29 · Đắt hay rẻ: so với nhóm ngành và cùng kỳ
+
+### Tính năng mới
+
+- Trang **Sàng lọc cổ phiếu**: dưới P/E 4 quý, ROE và vốn hoá của mỗi mã có một dòng chữ cho biết vị trí so với **nhóm ngành cấp 1** (trung vị, chênh so với trung vị, vị trí P0–P100 và số mã n). Bấm **So sánh** để mở thẻ đầy đủ của đúng mã đó: P/E 4 quý, P/B, ROE, vốn hoá và tăng trưởng **LNST, doanh thu** quý gần nhất so với cùng quý năm trước, 4 quý so với 4 quý trước (nguồn có thể chậm một quý, thẻ ghi "đến quý …").
+- Chỉ là số đo, không điểm số, không "rẻ/đắt", không khuyến nghị. So sánh thô vì nguồn chỉ có 11 nhóm ngành cấp 1; ngân hàng so riêng, nhóm tài chính dẫn bằng P/B; P/E chỉ so trong (0, 100]; số 0 từ nguồn là chưa có dữ liệu, lỗ ghi "không áp dụng"; cơ sở âm hoặc gần 0 thì không tính phần trăm.
+- **MCP**: công cụ mới `get_valuation_picture` (một mã) và `screen_stocks` có thêm `industry` cho từng mã đạt. REST: `GET /market/{symbol}/valuation`.
+
+---
+
 ## [v2.129.0] — 2026-11-28 · Tần suất lịch sử khi giá vượt đỉnh 20 / 55 phiên
 
 ### Tính năng mới
