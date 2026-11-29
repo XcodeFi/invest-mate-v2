@@ -151,7 +151,7 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
         return symbols.Values.ToList();
     }
 
-    /// <summary>Làm mới dòng tiền khối ngoại/tự doanh/thoả thuận (chỉ sau 15:30 giờ Việt Nam, tự kiểm bên trong). Cô lập như lượt lấy trước chuỗi giá.</summary>
+    /// <summary>Làm mới dòng tiền khối ngoại/tự doanh/thoả thuận (sau 15:30 giờ Việt Nam làm mới mọi mã đến hạn; trước 15:30 chỉ lấy ngược mã được yêu cầu, tự kiểm bên trong). Cô lập như lượt lấy trước chuỗi giá.</summary>
     private async Task RunFlowWarmupAsync(CancellationToken cancellationToken)
     {
         if (_flowWarmup == null) return;
