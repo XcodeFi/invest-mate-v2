@@ -372,6 +372,22 @@ export const INDICATOR_GUIDES: Record<TaGroup, GroupGuide> = {
         ],
         pitfall: 'Cũng như RSI, có thể ở vùng trên 80 rất lâu khi xu hướng tăng mạnh.',
       },
+      {
+        name: 'Khối ngoại, tự doanh và thoả thuận',
+        what: 'Số liệu đã công bố mỗi phiên: khối ngoại ròng và tự doanh ròng (mua trừ bán, tính bằng tỷ đồng) và giá trị giao dịch thoả thuận (không chia hướng mua bán). Đây là SỰ THẬT đã công bố, không phải suy luận từ giá.',
+        onChart: 'Ba tầng riêng ở cuối: cột khối ngoại ròng và cột tự doanh ròng (xanh = mua ròng, đỏ = bán ròng), cột thoả thuận màu xám (không có hướng). Chú giải nói rõ màu nào là gì và dòng ghi chú cho biết dữ liệu đến ngày nào.',
+        howToRead: [
+          { how: 'Khối ngoại hoặc tự doanh mua ròng nhiều phiên liền trong lúc giá đi xuống: có một bên lớn đã mua ngược chiều giá, đáng để xem tiếp khối lượng và giá các phiên đó.',
+            why: 'Số này là việc đã xảy ra và đã được công bố, nên đáng tin hơn một suy đoán từ giá; nhưng nó chỉ cho biết ai đã mua, không cho biết họ có đúng hay không.' },
+          { how: 'Cột thoả thuận cao hơn hẳn các phiên quanh nó: có một giao dịch lớn khớp ngoài sổ lệnh, nhưng không biết bên nào mua, bên nào bán.',
+            why: 'Giao dịch thoả thuận chỉ công bố giá trị, không công bố hướng, nên cột này chỉ nói quy mô; đừng đọc nó là tiền vào hay tiền ra.' },
+          { how: 'Luôn đối chiếu với giá và khối lượng cùng phiên, và với ngày dữ liệu cuối, trước khi dùng làm cơ sở.',
+            why: 'Dòng tiền ròng một mình không nói được giá sẽ đi đâu; nó chỉ có ý nghĩa khi đặt cạnh diễn biến giá, và số liệu có thể đến muộn vài phiên.' },
+        ],
+        usedBy: [],
+        noUsers: 'Đây là số liệu đã công bố chứ không phải phương pháp của một nhà đầu tư; chưa có nhà đầu tư nào có thành tích kiểm chứng được gắn với việc theo dõi khối ngoại hay tự doanh.',
+        pitfall: 'Khối ngoại ròng thường lẫn việc tạo lập hoặc hoàn trả chứng chỉ quỹ ETF và cơ cấu lại chỉ số (cơ học, không phải quan điểm); tự doanh có thể là tạo lập thị trường hoặc phòng hộ ETF và chứng quyền có bảo đảm. Dòng tiền không phải bằng chứng về ý định và không phải tín hiệu mua.',
+      },
     ],
   },
 

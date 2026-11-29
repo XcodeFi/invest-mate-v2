@@ -9,6 +9,8 @@ using InvestmentApp.Application.MarketData.Queries.SearchStocks;
 using InvestmentApp.Application.MarketData.Queries.GetTopFluctuation;
 using InvestmentApp.Application.MarketData.Queries.GetTradingHistorySummary;
 using InvestmentApp.Application.MarketData.Queries.GetSignalSetups;
+using InvestmentApp.Application.MarketData.Queries.GetValuationPicture;
+using InvestmentApp.Application.MarketData.Valuation;
 using InvestmentApp.Application.MarketData.Queries.ScreenStocks;
 using InvestmentApp.Application.MarketData.Screener;
 using InvestmentApp.Application.MarketData.Queries.GetTechnicalAnalysis;
@@ -239,6 +241,18 @@ public class MarketDataController : ControllerBase
     public async Task<IActionResult> GetSignalSetups(string symbol)
     {
         var result = await _mediator.Send(new GetSignalSetupsQuery { Symbol = symbol });
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Bức tranh đắt/rẻ của một mã (ADR-0024): vị trí so với nhóm ngành cấp 1 (P/E 4 quý, P/B, ROE, vốn hoá) và tăng trưởng LNST, doanh thu so cùng kỳ.
+    /// So sánh thô theo nhóm ngành cấp 1. Chỉ sự kiện đo được, không điểm số, không khuyến nghị.
+    /// </summary>
+    [HttpGet("{symbol}/valuation")]
+    [ProducesResponseType(typeof(ValuationPicture), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetValuationPicture(string symbol)
+    {
+        var result = await _mediator.Send(new GetValuationPictureQuery { Symbol = symbol });
         return Ok(result);
     }
 

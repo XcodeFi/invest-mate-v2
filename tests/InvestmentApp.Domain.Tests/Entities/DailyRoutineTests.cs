@@ -494,7 +494,7 @@ public class DailyRoutineTests
     #region RecalculateCounts (tested through CompleteItem/UncompleteItem)
 
     [Fact]
-    public void RecalculateCounts_MixedRequiredAndOptional_OnlyFullWhenAllCompleted()
+    public void RecalculateCounts_MixedRequiredAndOptional_FullWhenAllRequiredCompleted()
     {
         // Arrange - template with mixed required/optional items
         var template = CreateTestTemplate(itemCount: 3, allRequired: false);
@@ -504,13 +504,13 @@ public class DailyRoutineTests
         // Act - complete only the required item
         routine.CompleteItem(0);
 
-        // Assert - not fully completed because CompletedCount != TotalCount
-        routine.IsFullyCompleted.Should().BeFalse();
+        // Assert - ngày đủ khi mọi mục bắt buộc xong, mục tuỳ chọn để trống không cản (ngày không có lệnh)
+        routine.IsFullyCompleted.Should().BeTrue();
         routine.CompletedCount.Should().Be(1);
     }
 
     [Fact]
-    public void RecalculateCounts_AllRequiredDoneButNotAllItems_ShouldNotBeFullyCompleted()
+    public void RecalculateCounts_AllRequiredDoneButNotAllItems_ShouldBeFullyCompleted()
     {
         // Arrange
         var template = CreateTestTemplate(itemCount: 3, allRequired: false);
@@ -522,7 +522,7 @@ public class DailyRoutineTests
         // Assert
         routine.CompletedCount.Should().Be(1);
         routine.TotalCount.Should().Be(3);
-        routine.IsFullyCompleted.Should().BeFalse();
+        routine.IsFullyCompleted.Should().BeTrue();
     }
 
     [Fact]

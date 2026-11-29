@@ -21,6 +21,15 @@ public class AlertRuleDto
     public bool IsActive { get; set; }
     public DateTime? LastTriggeredAt { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Còn lên đạn: false = đã bắn, cần theo dõi lại (rearm) mới bắn tiếp.</summary>
+    public bool IsArmed { get; set; } = true;
+
+    /// <summary>Lần kiểm tra gần nhất của job giá (UTC); vắng mặt = chưa kiểm tra lần nào.</summary>
+    public DateTime? LastCheckedAt { get; set; }
+
+    /// <summary>ok | stale (chưa có giá mới) | no_price (chưa có giá) | not_applicable; vắng mặt = chưa kiểm tra.</summary>
+    public string? LastCheckNote { get; set; }
 }
 
 public class GetAlertRulesQueryHandler : IRequestHandler<GetAlertRulesQuery, IEnumerable<AlertRuleDto>>
@@ -44,10 +53,13 @@ public class GetAlertRulesQueryHandler : IRequestHandler<GetAlertRulesQuery, IEn
             Threshold = r.Threshold,
             PortfolioId = r.PortfolioId,
             Symbol = r.Symbol,
-            Channel = r.Channel,
+            Channel = r.EffectiveChannel,
             IsActive = r.IsActive,
             LastTriggeredAt = r.LastTriggeredAt,
-            CreatedAt = r.CreatedAt
+            CreatedAt = r.CreatedAt,
+            IsArmed = r.IsArmed,
+            LastCheckedAt = r.LastCheckedAt,
+            LastCheckNote = r.LastCheckNote
         });
     }
 }

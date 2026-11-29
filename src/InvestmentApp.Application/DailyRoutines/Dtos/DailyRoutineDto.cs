@@ -9,6 +9,8 @@ public class DailyRoutineDto
     public List<RoutineItemDto> Items { get; set; } = new();
     public int CompletedCount { get; set; }
     public int TotalCount { get; set; }
+    public int RequiredCount { get; set; }
+    public int RequiredCompletedCount { get; set; }
     public decimal ProgressPercent { get; set; }
     public bool IsFullyCompleted { get; set; }
     public int CurrentStreak { get; set; }
@@ -27,6 +29,12 @@ public class RoutineItemDto
     public DateTime? CompletedAt { get; set; }
     public string? Note { get; set; }
     public string? Emoji { get; set; }
+    public string? Hint { get; set; }
+    /// <summary>Khoá tự xác nhận (hiện chỉ MoodLoggedToday), null nếu mục không có.</summary>
+    public string? AutoCheck { get; set; }
+    /// <summary>Suy ra lúc đọc từ dữ liệu có sẵn; KHÔNG làm mục thành "đã hoàn thành" và không được ghi lại.</summary>
+    public bool AutoChecked { get; set; }
+    public DateTime? AutoCheckedAt { get; set; }
 }
 
 public class RoutineTemplateDto
@@ -52,6 +60,8 @@ public class RoutineItemTemplateDto
     public string? Link { get; set; }
     public bool IsRequired { get; set; }
     public string? Emoji { get; set; }
+    public string? Hint { get; set; }
+    public string? AutoCheck { get; set; }
 }
 
 public class RoutineHistoryDto

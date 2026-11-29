@@ -202,6 +202,67 @@ export interface ScreenerPassedRow {
   notes: string[];
   /** Mã đã nằm trong một watchlist của chính người dùng (server điền theo xác thực). */
   inWatchlist?: boolean;
+  /** So với nhóm ngành cấp 1 của mã (từ kho sàng lọc, không thêm lệnh gọi). Vắng ở bản máy chủ cũ. */
+  industry?: IndustryComparison | null;
+}
+
+/** Một chỉ số của mã so với nhóm ngành cấp 1: số đo và vị trí, KHÔNG có điểm hay kết luận. key = pe4q | pb4q | roe | marketCap. */
+export interface IndustryMetric {
+  key: 'pe4q' | 'pb4q' | 'roe' | 'marketCap' | string;
+  value?: number | null;
+  /** Số mã dùng được trong nhóm cho chỉ số này (n). */
+  peerCount: number;
+  comparable: boolean;
+  /** not_applicable_loss | no_value | out_of_range | too_few_peers */
+  reason?: string | null;
+  median?: number | null;
+  p25?: number | null;
+  p75?: number | null;
+  /** Vị trí trong nhóm 0–100 (20 = thấp hơn khoảng 80% mã cùng nhóm). */
+  percentile?: number | null;
+  vsMedianPct?: number | null;
+}
+
+export interface IndustryComparison {
+  group?: string | null;
+  groupSize: number;
+  isFinance: boolean;
+  hasGroup: boolean;
+  metrics: IndustryMetric[];
+  capRank?: number | null;
+}
+
+/** Thay đổi của LNST/doanh thu so với kỳ cơ sở (tỷ đồng). Cơ sở âm hoặc gần 0 thì KHÔNG có changePct, chỉ có absChange. */
+export interface GrowthChange {
+  current?: number | null;
+  base?: number | null;
+  changePct?: number | null;
+  absChange?: number | null;
+  /** ok | base_not_positive | base_tiny | unavailable */
+  status: string;
+  huge: boolean;
+}
+
+export interface IncomeGrowth {
+  latestQuarter?: string | null;
+  netProfitQuarterYoY: GrowthChange;
+  netProfitFourQuarters: GrowthChange;
+  revenueQuarterYoY: GrowthChange;
+  revenueFourQuarters: GrowthChange;
+}
+
+/** GET market/{symbol}/valuation. Chỉ số đo và sự kiện: không điểm số, kết luận hay khuyến nghị. */
+export interface ValuationPicture {
+  symbol: string;
+  industry: IndustryComparison;
+  growth: IncomeGrowth;
+  facts: string[];
+  summary: string;
+  incomeDataThrough?: string | null;
+  /** Tên dòng doanh thu đúng như nguồn gọi (ngân hàng: "Tổng doanh thu"; chứng khoán: "Doanh thu thuần về hoạt động kinh doanh"). */
+  revenueLabel?: string | null;
+  incomeFetchedAtUtc?: string | null;
+  notes: string[];
 }
 
 export interface ScreenerLookup {
@@ -223,6 +284,8 @@ export interface ScreenerResult {
   passed: ScreenerPassedRow[];
   /** Mã HOSE qua mọi tầng nhưng chưa kiểm được danh sách diện đặc biệt: KHÔNG phải mã đạt. */
   unverifiedHose: ScreenerPassedRow[];
+  /** Ghi chú cố định về độ thô của so sánh ngành. */
+  industryNote?: string;
   excludedCounts: Record<string, number>;
   sectorCounts: Record<string, { name?: string | null; passed: number; excluded: number }>;
   tradeoffCount: number;
@@ -293,6 +356,18 @@ export interface TechnicalSeries {
   donchian55High?: (number | null)[];
   donchian55Low?: (number | null)[];
   exitLow10?: (number | null)[];
+  /**
+   * Dòng tiền đã công bố (SỰ THẬT, không phải suy luận), ĐỒNG ĐẦY ĐỦ và chưa điều chỉnh, cùng độ dài với dates; null = ngày không có dữ liệu (không phải 0).
+   * Dương = mua ròng. Vắng ở backend cũ.
+   */
+  foreignNetVal?: (number | null)[];
+  propNetVal?: (number | null)[];
+  putThroughVal?: (number | null)[];
+  /** ok | none (mã chưa có dữ liệu dòng tiền) | unavailable (kho lỗi). Vắng ở backend cũ. */
+  flowStatus?: 'ok' | 'none' | 'unavailable';
+  /** Ngày cuối của dữ liệu dòng tiền đã lưu (ISO). */
+  flowAsOf?: string | null;
+  flowNote?: string | null;
 }
 
 /** Một dòng của thẻ Trend Template: giá trị là khoảng cách theo %, vắng khi chưa đủ dữ liệu (không phải 0). */
@@ -414,10 +489,72 @@ export interface HistoricalStats {
   kinds: HistoricalKindStats[];
 }
 
+/** Đổi giá đóng cửa (phần trăm) sau một số phiên kể từ phiên vào lệnh: p10, p50, p90. */
+export interface ForwardChangeStat { sessions: number; labelVi: string; p10: number; p50: number; p90: number; }
+
+/** Số liệu lịch sử CÓ ĐIỀU KIỆN của một kịch bản ở một nhóm tuổi (rổ VN30, một lần chạy tĩnh). Không phải xác suất. */
+export interface ScenarioHistoricalMatch {
+  label: string;
+  bucket: string;
+  universe: string;
+  runDate: string;
+  windowStart: string;
+  windowEnd: string;
+  isStale: boolean;
+  staleWarning?: string | null;
+  episodes: number;
+  clusters: number;
+  ratesShown: boolean;
+  countsText?: string | null;
+  outcomes: OutcomeStat[];
+  noClearEdge: boolean;
+  noClearEdgeText?: string | null;
+  adverseExcursion?: { labelVi: string; twoSessions: ExcursionPair; wholeTrade: ExcursionPair } | null;
+  forwardChanges: ForwardChangeStat[];
+  closedBelowEntryAt10?: OutcomeStat | null;
+  maxFurtherDrop?: ExcursionPair | null;
+  becameBearTrap?: OutcomeStat | null;
+}
+
+export interface OwnEpisodes { count: number; dates: string[]; note: string; }
+
+export interface CurrentScenarioState {
+  /** breakout-20 | breakout-55 | failed-breakout | breakdown-20 | bear-trap. */
+  key: string;
+  titleVi: string;
+  definition: string;
+  signalDate: string;
+  ageSessions: number;
+  bucket: string;
+  level: number;
+  invalidationLevel: number;
+  invalidationRule: string;
+  sessionsLeftInWindow?: number | null;
+  historicalMatch?: ScenarioHistoricalMatch | null;
+  historicalMatchNote?: string | null;
+  ownEpisodes: OwnEpisodes;
+}
+
+/** "Kịch bản hiện tại so với lịch sử". Không có điểm số, xác suất, dự đoán hay phán quyết. */
+export interface CurrentScenario {
+  label: string;
+  asOfDate?: string | null;
+  isVn30: boolean;
+  vn30Note?: string | null;
+  /** insufficient-history | unadjusted | stale | no-scenario khi không có kịch bản nào. */
+  reason?: string | null;
+  reasonText?: string | null;
+  states: CurrentScenarioState[];
+  caveats: string[];
+  disclaimer: string;
+}
+
 export interface TechnicalAnalysis {
   symbol: string;
   /** Tần suất lịch sử của mẫu giá (vắng khi backend cũ). */
   historicalStats?: HistoricalStats | null;
+  /** Kịch bản hiện tại so với lịch sử (vắng khi backend cũ). */
+  currentScenario?: CurrentScenario | null;
   /** Các mốc bẫy đã xác nhận, cũ trước (rỗng/vắng khi không có hoặc backend cũ). */
   trapEvents?: TrapEvent[];
   /** Ứng viên mô hình giá (rỗng/vắng khi không thấy hoặc backend cũ). */
@@ -776,6 +913,12 @@ export class MarketDataService {
   /** `months` (3 đến 36) là số tháng lịch sử dùng để tính; bỏ trống thì backend dùng 12. */
   getTechnicalAnalysis(symbol: string, months?: number): Observable<TechnicalAnalysis> {
     return this.http.get<TechnicalAnalysis>(`${this.API_URL}/stock/${symbol}/analysis`, { headers: this.getHeaders(), params: this.monthsParams(months) })
+      .pipe(catchError(this.handleError));
+  }
+
+  /** Bức tranh đắt/rẻ của một mã: so nhóm ngành cấp 1 và tăng trưởng LNST/doanh thu so cùng kỳ. */
+  getValuationPicture(symbol: string): Observable<ValuationPicture> {
+    return this.http.get<ValuationPicture>(`${this.API_URL}/${encodeURIComponent(symbol)}/valuation`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 

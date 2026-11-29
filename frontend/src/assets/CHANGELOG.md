@@ -2,11 +2,130 @@
 
 ---
 
-## [v2.130.5] — 2026-11-29 · Admin: có đường vào trên điện thoại
+## [v2.136.4] — 2026-11-29 · Admin: có đường vào trên điện thoại
 
 ### Sửa lỗi
 
 - Tài khoản quản trị mở menu trên điện thoại giờ có dòng **Admin** dẫn tới trang quản trị (trước đây huy hiệu ADMIN ở thanh trên bị ẩn dưới 768px nên không có đường vào). Dòng này ẩn khi đang xem dưới danh nghĩa người dùng khác.
+
+---
+
+## [v2.136.3] — 2026-11-29 · Cảnh báo giá nay thật sự được kiểm tra
+
+### Sửa lỗi
+
+- **Cảnh báo do bạn tạo trước đây không bao giờ bắn** (không có nơi nào gọi bộ đánh giá). Nay mọi quy tắc đang bật được kiểm tra **mỗi lần job giá chạy**, ngay sau khi giá được lưu. Job giá cũng lấy giá cho mã của quy tắc cảnh báo giá và của kế hoạch đang chạy, kể cả mã bạn chưa có giao dịch.
+- **Giá cũ không còn kích hoạt cảnh báo**: chỉ dùng giá của phiên gần nhất đã kết thúc (sau 15:30, thứ Hai đến thứ Sáu); giá cũ hơn thì quy tắc ghi "chưa có giá mới" và không bắn.
+- **Bắn một lần**: quy tắc bắn xong thì chuyển "Đã bắn: cần theo dõi lại"; bấm **Theo dõi lại** (hoặc đổi ngưỡng/điều kiện) để bắn tiếp, không còn lặp lại mỗi lần job chạy.
+- **Ngưỡng được điều chỉnh theo sự kiện quyền** (chia tách, thưởng, cổ tức tiền) có ngày GDKHQ sau lúc bạn đặt ngưỡng, như cắt lỗ của vị thế, để không báo nhầm sau ngày điều chỉnh giá. Chỉ dùng sự kiện của danh mục của chính bạn.
+- Nội dung cảnh báo ghi giá và **"Giá cập nhật lúc job dd/MM HH:mm"**. Nhãn trạng thái nay trung thực: **"Đang theo dõi — kiểm tra mỗi lần job giá chạy"** (thay cho "Active"), kèm dòng giải thích rằng đây không phải cảnh báo thời gian thực (cần báo giá tức thời thì dùng ứng dụng 24hmoney), và lần kiểm tra gần nhất của từng quy tắc.
+- Kênh **Email** không có bộ gửi nên đã bỏ khỏi form; quy tắc cũ chọn Email vẫn chạy như Trong ứng dụng.
+- **MCP** `list_alert_rules` có thêm `isArmed`, `lastCheckedAt`, `lastCheckNote` và mô tả trung thực về thời điểm kiểm tra.
+
+---
+
+## [v2.136.2] — 2026-11-29 · Dòng tiền: lấy đủ lịch sử khối ngoại và thoả thuận
+
+### Sửa lỗi
+
+- Khối ngoại và giá trị thoả thuận trên biểu đồ dòng tiền chỉ có khoảng 60 phiên gần nhất trong khi tự doanh có đủ cả năm, vì nguồn lặng lẽ giới hạn mỗi trang 30 dòng. Nay lượt lấy lịch sử tự nhận ra giới hạn và đi hết các trang; các mã đã lưu thiếu sẽ tự được lấy lại trong vài ngày giao dịch tới (khoảng 4 mã mỗi lượt, trong trần số lần gọi nguồn mỗi ngày). Trong lúc đó biểu đồ vẫn vẽ phần đã có.
+
+## [v2.136.1] — 2026-11-29 · Dòng tiền: nói rõ vì sao nguồn chưa cấu hình
+
+### Sửa lỗi
+
+- Khi địa chỉ gốc của nguồn dòng tiền thiếu hoặc sai định dạng, lượt làm mới nay dừng êm với ghi chú "not-configured" và log khởi động nêu lý do (thiếu, còn nguyên dấu {...}, không phải địa chỉ tuyệt đối), thay vì một lỗi khó hiểu. Ký tự ẩn dính ở đầu hoặc cuối giá trị cấu hình (BOM, khoảng trắng độ rộng không, nháy cong) được bỏ đi và log cho biết đã bỏ bao nhiêu; ký tự ẩn nằm giữa tên máy chủ thì bị từ chối với lý do "invalid-host". Giá trị cấu hình không bao giờ được ghi ra log, chỉ có tên máy chủ.
+
+## [v2.136.0] — 2026-11-29 · Nhiệm vụ hàng ngày: mẫu mới, ngày không có lệnh vẫn đủ, tự xác nhận tâm trạng
+
+### Thêm mới
+
+- **Mẫu mới và mẫu làm lại**: **Giao dịch viên — ngày** (thay Swing Trading), **Cuối tuần — review** (thay Research, theo bảng kiểm cuối tuần: đọc theo R, đối chiếu luận điểm, độ khớp ước lượng chỉ khi đủ 15 chiến dịch, MỘT điều chỉnh cho tuần tới), **Nhà đầu tư — tuần** và **Giao dịch viên văn phòng** (ba lần chạm: trước 08:00, nghỉ trưa, sau 17:30; lệnh đặt ở công ty chứng khoán, app không đặt lệnh và không dựa vào cảnh báo giá). DCA, Onboarding, Crisis giữ nguyên.
+- **Lý do ngắn dưới mỗi bước** và **tự xác nhận tâm trạng**: bước "Ghi tâm trạng hôm nay" hiện "Đã tự xác nhận lúc …" khi hôm nay đã ghi tâm trạng; chỉ hiển thị, không tự tick.
+- **Ghi chú từng bước** (nút ✎, tối đa 500 ký tự).
+- **MCP `get_daily_routine`** (chỉ đọc): routine hôm nay kèm trạng thái từng bước; chưa mở routine thì trả bản xem trước của mẫu được gợi ý và không tạo gì.
+
+### Thay đổi
+
+- **Ngày không có lệnh là một ngày đủ**: ngày hoàn thành khi xong mọi bước bắt buộc; tiến độ, thời gian còn lại và chuỗi 🔥 chỉ tính bước bắt buộc (trước đây phải tick cả bước tuỳ chọn mới giữ được chuỗi).
+- **Gợi ý một mẫu duy nhất theo thứ**: thứ Hai → Nhà đầu tư — tuần, thứ Ba đến thứ Sáu → Giao dịch viên — ngày, cuối tuần → Cuối tuần — review (lần đầu → Onboarding, VN-Index giảm mạnh → Crisis như cũ).
+- **Mẫu DCA không còn được gợi ý vào thứ Hai** (thứ Hai nay gợi ý Nhà đầu tư — tuần); vẫn chọn tay được ở danh sách mẫu. Gợi ý theo hồ sơ người dùng sẽ đến ở đợt sau.
+- **Seed làm mới mẫu có sẵn khi khởi động** (trước đây bộ sưu tập đã có dữ liệu thì bỏ qua nên nội dung mới không bao giờ tới cơ sở dữ liệu đã seed). Không đụng mẫu tuỳ chỉnh và các ngày đã tạo.
+
+---
+
+## [v2.135.0] — 2026-11-29 · Thống kê R tách theo cổng kỳ vọng
+
+### Tính năng mới
+
+- Khối **Kỳ vọng theo R** (trang Phân tích và Chiến lược) có thêm phần **Theo cổng kỳ vọng lúc chốt**: cùng các chiến dịch đã đóng, tách thành **Qua cổng** (EV > 0 lúc chốt), **Vượt cổng có lý do** (EV ≤ 0 hoặc chưa ước lượng nhưng bạn đã ghi lý do) và **Bỏ qua cổng** (vào lệnh khi EV ≤ 0 hoặc chưa ước lượng, không có lý do), mỗi nhóm có số mẫu, % thắng, thắng/thua/hoà, R trung bình và tổng R. Kế hoạch cũ trước khi có cổng rơi vào dòng **Không có dữ liệu cổng** (chỉ hiện khi có). Dưới đó là danh sách **lý do đã ghi khi vượt cổng** kèm R thật.
+- Chỉ là số mô tả quá khứ để bạn tự xem lại kỷ luật chọn kèo, không phải kết luận; nhóm rỗng hiện n = 0 và n/a, không bao giờ là 0.
+- **MCP** `get_strategy_expectancy` và `GET /trade-plans/expectancy` có thêm `evStatus` (bốn nhóm cộng lại bằng `total.n`) và `overrideReasons` (tối đa 50, mới nhất trước).
+
+---
+
+## [v2.134.2] — 2026-11-29 · Dòng tiền làm mới qua lịch job giá kéo dài
+
+### Sửa lỗi
+
+- Không thêm job lịch thứ tư (free tier Cloud Scheduler chỉ 3 job): chủ hệ thống kéo dài lịch job giá tới 17:45 giờ Việt Nam để lượt làm mới dòng tiền chạy được sau 15:30. Cách đổi lịch nằm trong tài liệu triển khai. Chưa đổi lịch thì kho dòng tiền vẫn rỗng như trước, không lỗi. Bản này thay chỉ dẫn của v2.134.1 về việc tạo một job lịch riêng.
+
+---
+
+## [v2.134.1] — 2026-11-29 · Kho dòng tiền có job làm mới riêng
+
+### Sửa lỗi
+
+- Kho dòng tiền (khối ngoại, tự doanh, thoả thuận) không bao giờ được lấp đầy trên môi trường thật: lượt làm mới nằm cuối job giá, mà job giá chạy 09:00-14:45 còn lượt làm mới chỉ làm việc sau 15:30 (giờ Việt Nam). Nay có job riêng `/internal/jobs/daily-flow` chạy sau giờ đóng cửa; người vận hành cần tạo lịch cho job này (hướng dẫn trong tài liệu triển khai). Chưa có lịch thì kho vẫn rỗng như trước, không lỗi.
+
+## [v2.134.0] — 2026-11-29 · Dòng tiền khối ngoại và tự doanh trên biểu đồ
+
+### Tính năng mới
+
+- Nhóm **💰 Dòng tiền** có thêm ba tầng: **khối ngoại ròng**, **tự doanh ròng** (cột xanh = mua ròng, đỏ = bán ròng) và **giá trị thoả thuận** (cột xám, không có hướng), bằng tỷ đồng, lấy từ kho dòng tiền đã lưu (không gọi nguồn khi xem).
+- Dòng ghi chú dưới biểu đồ nói rõ đây là **sự thật đã công bố** (không phải suy luận), dữ liệu đến ngày nào, và chỉ cho biết ai đã giao dịch chứ không cho biết ai đúng. Khối ngoại ròng thường lẫn ETF và cơ cấu chỉ số, tự doanh có thể là tạo lập thị trường: không phải tín hiệu mua.
+- Mã chưa có dữ liệu hoặc nguồn tạm không có thì chỉ hiện một dòng ghi chú, biểu đồ vẫn vẽ bình thường.
+- Hướng dẫn mới "Khối ngoại, tự doanh và thoả thuận" trong bảng hướng dẫn nhóm Dòng tiền và trang Help.
+- **MCP**: `get_technical_series` thêm `foreignNetVal`, `propNetVal`, `putThroughVal` (đồng đầy đủ, chưa điều chỉnh, ngày thiếu là null) cùng `flowStatus`, `flowAsOf`, `flowNote`.
+
+---
+
+## [v2.133.0] — 2026-11-29 · Kế hoạch: mục đích Core/Experiment và ảnh chụp tâm trạng, Kelly lúc khoá
+
+### Tính năng mới
+
+- Form **Kế hoạch GD** có ô **Mục đích**: **Core** (lệnh theo hệ thống, mặc định) hoặc **Experiment** (thử nghiệm một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự). Chọn được ở Nháp và Sẵn sàng; **khoá ở lần khớp đầu tiên** cùng ước lượng và 1R, không đổi được sau đó.
+- Lúc chốt, ứng dụng tự chụp **tâm trạng** của ngày (từ chấm tâm trạng, không hỏi thêm) và, ở lần khớp đầu, **gợi ý Half-Kelly** của chính bạn kèm cỡ mẫu và cận dưới Wilson (chỉ có khi từ 20 lệnh thắng/thua). Cả hai khoá cùng lúc và không bao giờ tính lại theo hậu kiến. Kế hoạch cũ không có các trường này.
+- Lệnh **Experiment đã khoá trước khi khớp không tính vào gợi ý Half-Kelly** (thống kê kỳ vọng R vẫn gồm mọi lệnh).
+- API và MCP: đọc kế hoạch có thêm `purpose`, `hypothesis`, `moodAtReady`, `kellyAtLock`, `snapshotLockedAt`; ghi `purpose`/`hypothesis` qua tạo, sửa và chuyển Sẵn sàng. Báo cáo "R theo nguyên nhân" sẽ đến ở bước sau.
+
+---
+
+## [v2.132.0] — 2026-11-29 · Đắt hay rẻ: so với nhóm ngành và cùng kỳ
+
+### Tính năng mới
+
+- Trang **Sàng lọc cổ phiếu**: dưới P/E 4 quý, ROE và vốn hoá của mỗi mã có một dòng chữ cho biết vị trí so với **nhóm ngành cấp 1** (trung vị, chênh so với trung vị, vị trí P0–P100 và số mã n). Bấm **So sánh** để mở thẻ đầy đủ của đúng mã đó: P/E 4 quý, P/B, ROE, vốn hoá và tăng trưởng **LNST, doanh thu** quý gần nhất so với cùng quý năm trước, 4 quý so với 4 quý trước (nguồn có thể chậm một quý, thẻ ghi "đến quý …"). Ngân hàng và công ty chứng khoán cũng có tăng trưởng; dòng doanh thu mang đúng tên của nguồn (ví dụ ngân hàng: "Tổng doanh thu").
+- Chỉ là số đo, không điểm số, không "rẻ/đắt", không khuyến nghị. So sánh thô vì nguồn chỉ có 11 nhóm ngành cấp 1; ngân hàng so riêng, nhóm tài chính dẫn bằng P/B; P/E chỉ so trong (0, 100]; số 0 từ nguồn là chưa có dữ liệu, lỗ ghi "không áp dụng"; cơ sở âm hoặc gần 0 thì không tính phần trăm.
+- **MCP**: công cụ mới `get_valuation_picture` (một mã) và `screen_stocks` có thêm `industry` cho từng mã đạt. REST: `GET /market/{symbol}/valuation`.
+
+### Sửa lỗi
+
+- Số đo đắt/rẻ không còn gọi nguồn dữ liệu ở mỗi lần xem khi nguồn lỗi hoặc mã chưa có số liệu: mã ngoài dữ liệu sàng lọc không gọi nguồn (hiện "không có trong dữ liệu sàng lọc"); nguồn lỗi thì 1 giờ không thử lại, nguồn trả rỗng thì 24 giờ (ghi bền, qua khởi động lại).
+- Khi dữ liệu sàng lọc tạm thời chưa có, số đo đắt/rẻ báo "Dữ liệu sàng lọc tạm thời chưa có, thử lại sau." (mã 503) thay vì nói nhầm là mã không có trong dữ liệu sàng lọc (404 chỉ dành cho mã thật sự ngoài dữ liệu).
+- Thẻ đắt/rẻ hiện đúng câu của máy chủ cho lỗi 404 và 503 (các lỗi khác vẫn hiện câu chung); ở trang Sàng lọc, thẻ so sánh mở ra nằm dưới bảng (ngoài khung cuộn ngang) nên không còn bị cắt chữ ở màn hình hẹp; nhóm tài chính (8xxx) liệt kê P/B trước P/E trong bảng chi tiết như câu tóm tắt.
+
+---
+
+## [v2.131.0] — 2026-11-29 · Kịch bản hiện tại so với lịch sử
+
+### Tính năng mới
+
+- Thẻ **"Kịch bản hiện tại so với lịch sử"** ở nhóm **Tổng hợp** (trang Thị trường và Dòng thời gian mã): mã đang ở kịch bản nào ngay bây giờ (vừa vượt đỉnh 20 hoặc 55 phiên, bẫy tăng giá, vừa thủng đáy 20 phiên, bẫy giảm giá; tối đa hai, mới nhất trước), kèm **mức làm kịch bản sai** luôn được in ra và chính là mức cắt lỗ của phép mô phỏng lịch sử. Bẫy giảm được nhận ra ngay ở phiên lấy lại, sớm hơn mốc trên biểu đồ (vốn chỉ hiện sau 5 phiên).
+- Số liệu lịch sử **có điều kiện**: chỉ tính những lần cùng kịch bản và cùng nhóm tuổi (đúng phiên tín hiệu, hoặc đã qua 1 đến 5 phiên mà kịch bản còn nguyên), nên không còn thiên lệch người sống sót như khi dùng con số chung của mọi lần vượt đỉnh. Kịch bản tăng: ba kết cục (đạt +2R từ giá vào, chạm mức sai, hết hạn) kèm khoảng tin cậy 95% theo số cụm ngày; kịch bản giảm: đổi giá sau 5, 10, 20 phiên, mức giảm thêm tối đa. Chỉ hiện % khi đủ 30 lần độc lập và 30 cụm; không có xác suất, dự đoán hay kết luận chung.
+- Các lần trước của **chính mã** ở cùng kịch bản: chỉ đếm và liệt kê ngày (quá ít để tính tỉ lệ); bấm một ngày để đưa biểu đồ tới quanh ngày đó.
+- **MCP**: `get_technical_analysis` có thêm `currentScenario` với đủ căn cứ để trợ lý AI trích dẫn (định nghĩa chính xác, mức làm kịch bản sai, số liệu có điều kiện, các lần trước), danh sách trường được khoá chính xác; mô tả công cụ dặn rõ tần suất không phải xác suất hay dự đoán.
+- **Số liệu thật:** lần chạy back-test trực tiếp ngày 29/11/2026 trên 30 mã VN30 hiện tại (29/11/2023 đến 27/11/2026). Cả 10 dòng (5 kịch bản × 2 nhóm tuổi) đều đủ mẫu để hiện tỉ lệ (từ 30 lần độc lập và 30 cụm ngày); số trên thẻ truy được về đúng lần chạy này và có test ghim từng số.
 
 ---
 

@@ -8,4 +8,6 @@ public class RoutineItemTemplate
     public string? Link { get; set; }
     public bool IsRequired { get; set; }
     public string? Emoji { get; set; }
+    public string? Hint { get; set; }
+    public string? AutoCheck { get; set; }
 }

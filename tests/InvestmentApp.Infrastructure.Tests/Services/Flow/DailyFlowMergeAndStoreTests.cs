@@ -229,4 +229,23 @@ public class DailyFlowMergeAndStoreTests
     {
         Vn30Basket.Symbols.Should().HaveCount(30);
     }
+
+    [Fact]
+    public void the_backfill_version_survives_the_document_round_trip()
+    {
+        var series = new DailyFlowSeries("FPT", DateTime.UtcNow, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 27) } }) { BackfillVersion = 2 };
+
+        var doc = DailyFlowStore.ToDocument(series);
+
+        doc.BackfillVersion.Should().Be(2);
+        DailyFlowStore.ToSeries(doc).BackfillVersion.Should().Be(2);
+    }
+
+    [Fact]
+    public void a_stored_document_without_the_field_reads_as_version_zero()
+    {
+        var legacy = new DailyFlowSeriesDocument { Id = "FPT", Symbol = "FPT", RefreshedAt = DateTime.UtcNow };
+
+        DailyFlowStore.ToSeries(legacy).BackfillVersion.Should().Be(0);
+    }
 }

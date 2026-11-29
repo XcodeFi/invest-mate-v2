@@ -82,12 +82,8 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
             </select>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Kênh thông báo</label>
-            <select [(ngModel)]="newRule.channel"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-              <option value="InApp">Trong ứng dụng</option>
-              <option value="Email">Email</option>
-            </select>
+            <span class="block text-sm font-medium text-gray-700 mb-1">Kênh thông báo</span>
+            <p class="px-3 py-2 text-sm text-gray-700" data-testid="alert-channel-fixed">Trong ứng dụng</p>
           </div>
         </div>
         <div class="mt-4 flex justify-end gap-2">
@@ -128,21 +124,27 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
           <!-- Rules Tab -->
           <div *ngIf="activeTab === 'rules'">
             <div *ngIf="loadingRules" class="text-center py-8 text-gray-500">Đang tải...</div>
+            <p class="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded px-3 py-2 mb-3" data-testid="alert-honest-note">
+              Cảnh báo được kiểm tra mỗi lần <strong>job giá</strong> chạy (vài lần mỗi ngày), bằng giá đã lưu của phiên gần nhất, không theo thời gian thực;
+              giá cũ thì không bắn. Mỗi cảnh báo bắn <strong>một lần</strong> rồi chờ bạn bấm "Theo dõi lại". Cần báo giá tức thời: dùng ứng dụng 24hmoney.
+            </p>
             <div *ngIf="!loadingRules && rules.length === 0" class="text-center py-8 text-gray-500">
               Chưa có quy tắc cảnh báo nào.
             </div>
             <div class="space-y-3">
               <div *ngFor="let rule of rules"
-                class="border rounded-lg p-4 flex justify-between items-center"
-                [class.border-green-300]="rule.isActive" [class.border-gray-200]="!rule.isActive"
-                [class.bg-green-50]="rule.isActive">
+                class="border rounded-lg p-4 flex justify-between items-center" data-testid="alert-rule-card" [attr.data-state]="ruleState(rule)"
+                [class.border-green-300]="ruleState(rule) === 'watching'" [class.border-gray-200]="ruleState(rule) === 'off'"
+                [class.bg-green-50]="ruleState(rule) === 'watching'"
+                [class.border-amber-300]="ruleState(rule) === 'fired'" [class.bg-amber-50]="ruleState(rule) === 'fired'">
                 <div>
                   <div class="flex items-center gap-2">
                     <span class="font-semibold text-gray-800">{{ rule.name }}</span>
-                    <span class="px-2 py-0.5 text-xs rounded-full"
-                      [class.bg-green-100]="rule.isActive" [class.text-green-700]="rule.isActive"
-                      [class.bg-gray-100]="!rule.isActive" [class.text-gray-500]="!rule.isActive">
-                      {{ rule.isActive ? 'Active' : 'Inactive' }}
+                    <span class="px-2 py-0.5 text-xs rounded-full" data-testid="alert-rule-status"
+                      [class.bg-green-100]="ruleState(rule) === 'watching'" [class.text-green-700]="ruleState(rule) === 'watching'"
+                      [class.bg-gray-100]="ruleState(rule) === 'off'" [class.text-gray-700]="ruleState(rule) === 'off'"
+                      [class.bg-amber-100]="ruleState(rule) === 'fired'" [class.text-amber-800]="ruleState(rule) === 'fired'">
+                      {{ statusLabel(rule) }}
                     </span>
                     <span class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700">
                       {{ getAlertTypeLabel(rule.alertType) }}
@@ -152,12 +154,15 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                     {{ getConditionLabel(rule.condition) }} {{ formatThreshold(rule) }}
                     <span *ngIf="rule.symbol" class="font-medium"> (<span [appSymbolLink]="rule.symbol">{{ rule.symbol }}</span>)</span>
                   </div>
-                  <div class="text-xs text-gray-400 mt-1">
-                    Kênh: {{ rule.channel === 'InApp' ? 'Trong app' : 'Email' }}
+                  <div class="text-xs text-gray-600 mt-1" data-testid="alert-rule-meta">
+                    Kênh: Trong app
                     <span *ngIf="rule.lastTriggeredAt"> · Kích hoạt lần cuối: {{ rule.lastTriggeredAt | date:'dd/MM HH:mm' }}</span>
                   </div>
+                  <div class="text-xs text-gray-600 mt-0.5" data-testid="alert-rule-check">{{ checkText(rule) }}</div>
                 </div>
                 <div class="flex gap-2">
+                  <button *ngIf="ruleState(rule) === 'fired'" (click)="rearmRule(rule)" data-testid="alert-rearm"
+                    class="px-3 py-1 text-sm rounded transition bg-blue-100 text-blue-800 hover:bg-blue-200">Theo dõi lại</button>
                   <button (click)="toggleRule(rule)"
                     class="px-3 py-1 text-sm rounded transition"
                     [class.bg-yellow-100]="rule.isActive" [class.text-yellow-700]="rule.isActive"
@@ -295,6 +300,43 @@ export class AlertsComponent implements OnInit {
         this.loadRules();
       },
       error: () => this.notification.error('Lỗi', 'Không thể tạo cảnh báo')
+    });
+  }
+
+  /** off = tạm tắt; fired = đã bắn một lần, chờ theo dõi lại; watching = đang theo dõi. */
+  ruleState(rule: AlertRule): 'off' | 'fired' | 'watching' {
+    if (!rule.isActive) return 'off';
+    return rule.isArmed === false ? 'fired' : 'watching';
+  }
+
+  statusLabel(rule: AlertRule): string {
+    switch (this.ruleState(rule)) {
+      case 'off': return 'Tạm tắt';
+      case 'fired': return 'Đã bắn: cần theo dõi lại';
+      default: return 'Đang theo dõi — kiểm tra mỗi lần job giá chạy';
+    }
+  }
+
+  /** Lần kiểm tra gần nhất của job giá; "chưa có giá mới" khi giá đã lưu cũ hơn phiên gần nhất. */
+  checkText(rule: AlertRule): string {
+    if (!rule.lastCheckedAt) return 'Chưa kiểm tra lần nào';
+    const d = new Date(rule.lastCheckedAt);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const when = `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    switch (rule.lastCheckNote) {
+      case 'stale': return `Kiểm tra lúc ${when}: chưa có giá mới`;
+      case 'no_price': return `Kiểm tra lúc ${when}: chưa có giá của mã này`;
+      default: return `Kiểm tra lúc ${when}`;
+    }
+  }
+
+  rearmRule(rule: AlertRule): void {
+    this.alertService.updateRule(rule.id, { rearm: true }).subscribe({
+      next: () => {
+        this.notification.success('Thành công', 'Đã theo dõi lại cảnh báo');
+        this.loadRules();
+      },
+      error: () => this.notification.error('Lỗi', 'Không thể theo dõi lại cảnh báo')
     });
   }
 

@@ -1,5 +1,5 @@
 import {
-  AfterViewInit, Component, effect, ElementRef, inject, Input, OnChanges, OnDestroy, untracked, ViewChild
+  AfterViewInit, Component, effect, ElementRef, inject, Input, OnChanges, OnDestroy, SimpleChanges, untracked, ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -25,16 +25,24 @@ const TOTAL_HEIGHT = 500;
 const TITLE_HEIGHT = 20;
 const MAX_PRICE_ONLY_HEIGHT = 300;
 const MIN_PANE_HEIGHT = 60;
+/** Từ tầng thứ 5 trở đi (nhóm Dòng tiền có dòng tiền khối ngoại có tới 6 tầng) mỗi tầng được co xuống 40px để khối dính vẫn vừa màn hình. */
+const MIN_PANE_HEIGHT_MANY = 40;
+const MANY_PANES = 4;
 const MIN_PRICE_HEIGHT = 120;
 const MAX_PANE_HEIGHT = 120;
 const PRICE_SHARE = 0.45;
+
+/** Chiều cao tối thiểu mỗi tầng dưới: 60px, hoặc 40px khi có hơn 4 tầng. */
+function minPaneHeight(paneCount: number): number {
+  return paneCount > MANY_PANES ? MIN_PANE_HEIGHT_MANY : MIN_PANE_HEIGHT;
+}
 
 /** Chia chiều cao canvas: các tầng dưới tối đa 120px mỗi tầng, tầng giá lấy phần còn lại nhưng không dưới 45% vùng vẽ. */
 export function computeHeights(paneCount: number): { price: number; pane: number } {
   const canvas = TOTAL_HEIGHT - TITLE_HEIGHT * (paneCount + 1);
   if (paneCount === 0) return { price: Math.min(canvas, MAX_PRICE_ONLY_HEIGHT), pane: 0 };
   const price = Math.max(Math.round(canvas * PRICE_SHARE), canvas - paneCount * MAX_PANE_HEIGHT);
-  const pane = Math.max(MIN_PANE_HEIGHT, Math.min(MAX_PANE_HEIGHT, Math.floor((canvas - price) / paneCount)));
+  const pane = Math.max(minPaneHeight(paneCount), Math.min(MAX_PANE_HEIGHT, Math.floor((canvas - price) / paneCount)));
   return { price, pane };
 }
 
@@ -65,6 +73,12 @@ interface Anchor { chart: IChartApi; series: ISeriesApi<any>; values: (number | 
  * Crosshair liên kết: trỏ chuột ở tầng nào thì các tầng còn lại đặt crosshair tại cùng phiên (theo giá trị
  * chuỗi chính của tầng đó). Ngoài ra tiêu đề mỗi tầng có dòng đọc giá trị của phiên đang trỏ.
  */
+/** Nửa bề rộng (số phiên) của khoảng nhìn khi đưa biểu đồ tới một ngày. */
+const FOCUS_HALF_WIDTH = 30;
+
+/** Một lần yêu cầu tiêu điểm: ngày (YYYY-MM-DD hoặc ISO) và số thứ tự tăng dần theo từng lần bấm. */
+export interface ChartFocusRequest { date: string; seq: number; }
+
 @Component({
   selector: 'app-indicator-chart',
   standalone: true,
@@ -86,6 +100,12 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
   @Input() layers: GroupLayers = EMPTY_LAYERS;
   /** Các mốc đặt lên chuỗi giá (giao dịch, nhật ký, sự kiện...); ngày không có phiên thì gắn vào phiên trước đó. */
   @Input() markers: IndicatorChartMarker[] = [];
+  /** Đổi sang một ngày thì đưa khoảng nhìn tới quanh ngày đó (không dựng lại biểu đồ); ngày ngoài chuỗi thì dùng phiên đầu hoặc cuối; null thì giữ nguyên. */
+  /**
+   * Yêu cầu đưa khoảng nhìn tới một ngày. <c>seq</c> tăng ở MỖI lần bấm: bấm lại đúng ngày cũ (sau khi người dùng đã kéo đi chỗ khác)
+   * vẫn là một giá trị mới nên chart đặt lại khoảng nhìn; nếu chỉ truyền chuỗi ngày thì Angular thấy giá trị không đổi và bỏ qua.
+   */
+  @Input() focusDate: ChartFocusRequest | null = null;
 
   @ViewChild('root', { static: true }) root!: ElementRef<HTMLDivElement>;
 
@@ -113,6 +133,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
   private sourceIndex: number[] = [];
   /** Khoá nội dung trục thời gian của lần dựng trước + khoảng nhìn, để giữ zoom khi chỉ đổi lớp chỉ báo. */
   private timesKey = '';
+  private timesList: string[] = [];
   private savedRange: { from: number; to: number } | null = null;
   private restoreFrame: number | null = null;
   /** Dòng tooltip theo phiên (ngày YYYY-MM-DD) của các marker đang vẽ, và số marker đã đặt lên chuỗi giá. */
@@ -150,8 +171,25 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     this.rebuild();
   }
 
-  ngOnChanges(): void {
-    if (this.viewReady) this.rebuild();
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (!this.viewReady) return;
+    const onlyFocus = !!changes && Object.keys(changes).every(k => k === 'focusDate');
+    if (!onlyFocus) this.rebuild();
+    if (changes?.['focusDate'] && this.focusDate) {
+      // dựng lại xong thì chart mới bỏ qua setVisibleLogicalRange tới khung đầu tiên: đặt ở khung kế tiếp
+      if (onlyFocus) this.focusOn(this.focusDate.date);
+      else requestAnimationFrame(() => { if (this.focusDate) this.focusOn(this.focusDate.date); });
+    }
+  }
+
+  /** Đặt khoảng nhìn rộng 60 phiên quanh ngày <paramref name="date"/> (YYYY-MM-DD); các chart khác theo qua đồng bộ trục thời gian. */
+  private focusOn(date: string): void {
+    const axisChart = this.charts[this.charts.length - 1];
+    if (!axisChart || this.timesList.length === 0) return;
+    const day = date.substring(0, 10);
+    let idx = this.timesList.findIndex(t => t >= day);
+    if (idx < 0) idx = this.timesList.length - 1;
+    axisChart.timeScale().setVisibleLogicalRange({ from: idx - FOCUS_HALF_WIDTH, to: idx + FOCUS_HALF_WIDTH });
   }
 
   ngOnDestroy(): void {
@@ -180,6 +218,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     });
     if (times.length === 0) return;
     this.timesKey = times.join('|');
+    this.timesList = times;
     const keepRange = this.savedRange !== null && this.timesKey === previousKey;
 
     const host = this.root.nativeElement;
@@ -235,7 +274,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     layers.panes.forEach((pane, i) => {
       const block = this.createBlock(host, pane.title, paneHeight);
       const chart = this.createChart(block.host, paneHeight, i === paneCount - 1);
-      this.canvases.push({ chart, container: block.host, min: MIN_PANE_HEIGHT, height: paneHeight, isPrice: false });
+      this.canvases.push({ chart, container: block.host, min: minPaneHeight(paneCount), height: paneHeight, isPrice: false });
       const items: ReadoutItem[] = [];
       let firstSeries: ISeriesApi<'Line' | 'Histogram'> | null = null;
 

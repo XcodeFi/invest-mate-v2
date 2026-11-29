@@ -458,7 +458,7 @@ Chart.register(...registerables);
                 [style.width.%]="todayRoutine.progressPercent"></div>
             </div>
             <div class="flex items-center justify-between text-xs text-gray-500 mb-3">
-              <span>{{ todayRoutine.completedCount }}/{{ todayRoutine.totalCount }} bước</span>
+              <span data-test="routine-progress-text">{{ todayRoutine.requiredCount ? todayRoutine.requiredCompletedCount + '/' + todayRoutine.requiredCount + ' bước bắt buộc' : todayRoutine.completedCount + '/' + todayRoutine.totalCount + ' bước' }}</span>
               <span *ngIf="todayRoutine.isFullyCompleted" class="text-emerald-600 font-medium">✅ Hoàn thành!</span>
             </div>
             <!-- Show next uncompleted items (max 3) -->
@@ -840,7 +840,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private computeNextRoutineItems(routine: DailyRoutine | null): any[] {
     if (!routine) return [];
     // Show up to 4 items: first uncompleted from each group, then fill remaining
-    const uncompleted = routine.items.filter(i => !i.isCompleted);
+    // Bước bắt buộc lên trước: ngày không có lệnh vẫn đủ, nên việc tuỳ chọn không được chen lên đầu.
+    const uncompleted = routine.items.filter(i => !i.isCompleted).sort((a, b) => Number(b.isRequired) - Number(a.isRequired));
     const completed = routine.items.filter(i => i.isCompleted).slice(-1);
     return [...uncompleted.slice(0, 3), ...completed].slice(0, 4);
   }

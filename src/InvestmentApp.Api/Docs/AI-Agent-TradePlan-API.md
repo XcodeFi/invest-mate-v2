@@ -67,6 +67,8 @@ Trả về: `201 { "id": "<planId>" }`.
 
 ## <a id="status"></a>Status
 `PATCH /api/v1/ai/agent/trade-plans/{id}/status` body `{ "status": "ready|inprogress|executed|cancelled", "tradeId?": "...", "evGateReason?": "..." }`. Chuyển `ready` với kế hoạch Buy có kỳ vọng EV ≤ 0 hoặc chưa có bảng kịch bản thì BẮT BUỘC `evGateReason` (≥ 10 ký tự), thiếu thì 400 `EV_GATE_REASON_REQUIRED`. Lý do được lưu và hiện ở review. `inprogress`/`executed` ghi lại lệnh đã khớp nên không bị chặn, nhưng kế hoạch bị đánh dấu "vào lệnh không qua cổng kỳ vọng" nếu EV ≤ 0 hoặc chưa ước lượng mà không có lý do.
+
+**Mục đích và ảnh chụp lúc khoá (ADR-0025).** `POST trade-plans`, `PUT trade-plans/{id}` và `PATCH .../status` (khi chuyển `ready`) nhận thêm `purpose` (`Core` mặc định hoặc `Experiment`) và `hypothesis` (giả thuyết đang kiểm chứng, tối thiểu 10 ký tự, BẮT BUỘC với `Experiment`). Chọn trước lần khớp đầu tiên; sau đó KHOÁ (đổi khác đi thì 400, gửi lại đúng giá trị cũ thì bỏ qua). Kế hoạch `Experiment` đã khoá trước khi khớp bị loại khỏi đầu vào Half-Kelly. Khi đọc kế hoạch (`GET trade-plans`, `GET trade-plans/{id}`) có thêm: `purpose`, `hypothesis`, `moodAtReady` (tâm trạng đã chấm của ngày lúc chốt, vắng mặt nếu hôm đó chưa chấm), `kellyAtLock` (`n`, `suggestionFraction`, `wilsonLowerBound`; vắng mặt khi dưới 20 lệnh) và `snapshotLockedAt`; ba trường ảnh chụp khoá cùng lúc với `estimate` và `initialRisk` ở lần khớp đầu và bất biến sau đó. Kế hoạch cũ đọc ra `purpose = Core` và các trường còn lại vắng mặt.
 `restore` bị chặn (400). `executed` cần `tradeId` (tạo trade trước).
 
 ## <a id="create-trade"></a>Create Trade
