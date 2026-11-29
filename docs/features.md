@@ -1095,7 +1095,7 @@ Mỗi node gồm:
 
 **Frontend:**
 - `JournalEntryService` — HTTP service cho JournalEntry + Timeline
-- `SymbolTimelineComponent` (`/symbol-timeline/:symbol`) — trang chính:
+- `SymbolTimelineComponent` (`/symbol-timeline/:symbol`) — trang chính (không có mã: `SymbolPickerComponent` chọn mã với chip Gần đây / Đang nắm giữ / Watchlist, không gọi dữ liệu nào; 2026-11-29, v2.129.1):
   - Biểu đồ nến (lightweight-charts v4) với OHLCV data
   - Journal markers (📓), Trade markers (▲/▼), Alert markers (⚠️) trên chart
   - **Cập nhật 2026-11-28 (WS3):** biểu đồ là `app-indicator-chart` dùng chung với trang Thị trường: thanh chọn 6 nhóm chỉ báo, khối "Cách đọc", EMA 200 là đường thật (thay cho 3 nút EMA / S/R / Fibonacci cũ và đường EMA ngang), mốc T/J/E/A/H có tooltip, tầng cảm xúc nhật ký; nút khoảng thời gian cắt chuỗi đã tính trên dữ liệu dài hơn
