@@ -46,6 +46,45 @@ public class ScreenerCharacterTests
         Keys(result.UnverifiedHose.Single()).Should().Contain("cyclical");
     }
 
+    // ---- giá trị so ngành đi hết đường từ kho tới dòng sàng lọc (vòng 1 của #251)
+
+    private static ScreenerRow RowPePb(string symbol, string icb, decimal pe, decimal pb)
+        => new(symbol, "HOSE", icb, 20_000m, 50_000m, 1_000_000m, 50_000m, pe, pb, 18m, 8m, 500m, 60, 70, 55, 1.1m);
+
+    private static ScreenerSnapshot ValueSnapshot() => Snap(NoFlags(),
+        RowPePb("CHEAP", "1000", 5m, 0.5m),
+        RowPePb("P1", "1000", 10m, 1.0m), RowPePb("P2", "1000", 12m, 1.2m), RowPePb("P3", "1000", 14m, 1.4m),
+        RowPePb("P4", "1000", 16m, 1.6m), RowPePb("P5", "1000", 18m, 1.8m), RowPePb("P6", "1000", 20m, 2.0m));
+
+    [Fact]
+    public void A_row_in_the_lowest_pe_and_pb_band_of_its_group_shows_the_value_tag_from_the_real_industry_comparison()
+    {
+        var result = Run(ValueSnapshot());
+
+        Keys(result.Passed.Single(r => r.Symbol == "CHEAP")).Should().Contain("value-vs-industry");
+        Keys(result.Passed.Single(r => r.Symbol == "P6")).Should().NotContain("value-vs-industry");
+        result.Passed.Single(r => r.Symbol == "CHEAP").Character!.Tags.Single(t => t.Key == "value-vs-industry").Label.Should().Be("Giá trị so ngành");
+    }
+
+    [Fact]
+    public void The_character_filter_selects_the_value_row_and_names_the_value_tag_in_the_reason_of_the_others()
+    {
+        var r = Run(ValueSnapshot(), new ScreenerCriteria { CharacterTags = new[] { "value-vs-industry" }, IncludeExcluded = true });
+
+        r.Passed.Select(x => x.Symbol).Should().Equal("CHEAP", "P1");   // hai mã thấp nhất nhóm đều từ P30 trở xuống
+        r.ExcludedCounts["character_filter"].Should().Be(5);
+        r.Excluded!.Single(x => x.Symbol == "P6").Reason.Should().Be("Không có đủ tính chất đã chọn: thiếu Giá trị so ngành");
+    }
+
+    [Fact]
+    public void The_character_filter_reason_names_every_missing_tag_in_the_order_selected()
+    {
+        var r = Run(Snap(NoFlags(), Row("PHA", "4000", beta: 1.1m)),
+            new ScreenerCriteria { CharacterTags = new[] { "cyclical", "beta-high", "defensive" }, IncludeExcluded = true });
+
+        r.Excluded!.Single().Reason.Should().Be("Không có đủ tính chất đã chọn: thiếu Chu kỳ, Beta cao");
+    }
+
     // ---- bộ lọc
 
     [Fact]
@@ -129,6 +168,15 @@ public class ScreenerCharacterTests
 
         ex.Message.Should().Contain("cyclical").And.Contain("defensive").And.Contain("bank").And.Contain("beta-high").And.Contain("size-large").And.Contain("value-vs-industry");
     }
+
+    [Theory]
+    [InlineData("cyclical,", new[] { "cyclical" })]
+    [InlineData(",cyclical", new[] { "cyclical" })]
+    [InlineData("cyclical,,bank", new[] { "cyclical", "bank" })]
+    [InlineData(" cyclical , , bank ,", new[] { "cyclical", "bank" })]
+    [InlineData(" , ,", new string[0])]
+    public void Parse_accepts_and_ignores_empty_entries(string csv, string[] expected)
+        => ScreenerCriteria.ParseCharacterTags(csv).Should().Equal(expected);
 
     [Fact]
     public void The_allowed_filter_tags_are_exactly_the_snapshot_only_tags()

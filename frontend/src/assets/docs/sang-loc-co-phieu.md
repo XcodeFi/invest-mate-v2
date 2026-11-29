@@ -33,7 +33,7 @@ Mặc định quét **HOSE và HNX**. **UPCOM** chỉ khi bạn tick, vì nhiề
 Mã đạt có thể kèm **cờ biến động**. Cờ **chỉ để bạn cân nhắc, không loại mã**, và mỗi cờ ghi giá trị:
 
 - `RS1T 96/99, vốn hoá nhỏ`: xếp hạng sức mạnh 1 tháng từ 95 và vốn hoá dưới 5.000 tỷ.
-- `beta cao (2.1)`: beta trên 1,8.
+- `beta cao (2.1)`: beta từ 1,8 trở lên.
 - `RS52T 95/99, vốn hoá nhỏ`: xếp hạng sức mạnh 52 tuần từ 90 và vốn hoá dưới 5.000 tỷ.
 - `tăng nóng rồi gãy`: xếp hạng 52 tuần từ 90 nhưng 1 tháng chỉ từ 20 trở xuống.
 

@@ -192,6 +192,30 @@ public class StockCharacterRulesTests
     }
 
     [Fact]
+    public void A_missing_turnover_suppresses_the_beta_tag_with_the_exact_not_available_note()
+    {
+        var p = Profile(Row(beta: 2.5m, adtvBn: null));
+
+        Keys(p).Should().NotContain(new[] { "beta-high", "beta-low" });
+        p.Notes.Should().Equal("Beta không dùng: thanh khoản thấp (giá trị giao dịch bình quân 10 phiên chưa có, dưới 1 tỷ), beta không tin cậy.");
+    }
+
+    [Fact]
+    public void A_known_low_turnover_note_gives_the_number()
+    {
+        Profile(Row(beta: 2.5m, adtvBn: 0.5m)).Notes.Should().Equal("Beta không dùng: thanh khoản thấp (giá trị giao dịch bình quân 10 phiên 0,5 tỷ, dưới 1 tỷ), beta không tin cậy.");
+    }
+
+    [Theory]
+    [InlineData(2.4, "beta-high", "Beta: 2,4")]
+    [InlineData(1.8, "beta-high", "Beta: 1,8")]
+    [InlineData(0.35, "beta-low", "Beta: 0,35")]
+    public void The_beta_tag_carries_the_exact_number_in_vietnamese_format(double beta, string key, string numbers)
+    {
+        Profile(Row(beta: (decimal)beta)).Tags.Single(t => t.Key == key).Numbers.Should().Equal(numbers);
+    }
+
+    [Fact]
     public void Turnover_of_exactly_1_billion_keeps_the_beta_tag()
     {
         Keys(Profile(Row(beta: 2.5m, adtvBn: 1m))).Should().Contain("beta-high");
