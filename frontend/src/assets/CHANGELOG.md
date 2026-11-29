@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.130.3] — 2026-11-30 · Số liệu doanh nghiệp: lỗi nguồn dữ liệu được ghi nhận rõ hơn
+
+### Nội bộ
+
+- Khi nguồn số liệu doanh nghiệp đổi cấu trúc dữ liệu, hệ thống nay phân biệt "nguồn đổi cấu trúc" với "nguồn lỗi tạm thời" và "mã này không có dữ liệu", và ghi một cảnh báo lỗi cho người vận hành khi cùng một phần hỏng ở ít nhất 3 mã khác nhau trong 6 giờ. Người dùng không thấy gì khác đi: các phần thiếu vẫn hiện "không lấy được dữ liệu" như trước.
+
+---
+
 ## [v2.130.2] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
 
 ### Sửa lỗi

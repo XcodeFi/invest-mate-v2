@@ -186,3 +186,14 @@ Khuyến nghị: **cách hai**. Logic "≥3 mã phân biệt trong 6 giờ" nằ
 4. **Chỉ khi con số nhìn hợp lý** mới nối Telegram — nối sớm là tự tạo một nguồn ồn rồi tập phản xạ bỏ qua nó.
 
 Bước 3 quan trọng hơn vẻ ngoài của nó: ngưỡng đặt trên giấy gần như luôn sai lần đầu.
+
+---
+
+## Phần A: đã làm (2026-11-30, nhánh feat/provider-fail-loudly, ADR-0027)
+
+- A1: `SectionOutcome<T>` / `SectionFailure`; `ComprehensiveStockData.SectionFailures` là carrier (không ra DTO nào, có test). Hủy của người dùng ném lại chỉ khi `ct.IsCancellationRequested`; hết hạn HttpClient là Upstream.
+- A2: vỏ rỗng nâng lên ContractDrift ở tầng query bằng `HasAnyValue`. Ngoại lệ so với plan: `foreignTrading` không bị coi là vỏ rỗng (giá trị 0 là số thật); hai phần lõi cùng rỗng là mã sai, không tính.
+- A3: `IProviderHealthTracker` singleton (IMemoryCache và TimeProvider), cửa sổ trượt theo mã phân biệt, ngưỡng và cửa sổ ở mục cấu hình `ProviderHealth` (3 mã, 6 giờ; kẹp 2 đến 50 và 1 đến 48).
+- A4: `IOpsAlertChannel` và `LogOpsAlertChannel` (Error).
+- Khác với plan: provider không có IMemoryCache sẵn nên bộ đếm là singleton riêng; chỉ query nuôi sổ (hai nơi dùng provider khác thì không). Khoảng hở: hai phần lõi cùng hỏng thì provider trả null và không có thông tin lỗi tới sổ.
+- Việc còn lại: bước 3 (chạy thật vài ngày với kênh log, xem tần suất), rồi Phần B (Telegram, FIFO #25 PR-C).

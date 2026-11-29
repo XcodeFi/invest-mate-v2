@@ -13,7 +13,7 @@ public class GetCompanyFundamentalsTrendHandlerTests
     private readonly Mock<IMarketDataProvider> _prices = new();
     private readonly MemoryCache _cache = new(new MemoryCacheOptions());
 
-    private GetCompanyFundamentalsQueryHandler Sut() => new(_provider.Object, _cache, _prices.Object);
+    private GetCompanyFundamentalsQueryHandler Sut() => new(_provider.Object, _cache, _prices.Object, Mock.Of<IProviderHealthTracker>());
 
     private static ComprehensiveStockData Data(List<IncomeStatementItem>? income = null, FinanceIndicators? ind = null) => new()
     {

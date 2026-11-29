@@ -49,12 +49,14 @@ public class GetCompanyFundamentalsQueryHandler
     private readonly IComprehensiveStockDataProvider _provider;
     private readonly IMemoryCache _cache;
     private readonly IMarketDataProvider _prices;
+    private readonly IProviderHealthTracker _health;
 
-    public GetCompanyFundamentalsQueryHandler(IComprehensiveStockDataProvider provider, IMemoryCache cache, IMarketDataProvider prices)
+    public GetCompanyFundamentalsQueryHandler(IComprehensiveStockDataProvider provider, IMemoryCache cache, IMarketDataProvider prices, IProviderHealthTracker health)
     {
         _provider = provider;
         _cache = cache;
         _prices = prices;
+        _health = health;
     }
 
     public async Task<CompanyFundamentalsDto> Handle(
@@ -98,6 +100,9 @@ public class GetCompanyFundamentalsQueryHandler
             ForeignTrading = HasAnyValue(data.ForeignTrading) ? data.ForeignTrading : null
         };
 
+        // Sổ sức khoẻ provider: chỉ ghi ở đường KHÔNG qua cache (mỗi mã một lần mỗi TTL), không đổi gì người dùng thấy và không bao giờ làm hỏng request.
+        RecordProviderHealth(symbol, data, company != null, indicators != null);
+
         // Giá hiện tại chỉ cần cho vị trí trong vùng 52 tuần: không có đáy/đỉnh thì khỏi gọi nguồn giá. Nguồn giá lỗi không làm hỏng hồ sơ.
         decimal? priceThousands = null;
         if (indicators?.Min52W != null && indicators.Max52W != null)
@@ -121,6 +126,44 @@ public class GetCompanyFundamentalsQueryHandler
         var needsPriceButHasNone = indicators?.Min52W != null && indicators.Max52W != null && priceThousands == null;
         if (!needsPriceButHasNone) _cache.Set(CacheKeyPrefix + symbol, dto, CacheTtl);
         return dto;
+    }
+
+    /// <summary>
+    /// Ghi vào sổ sức khoẻ provider (ADR-0027): lỗi provider báo (tên khối đổi sang tên của <c>UnavailableSections</c>) và vỏ rỗng (có hàng nhưng <see cref="HasAnyValue"/> sai),
+    /// vỏ rỗng là lệch hợp đồng vì không có ngoại lệ nào để báo. Không ghi: hai phần lõi cùng rỗng (mã sai, đã là 404 ở trên), không có dữ liệu (NoData, bình thường),
+    /// và <c>foreignTrading</c> không bao giờ coi là vỏ rỗng (mọi giá trị bằng 0 là số thật, nhưng <see cref="HasAnyValue"/> coi 0 là "không có").
+    /// </summary>
+    private void RecordProviderHealth(string symbol, ComprehensiveStockData data, bool companyHasValue, bool indicatorsHasValue)
+    {
+        try
+        {
+            var reported = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (key, info) in data.SectionFailures)
+            {
+                if (info.Failure is SectionFailure.None or SectionFailure.NoData) continue;
+                var section = key is "companyDetail" or "stockIdentity" ? "company" : key;
+                if (reported.Add(section)) _health.Record(section, info.Failure, symbol, info.Detail);
+            }
+
+            void Shell(string section, bool isShell)
+            {
+                if (isShell && reported.Add(section))
+                    _health.Record(section, SectionFailure.ContractDrift, symbol, "Phân tích được nhưng mọi trường đều rỗng (nguồn có thể đã đổi tên khoá)");
+            }
+
+            // Hai phần lõi cùng rỗng là mã sai và đã thành 404 ở trên (không tới đây); tới đây mà một phần rỗng thì phần kia có dữ liệu: lệch hợp đồng.
+            Shell("company", data.Company != null && !companyHasValue);
+            Shell("indicators", data.Indicators != null && !indicatorsHasValue);
+            Shell("incomeStatements", data.IncomeStatements.Count > 0 && !data.IncomeStatements.Any(HasAnyValue));
+            Shell("peers", data.Peers.Count > 0 && !data.Peers.Any(HasAnyValue));
+            Shell("dividendEvents", data.DividendEvents.Count > 0 && !data.DividendEvents.Any(HasAnyValue));
+            Shell("businessPlan", data.BusinessPlan != null && !HasAnyValue(data.BusinessPlan));
+            Shell("analystReports", data.AnalystReports.Count > 0 && !data.AnalystReports.Any(HasAnyValue));
+        }
+        catch (Exception)
+        {
+            // Sổ sức khoẻ hỏng không được làm hỏng hồ sơ.
+        }
     }
 
     /// <summary>
