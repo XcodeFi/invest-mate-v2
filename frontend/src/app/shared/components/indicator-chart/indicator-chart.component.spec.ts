@@ -780,6 +780,35 @@ describe('IndicatorChartComponent', () => {
       expect(spy.calls.allArgs()).toEqual([[{ from: 20 - 30, to: 20 + 30 }]]);
     });
 
+    it('when the charts are rebuilt in the same change as the focus, they land on the requested date', async () => {
+      setInputs(layers([]));
+      await frame();
+
+      fixture.componentRef.setInput('layers', layers(['Thêm một pane']));   // dựng lại toàn bộ chart
+      fixture.componentRef.setInput('focusDate', { date: dates[30], seq: 1 });
+      fixture.detectChanges();
+      await frame();
+      await frame();
+
+      const r = visible()!;
+      expect((r.from + r.to) / 2).withContext('tâm khoảng nhìn sau dựng lại').toBeCloseTo(30, 0);
+    });
+
+    it('changing another input after a focus does not snap the chart back to the focused date', async () => {
+      setInputs(layers([]));
+      await frame();
+      fixture.componentRef.setInput('focusDate', { date: dates[20], seq: 1 });
+      fixture.detectChanges();
+      const focus = spyOn(component as any, 'focusOn').and.callThrough();
+
+      fixture.componentRef.setInput('layers', layers(['Pane khác']));
+      fixture.detectChanges();
+      await frame();
+      await frame();
+
+      expect(focus).not.toHaveBeenCalled();
+    });
+
     it('a null focusDate leaves the range alone', async () => {
       setInputs(layers([]));
       await frame();
