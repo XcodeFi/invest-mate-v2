@@ -49,12 +49,14 @@ public class GetCompanyFundamentalsQueryHandler
     private readonly IComprehensiveStockDataProvider _provider;
     private readonly IMemoryCache _cache;
     private readonly IMarketDataProvider _prices;
+    private readonly IProviderHealthTracker _health;
 
-    public GetCompanyFundamentalsQueryHandler(IComprehensiveStockDataProvider provider, IMemoryCache cache, IMarketDataProvider prices)
+    public GetCompanyFundamentalsQueryHandler(IComprehensiveStockDataProvider provider, IMemoryCache cache, IMarketDataProvider prices, IProviderHealthTracker health)
     {
         _provider = provider;
         _cache = cache;
         _prices = prices;
+        _health = health;
     }
 
     public async Task<CompanyFundamentalsDto> Handle(
@@ -64,10 +66,15 @@ public class GetCompanyFundamentalsQueryHandler
         if (_cache.TryGetValue<CompanyFundamentalsDto>(CacheKeyPrefix + symbol, out var cached) && cached != null)
             return cached;
 
-        var data = await _provider.GetComprehensiveDataAsync(symbol, cancellationToken);
+        var fetch = await _provider.GetComprehensiveFetchAsync(symbol, cancellationToken);
+        var data = fetch.Data;
 
+        // Không có dữ liệu để trả không có nghĩa là không có gì để báo: cả hai phần lõi cùng lệch hợp đồng cũng ra null ở đây, và đó là ca phải ra tiếng nhất.
         if (data == null)
+        {
+            RecordReportedFailures(symbol, fetch.Failures, new HashSet<string>(StringComparer.Ordinal));
             throw new KeyNotFoundException($"Không tìm thấy mã {symbol}");
+        }
 
         // Provider KHÔNG trả null cho mã sai — nó trả về đủ hai object mà mọi field đều null. Vì vậy
         // "có dữ liệu" phải chấm theo NỘI DUNG, không theo null-ness; chấm theo null thì cửa 404
@@ -78,7 +85,10 @@ public class GetCompanyFundamentalsQueryHandler
         // Cả hai phần lõi trống nghĩa là provider chưa cấu hình hoặc mã sai. Trả 200 với mọi phần
         // rỗng thì không phân biệt được với "doanh nghiệp không có số liệu", nên báo 404.
         if (company == null && indicators == null)
+        {
+            RecordReportedFailures(symbol, fetch.Failures, new HashSet<string>(StringComparer.Ordinal));
             throw new KeyNotFoundException($"Provider không lấy được dữ liệu doanh nghiệp cho {symbol}");
+        }
 
         // Provider có trả về phần tử rỗng hẳn — HPG cho ra 10 sự kiện cổ tức mà mọi field đều null.
         // Đếm theo Count thì section coi như có dữ liệu và UI render 10 dòng gạch ngang: trông như
@@ -97,6 +107,9 @@ public class GetCompanyFundamentalsQueryHandler
             AnalystReports = data.AnalystReports.Where(HasAnyValue).ToList(),
             ForeignTrading = HasAnyValue(data.ForeignTrading) ? data.ForeignTrading : null
         };
+
+        // Sổ sức khoẻ provider: chỉ ghi ở đường KHÔNG qua cache (mỗi mã một lần mỗi TTL), không đổi gì người dùng thấy và không bao giờ làm hỏng request.
+        RecordProviderHealth(symbol, fetch.Failures, data, company != null, indicators != null);
 
         // Giá hiện tại chỉ cần cho vị trí trong vùng 52 tuần: không có đáy/đỉnh thì khỏi gọi nguồn giá. Nguồn giá lỗi không làm hỏng hồ sơ.
         decimal? priceThousands = null;
@@ -121,6 +134,57 @@ public class GetCompanyFundamentalsQueryHandler
         var needsPriceButHasNone = indicators?.Min52W != null && indicators.Max52W != null && priceThousands == null;
         if (!needsPriceButHasNone) _cache.Set(CacheKeyPrefix + symbol, dto, CacheTtl);
         return dto;
+    }
+
+    /// <summary>
+    /// Ghi vào sổ sức khoẻ provider (ADR-0027): lỗi provider báo (tên khối đổi sang tên của <c>UnavailableSections</c>) và vỏ rỗng (có hàng nhưng <see cref="HasAnyValue"/> sai),
+    /// vỏ rỗng là lệch hợp đồng vì không có ngoại lệ nào để báo. Không ghi: hai phần lõi cùng rỗng (mã sai, đã là 404 ở trên), không có dữ liệu (NoData, bình thường),
+    /// và <c>foreignTrading</c> không bao giờ coi là vỏ rỗng (mọi giá trị bằng 0 là số thật, nhưng <see cref="HasAnyValue"/> coi 0 là "không có").
+    /// </summary>
+    private void RecordProviderHealth(string symbol, IReadOnlyDictionary<string, SectionFailureInfo> failures, ComprehensiveStockData data, bool companyHasValue, bool indicatorsHasValue)
+    {
+        try
+        {
+            var reported = new HashSet<string>(StringComparer.Ordinal);
+            RecordReportedFailures(symbol, failures, reported);
+
+            void Shell(string section, bool isShell)
+            {
+                if (isShell && reported.Add(section))
+                    _health.Record(section, SectionFailure.ContractDrift, symbol, "Phân tích được nhưng mọi trường đều rỗng (nguồn có thể đã đổi tên khoá)");
+            }
+
+            // Hai phần lõi cùng rỗng là mã sai và đã thành 404 ở trên (không tới đây); tới đây mà một phần rỗng thì phần kia có dữ liệu: lệch hợp đồng.
+            Shell("company", data.Company != null && !companyHasValue);
+            Shell("indicators", data.Indicators != null && !indicatorsHasValue);
+            Shell("incomeStatements", data.IncomeStatements.Count > 0 && !data.IncomeStatements.Any(HasAnyValue));
+            Shell("peers", data.Peers.Count > 0 && !data.Peers.Any(HasAnyValue));
+            Shell("dividendEvents", data.DividendEvents.Count > 0 && !data.DividendEvents.Any(HasAnyValue));
+            Shell("businessPlan", data.BusinessPlan != null && !HasAnyValue(data.BusinessPlan));
+            Shell("analystReports", data.AnalystReports.Count > 0 && !data.AnalystReports.Any(HasAnyValue));
+        }
+        catch (Exception)
+        {
+            // Sổ sức khoẻ hỏng không được làm hỏng hồ sơ.
+        }
+    }
+
+    /// <summary>Ghi lỗi provider báo (không gồm NoData). Tên khối của provider đổi sang tên của <c>UnavailableSections</c>; hai khối cùng một phần ghi một lần.</summary>
+    private void RecordReportedFailures(string symbol, IReadOnlyDictionary<string, SectionFailureInfo> failures, HashSet<string> reported)
+    {
+        try
+        {
+            foreach (var (key, info) in failures)
+            {
+                if (info.Failure is SectionFailure.None or SectionFailure.NoData) continue;
+                var section = key is "companyDetail" or "stockIdentity" ? "company" : key;
+                if (reported.Add(section)) _health.Record(section, info.Failure, symbol, info.Detail);
+            }
+        }
+        catch (Exception)
+        {
+            // Sổ sức khoẻ hỏng không được làm hỏng hồ sơ.
+        }
     }
 
     /// <summary>

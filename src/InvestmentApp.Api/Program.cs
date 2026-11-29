@@ -311,6 +311,12 @@ builder.Services.AddHttpClient<InvestmentApp.Infrastructure.Services.Hmoney.Hmon
 builder.Services.AddScoped<IComprehensiveStockDataProvider>(sp =>
     sp.GetRequiredService<InvestmentApp.Infrastructure.Services.Hmoney.HmoneyComprehensiveDataProvider>());
 
+// Sổ sức khoẻ provider (ADR-0027): đếm theo mã phân biệt trong cửa sổ, SINGLETON vì giữ trạng thái trong bộ nhớ. Kênh cảnh báo mặc định là log mức Error;
+// kênh khác (Telegram) chỉ là thêm một bản cài IOpsAlertChannel và đổi dòng đăng ký này.
+builder.Services.Configure<InvestmentApp.Infrastructure.Services.ProviderHealth.ProviderHealthOptions>(builder.Configuration.GetSection("ProviderHealth"));
+builder.Services.AddSingleton<IOpsAlertChannel, InvestmentApp.Infrastructure.Services.ProviderHealth.LogOpsAlertChannel>();
+builder.Services.AddSingleton<IProviderHealthTracker, InvestmentApp.Infrastructure.Services.ProviderHealth.ProviderHealthTracker>();
+
 // 24hmoney gold price provider (HTML scrape, cache 5 phút default)
 builder.Services.Configure<InvestmentApp.Infrastructure.Services.Hmoney.GoldPriceProviderOptions>(
     builder.Configuration.GetSection("GoldPriceProvider"));
