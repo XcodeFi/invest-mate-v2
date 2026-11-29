@@ -252,6 +252,38 @@ describe('ExpectancyRBlockComponent', () => {
     }
   });
 
+  it('the ev table layout is pinned: six percentage columns summing to 100, tight pr-1 below sm, break-words on the cells', () => {
+    setup(withEv());
+    const table = fixture.nativeElement.querySelector('[data-testid="ev-status-table"]') as HTMLElement;
+
+    const cols = Array.from(table.querySelectorAll('colgroup > col')) as HTMLElement[];
+    expect(cols.length).toBe(6);
+    const widths = cols.map(c => c.style.width);
+    widths.forEach(w => expect(w).toMatch(/^\d+(\.\d+)?%$/));
+    expect(widths.reduce((sum, w) => sum + parseFloat(w), 0)).toBeCloseTo(100, 5);
+
+    const rowsEls = [table.querySelector('thead tr') as HTMLElement, ...evRows()];
+    expect(rowsEls.length).toBeGreaterThan(1);
+    for (const tr of rowsEls) {
+      const cells = Array.from(tr.querySelectorAll('th, td')) as HTMLElement[];
+      expect(cells.length).toBe(6);
+      cells.forEach((cell, i) => {
+        const last = i === cells.length - 1;
+        const label = `${tr.getAttribute('data-testid') ?? 'thead'} cột ${i + 1}`;
+        const tokens = cell.className.split(/\s+/);
+        if (!last) {
+          expect(tokens).withContext(label + ' có pr-1').toContain('pr-1');
+          expect(tokens).withContext(label + ' chỉ sm:pr-3, không pr-3 trần').toContain('sm:pr-3');
+          expect(tokens).withContext(label + ' không có pr-3 trần').not.toContain('pr-3');
+        }
+        // tiêu đề cột cuối chỉ là chữ ngắn "Tổng R", không cần ngắt chữ; mọi ô còn lại phải ngắt được
+        if (!(last && cell.tagName === 'TH')) {
+          expect(tokens).withContext(label + ' có break-words').toContain('break-words');
+        }
+      });
+    }
+  });
+
   it('the Passed hint says EV above zero AT LOCK, exactly', () => {
     setup(withEv());
 
