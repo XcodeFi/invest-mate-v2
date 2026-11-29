@@ -45,6 +45,12 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - Nay làm mới do endpoint riêng `POST /internal/jobs/daily-flow` kích hoạt (cùng xác thực OIDC của `InternalJobsController`), chỉ gọi `IDailyFlowWarmup.RunAsync`. Cron đề xuất `*/15 8-10 * * 1-5` UTC (15:00-17:45 giờ Việt Nam): hai lượt đầu bị cổng giờ chặn, còn 10 lượt x 8 mã = 80 >= 60 mã theo dõi.
 - Giữ nguyên: lượt gọi ở cuối job giá (vô hại, bị cổng chặn), cổng 15:30, mỗi mã một lần mỗi ngày, trần 200 GET, không đổi cấu hình nào.
 
+## Cập nhật lần hai (2026-11-29): kéo dài lịch job giá, không thêm job lịch
+
+- Thay lựa chọn "job lịch riêng" của mục trên: Cloud Scheduler free tier chỉ có 3 job (prices, snapshot, exchange-rate; ADR-0001, ADR-0019 "Warm-up A"), và ADR-0019 đã chọn gắn việc làm mới vào job giá. Nên chủ hệ thống kéo dài lịch job giá thành `*/15 2-10 * * 1-5` UTC (09:00-17:45 giờ Việt Nam) để lượt làm mới dòng tiền nằm sẵn trong job giá chạy được sau 15:30 (10 lượt x 8 mã = 80 >= 60 mã theo dõi).
+- Endpoint `POST /internal/jobs/daily-flow` giữ lại, chỉ để kích hoạt tay hoặc khi có gói trả phí; không có lịch riêng.
+- Hệ quả phụ: sau giờ đóng cửa job giá vẫn kiểm tra cắt lỗ và mục tiêu theo giá đóng cửa (mỗi cảnh báo vẫn bắn đúng một lần), và lượt làm ấm tín hiệu của ADR-0019 chạm trần 30 lệnh gọi mỗi ngày sớm hơn vì có thêm 12 lượt mỗi ngày (36 thay vì 24).
+
 ## Consequences
 
 **Positive:** số GET có trần cứng; nguồn chết không làm hỏng job giá hay trang nào; dữ liệu thô có thể dùng lại cho nhiều tính năng.

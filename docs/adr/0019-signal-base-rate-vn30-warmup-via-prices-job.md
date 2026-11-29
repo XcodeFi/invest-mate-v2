@@ -36,7 +36,7 @@ Pooling needs adjusted daily series for the whole VN30 basket, but the app only 
 - **No harm to user charts:** warm-up skips *without calling* when the global cooldown is on or the shared failure streak is at least 1. A warm-up failure never touches `tv:fail-streak` or the per-symbol cooldown that user charts use; warm-up has its own pause (source-wide failure pauses warm-up for the failure cooldown) and its own per-symbol rest until end of day (symbol-only failures such as `no_data`).
 - **Picker matches the provider:** missing snapshots first (basket order), then the stale snapshot with the oldest `FetchedAt`; a snapshot the provider's own freshness rule calls fresh is skipped, so no slot is spent on a call the cache would answer.
 - **Isolated and bounded:** runs after the prices work, including when the job has zero symbols; 20 s linked token; exceptions are logged and swallowed except cancellation of the request itself; `PriceSnapshotJobResult` is unchanged.
-- **Rate:** one symbol per trigger is at most 24 calls a day, spaced by the 15-minute schedule, below the approved ceiling. Kill switch: `SignalWarmup__Enabled=false`; `SignalWarmup__SymbolsPerRun` and `MarketDataProvider__WarmupMaxCallsPerDay` tune it.
+- **Rate:** one symbol per trigger is at most 36 calls a day (24 until 2026-11-29; the prices schedule was extended to 17:45 VN, see the ADR-0023 amendment of that date), spaced by the 15-minute schedule, below the approved ceiling. Kill switch: `SignalWarmup__Enabled=false`; `SignalWarmup__SymbolsPerRun` and `MarketDataProvider__WarmupMaxCallsPerDay` tune it.
 
 No new scheduler job and no infrastructure change are needed because the warm-up rides on `prices`.
 

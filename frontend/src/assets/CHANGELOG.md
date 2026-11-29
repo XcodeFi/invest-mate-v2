@@ -2,6 +2,12 @@
 
 ---
 
+## [v2.134.2] — 2026-11-29 · Dòng tiền làm mới qua lịch job giá kéo dài
+
+### Sửa lỗi
+
+- Không thêm job lịch thứ tư (free tier Cloud Scheduler chỉ 3 job): chủ hệ thống kéo dài lịch job giá tới 17:45 giờ Việt Nam để lượt làm mới dòng tiền chạy được sau 15:30. Cách đổi lịch nằm trong tài liệu triển khai. Chưa đổi lịch thì kho dòng tiền vẫn rỗng như trước, không lỗi.
+
 ## [v2.134.1] — 2026-11-29 · Kho dòng tiền có job làm mới riêng
 
 ### Sửa lỗi

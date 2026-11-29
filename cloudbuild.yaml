@@ -36,20 +36,18 @@
 #   5. Cron jobs (one-time setup, see docs/plans/done/worker-to-scheduler-migration.md):
 #      Create scheduler service account + grant run.invoker, then:
 #        gcloud scheduler jobs create http invest-mate-prices \
-#          --schedule="*/15 2-7 * * 1-5" --time-zone="UTC" \
+#          --schedule="*/15 2-10 * * 1-5" --time-zone="UTC" \
 #          --uri="${API_URL}/internal/jobs/prices" --http-method=POST \
 #          --oidc-service-account-email=${SCHEDULER_SA} \
 #          --oidc-token-audience="${API_URL}"
 #      (repeat for snapshot + exchange-rate + scenario-eval)
 #
-#      Dòng tiền (ADR-0023) cần job RIÊNG, chạy SAU giờ đóng cửa (warmup chỉ làm việc sau 15:30 giờ Việt Nam,
-#      còn cron của job giá dừng lúc 14:45 giờ Việt Nam):
-#        gcloud scheduler jobs create http invest-mate-daily-flow \
-#          --schedule="*/15 8-10 * * 1-5" --time-zone="UTC" \
-#          --uri="${API_URL}/internal/jobs/daily-flow" --http-method=POST \
-#          --oidc-service-account-email=${SCHEDULER_SA} \
-#          --oidc-token-audience="${API_URL}"
-#      (Lần đầu đầy kho mất khoảng 2 ngày vì trần 200 GET mỗi ngày: 60 mã x 6 GET = 360; trạng thái ổn định chỉ 180 GET.)
+#      Dòng tiền (ADR-0023, cập nhật 2026-11-29): KHÔNG có job lịch riêng (free tier Cloud Scheduler chỉ 3 job: prices, snapshot, exchange-rate).
+#      Lịch của job giá chạy tới 17:45 giờ Việt Nam để lượt làm mới dòng tiền nằm trong job giá làm việc sau 15:30:
+#        gcloud scheduler jobs update http invest-mate-prices --schedule="*/15 2-10 * * 1-5" --time-zone="UTC"
+#      (09:00-17:45 giờ Việt Nam; các lượt trước 15:30 bị cổng giờ của warmup chặn, sau 15:30 còn 10 lượt x 8 mã = 80 >= 60 mã theo dõi.
+#      Lần đầu đầy kho mất khoảng 2 ngày vì trần 200 GET mỗi ngày: 60 mã x 6 GET = 360; trạng thái ổn định chỉ 180 GET.)
+#      Endpoint POST /internal/jobs/daily-flow vẫn còn, chỉ để kích hoạt tay hoặc khi lên gói trả phí có thêm job.
 #      (15:00-17:45 giờ Việt Nam; hai lượt 15:00 và 15:15 bị cổng giờ chặn, còn 10 lượt x 8 mã >= 60 mã theo dõi)
 #
 #      Then update API env vars with the SA email + audience:
