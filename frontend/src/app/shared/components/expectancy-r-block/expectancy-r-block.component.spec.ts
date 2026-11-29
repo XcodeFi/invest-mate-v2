@@ -206,6 +206,52 @@ describe('ExpectancyRBlockComponent', () => {
     expect(row.textContent).toContain('bạn đã ghi lý do');
   });
 
+  it('keeps the same DOM rows across change detection (no destroy/recreate that can loop with observers)', () => {
+    setup(withEv());
+
+    const before = evRows();
+    fixture.detectChanges();
+    fixture.detectChanges();
+    const after = evRows();
+
+    expect(after.length).toBe(before.length);
+    after.forEach((row, i) => expect(row).toBe(before[i]));
+  });
+
+  it('computes the ev rows once per load, not per change detection', () => {
+    setup(withEv());
+
+    const first = component.evRows;
+    fixture.detectChanges();
+
+    expect(component.evRows).toBe(first);
+    expect(first.map(r => r.key)).toEqual(['passed', 'overridden', 'skipped']);
+  });
+
+  it('the ev table pads tightly below sm and keeps the last column inside a 302px box', () => {
+    setup(withEv());
+    const table = fixture.nativeElement.querySelector('[data-testid="ev-status-table"]') as HTMLElement;
+    const lastTh = table.querySelector('thead th:last-child') as HTMLElement;
+    const lastTd = evRows()[0].querySelector('td:last-child') as HTMLElement;
+
+    expect(table.className).toContain('table-fixed');
+    expect(lastTh.className).not.toContain('pr-3 ');
+    expect(table.querySelector('th.pr-1.sm\\:pr-3')).not.toBeNull();
+    expect(evRows()[0].querySelector('td.pr-1.sm\\:pr-3')).not.toBeNull();
+    expect(lastTd.textContent).toContain('R');
+
+    const box = document.createElement('div');
+    box.style.cssText = 'width:302px;overflow:hidden';
+    box.appendChild(table.parentElement!);
+    document.body.appendChild(box);
+    try {
+      expect(box.scrollWidth).withContext('bảng không rộng hơn khung 302px').toBeLessThanOrEqual(302);
+      expect((table.parentElement as HTMLElement).scrollWidth).toBeLessThanOrEqual((table.parentElement as HTMLElement).clientWidth);
+    } finally {
+      box.remove();
+    }
+  });
+
   it('the Passed hint says EV above zero AT LOCK, exactly', () => {
     setup(withEv());
 

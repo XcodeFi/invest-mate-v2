@@ -10,6 +10,8 @@ const MIN_RELIABLE_SAMPLE = 10;
  * và khoảng tin cậy 95% của % thắng. Dữ liệu thiếu hiện n/a (không phải 0); mẫu nhỏ ghi rõ "chưa đủ mẫu để tin".
  * Không thay các chỉ số tiền cũ — đó là con số theo lệnh, gồm cả lãi/lỗ chưa chốt.
  */
+interface EvRow { key: string; label: string; hint: string; bucket: EvStatusBucketDto }
+
 @Component({
   selector: 'app-expectancy-r-block',
   standalone: true,
@@ -78,31 +80,32 @@ const MIN_RELIABLE_SAMPLE = 10;
             không phải kết luận về chất lượng quyết định; nhóm có ít chiến dịch thì chưa đủ để suy ra xu hướng.
           </p>
           <div class="overflow-x-auto">
-            <table class="min-w-full text-sm" data-testid="ev-status-table">
+            <table class="w-full table-fixed text-sm" data-testid="ev-status-table">
+              <colgroup><col style="width:27%"><col style="width:12%"><col style="width:11%"><col style="width:20%"><col style="width:15%"><col style="width:15%"></colgroup>
               <thead>
                 <tr class="text-left text-xs text-gray-600 border-b">
-                  <th class="py-1 pr-3">Trạng thái cổng</th>
-                  <th class="py-1 pr-3 text-right">Mẫu</th>
-                  <th class="py-1 pr-3 text-right">% thắng</th>
-                  <th class="py-1 pr-3 text-right">Thắng / thua / hoà</th>
-                  <th class="py-1 pr-3 text-right">R trung bình</th>
+                  <th class="py-1 pr-1 sm:pr-3 break-words">Trạng thái cổng</th>
+                  <th class="py-1 pr-1 sm:pr-3 break-words text-right">Mẫu</th>
+                  <th class="py-1 pr-1 sm:pr-3 break-words text-right">% thắng</th>
+                  <th class="py-1 pr-1 sm:pr-3 break-words text-right">Thắng / thua / hoà</th>
+                  <th class="py-1 pr-1 sm:pr-3 break-words text-right">R trung bình</th>
                   <th class="py-1 text-right">Tổng R</th>
                 </tr>
               </thead>
               <tbody>
-                <tr *ngFor="let b of evBuckets(data)" data-testid="ev-status-row" [attr.data-status]="b.key" class="border-b last:border-0">
-                  <td class="py-1.5 pr-3">
+                <tr *ngFor="let b of evRows; trackBy: trackByKey" data-testid="ev-status-row" [attr.data-status]="b.key" class="border-b last:border-0">
+                  <td class="py-1.5 pr-1 sm:pr-3 break-words">
                     {{ b.label }}
                     <div class="text-xs text-gray-600">{{ b.hint }}</div>
                   </td>
-                  <td class="py-1.5 pr-3 text-right">
+                  <td class="py-1.5 pr-1 sm:pr-3 break-words text-right">
                     n = {{ b.bucket.n }}
                     <div *ngIf="b.bucket.n > 0 && b.bucket.n < minSample" class="text-xs text-amber-700">chưa đủ mẫu để tin</div>
                   </td>
-                  <td class="py-1.5 pr-3 text-right">{{ formatPct(b.bucket.winRate) }}</td>
-                  <td class="py-1.5 pr-3 text-right">{{ b.bucket.wins }} thắng · {{ b.bucket.losses }} thua · {{ b.bucket.draws }} hoà</td>
-                  <td class="py-1.5 pr-3 text-right">{{ formatR(b.bucket.avgR) }}</td>
-                  <td class="py-1.5 text-right font-medium">{{ formatR(b.bucket.totalR) }}</td>
+                  <td class="py-1.5 pr-1 sm:pr-3 break-words text-right">{{ formatPct(b.bucket.winRate) }}</td>
+                  <td class="py-1.5 pr-1 sm:pr-3 break-words text-right">{{ b.bucket.wins }} thắng · {{ b.bucket.losses }} thua · {{ b.bucket.draws }} hoà</td>
+                  <td class="py-1.5 pr-1 sm:pr-3 break-words text-right">{{ formatR(b.bucket.avgR) }}</td>
+                  <td class="py-1.5 text-right font-medium break-words">{{ formatR(b.bucket.totalR) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -128,13 +131,15 @@ export class ExpectancyRBlockComponent implements OnInit {
   readonly minSample = MIN_RELIABLE_SAMPLE;
   data: StrategyExpectancyDto | null = null;
   loading = true;
+  /** Dựng một lần khi dữ liệu về (không dựng trong template: đối tượng mới mỗi vòng sẽ làm ngFor huỷ và tạo lại cả hàng). */
+  evRows: EvRow[] = [];
   error: string | null = null;
 
   constructor(private planService: TradePlanService) {}
 
   ngOnInit(): void {
     this.planService.getExpectancy().subscribe({
-      next: result => { this.data = result; this.loading = false; },
+      next: result => { this.data = result; this.evRows = this.evBuckets(result); this.loading = false; },
       error: () => { this.error = 'Không tải được thống kê kỳ vọng'; this.loading = false; }
     });
   }
@@ -145,7 +150,7 @@ export class ExpectancyRBlockComponent implements OnInit {
   }
 
   /** Bốn nhóm theo thứ tự cố định; nhóm "không có dữ liệu" chỉ hiện khi có kế hoạch cũ rơi vào đó. */
-  evBuckets(d: StrategyExpectancyDto): { key: string; label: string; hint: string; bucket: EvStatusBucketDto }[] {
+  evBuckets(d: StrategyExpectancyDto): EvRow[] {
     const ev = d.evStatus;
     if (!ev) return [];
     const rows = [
@@ -156,6 +161,8 @@ export class ExpectancyRBlockComponent implements OnInit {
     if (ev.noGateData.n > 0) rows.push({ key: 'noGateData', label: 'Không có dữ liệu cổng', hint: 'Kế hoạch cũ, trước khi có cổng kỳ vọng', bucket: ev.noGateData });
     return rows;
   }
+
+  trackByKey(_: number, row: EvRow): string { return row.key; }
 
   formatR(r: number | null | undefined): string {
     if (r == null) return 'n/a';
