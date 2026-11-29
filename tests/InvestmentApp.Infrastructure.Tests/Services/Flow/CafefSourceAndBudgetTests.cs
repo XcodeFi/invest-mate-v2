@@ -33,6 +33,13 @@ public class CafefSourceAndBudgetTests
         => new(code) { Content = new StringContent(body) };
 
     [Fact]
+    public void IsConfigured_follows_the_base_address()
+    {
+        new CafefDailyFlowSource(new HttpClient()).IsConfigured.Should().BeFalse();
+        new CafefDailyFlowSource(new HttpClient { BaseAddress = new Uri("https://example.test/") }).IsConfigured.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task a_client_without_a_base_address_fails_with_the_not_configured_exception_and_makes_no_request()
     {
         var handler = new StubHandler(_ => Json("{}"));

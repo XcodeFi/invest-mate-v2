@@ -48,6 +48,9 @@ public sealed record MarketDayRow(DateTime Date, decimal MatchedQty, decimal Mat
 /// </summary>
 public interface IDailyFlowSource
 {
+    /// <summary>false khi nguồn chưa có địa chỉ gốc (cấu hình thiếu hoặc hỏng): lượt làm mới phải dừng trước khi đụng tới kho hay ngân sách.</summary>
+    bool IsConfigured { get; }
+
     Task<FlowPage<ForeignFlowRow>> GetForeignPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default);
     Task<FlowPage<ProprietaryFlowRow>> GetProprietaryPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default);
     Task<FlowPage<MarketDayRow>> GetMarketDayPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default);

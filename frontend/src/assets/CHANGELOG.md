@@ -6,7 +6,7 @@
 
 ### Sửa lỗi
 
-- Khi địa chỉ gốc của nguồn dòng tiền thiếu hoặc sai định dạng, lượt làm mới nay dừng êm với ghi chú "not-configured" và log khởi động nêu lý do (thiếu, còn nguyên dấu {...}, không phải địa chỉ tuyệt đối), thay vì một lỗi khó hiểu. Giá trị cấu hình không bao giờ được ghi ra log, chỉ có tên máy chủ.
+- Khi địa chỉ gốc của nguồn dòng tiền thiếu hoặc sai định dạng, lượt làm mới nay dừng êm với ghi chú "not-configured" và log khởi động nêu lý do (thiếu, còn nguyên dấu {...}, không phải địa chỉ tuyệt đối), thay vì một lỗi khó hiểu. Ký tự ẩn dính ở đầu hoặc cuối giá trị cấu hình (BOM, khoảng trắng độ rộng không, nháy cong) được bỏ đi và log cho biết đã bỏ bao nhiêu; ký tự ẩn nằm giữa tên máy chủ thì bị từ chối với lý do "invalid-host". Giá trị cấu hình không bao giờ được ghi ra log, chỉ có tên máy chủ.
 
 ## [v2.136.0] — 2026-11-29 · Nhiệm vụ hàng ngày: mẫu mới, ngày không có lệnh vẫn đủ, tự xác nhận tâm trạng
 

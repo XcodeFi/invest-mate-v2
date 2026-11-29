@@ -71,6 +71,13 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         if (ScreenerSession.IsTradingDayBeforeClose(now, _options.RefreshAfter))
             return new DailyFlowWarmupOutcome(0, 0, "before-close");
 
+        // Nguồn chưa có địa chỉ gốc thì không có gì để làm: dừng TRƯỚC khi đọc mã theo dõi hay kho, và không đụng tới ngân sách.
+        if (!_source.IsConfigured)
+        {
+            _logger.LogWarning("Daily flow warm-up: the CafeF source has no base address (see the startup log line); nothing was fetched");
+            return new DailyFlowWarmupOutcome(0, 0, "not-configured");
+        }
+
         // Mã không hợp lệ với nguồn (ví dụ watchlist có mã 2 ký tự) bị bỏ qua, không được làm dừng cả lượt.
         var symbols = (await _tracked.GetAsync(_options.MaxTrackedSymbols, ct)).Where(CafefDailyFlowSource.IsValidSymbol).ToList();
         var refreshedAt = await _store.GetRefreshedAtAsync(symbols, ct);

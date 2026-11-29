@@ -17,6 +17,8 @@ public class CafefDailyFlowSource : IDailyFlowSource
 
     public CafefDailyFlowSource(HttpClient http) => _http = http;
 
+    public bool IsConfigured => _http.BaseAddress != null;
+
     public async Task<FlowPage<ForeignFlowRow>> GetForeignPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default)
         => CafefFlowParser.ParseForeign(await GetAsync("GDKhoiNgoai", symbol, pageIndex, pageSize, ct));
 
