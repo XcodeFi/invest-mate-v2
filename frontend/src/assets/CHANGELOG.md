@@ -2,12 +2,23 @@
 
 ---
 
-## [v2.129.0] — 2026-11-29 · Kho dòng tiền khối ngoại, tự doanh và thoả thuận (chưa có giao diện)
+## [v2.130.0] — 2026-11-29 · Kho dòng tiền khối ngoại, tự doanh và thoả thuận (chưa có giao diện)
 
 ### Tính năng mới
 
 - Ứng dụng bắt đầu **lưu bền dòng tiền hằng ngày** của khối ngoại, tự doanh và giao dịch thoả thuận (nguồn CafeF) cho VN30 cùng các mã trong watchlist và vị thế đang mở (tối đa 60 mã), khoảng một năm lịch sử mỗi mã. Bản này chỉ là kho dữ liệu: chưa có biểu đồ hay thẻ, các bước sau sẽ dùng nó.
 - Chỉ làm mới sau 15:30 giờ Việt Nam (mỗi mã tối đa một lần mỗi ngày giao dịch) qua job giá có sẵn, trong trần 200 lượt gọi mỗi ngày. Nguồn lỗi hoặc đổi dạng thì dừng êm, không ảnh hưởng chức năng khác. Số liệu là số công bố chưa điều chỉnh; ngày nguồn thiếu để trống, không bao giờ là 0.
+
+---
+
+## [v2.129.0] — 2026-11-28 · Tần suất lịch sử khi giá vượt đỉnh 20 / 55 phiên
+
+### Tính năng mới
+
+- Thẻ thu gọn **"Khi giá vượt đỉnh 20 / 55 phiên"** (nhóm **Xu hướng**, trang Thị trường và Dòng thời gian mã) ghi **tần suất lịch sử** của mẫu giá trên cả rổ VN30 từ một lần chạy back-test ngày 28/11/2026 (dữ liệu 29/11/2023–27/11/2026): với mỗi mẫu có đủ ba kết cục (đạt +2R trước khi chạm cắt lỗ, chạm cắt lỗ trước, hết hạn) kèm khoảng tin cậy 95%, tỉ lệ "thành bẫy phá vỡ" (đóng cửa quay lại dưới đỉnh cũ trong 5 phiên), mức giảm bất lợi p50 và p90 trong 2 phiên đầu và cả lệnh. Đây là tần suất lịch sử, không phải xác suất.
+- Khoảng tin cậy Wilson 95% tính theo **số cụm ngày** chứ không theo số sự kiện (sự kiện dồn cụm nên số thô làm khoảng hẹp giả tạo). Khi hai khoảng "đạt +2R" và "chạm cắt lỗ" chồng nhau, thẻ in rõ: "Đạt +2R không nhiều hơn chạm cắt lỗ — không có lợi thế rõ ràng." (đúng với cả ba mẫu trong lần chạy này).
+- Chỉ hiện % khi đủ 30 lần độc lập VÀ 30 cụm (vượt đỉnh 20 phiên, vượt đỉnh 55 phiên, giá lấy lại hỗ trợ sau khi thủng). Cốc tay cầm mới có 9 lần trong 3 năm nên chỉ ghi số lần bằng lời, không có tỉ lệ. Thẻ nêu giới hạn (một chu kỳ thị trường, rổ VN30 hiện tại nên thiên lệch sống sót, dồn cụm, biên độ ±7%) và cảnh báo khi số liệu quá 180 ngày.
+- **MCP**: `get_technical_analysis` có thêm `historicalStats` (cùng số liệu, danh sách trường cố định, không có điểm số, xác suất hay phán quyết). Mục **Cách đọc** của Kênh Donchian có thêm đoạn giải thích cách đọc thẻ.
 
 ---
 

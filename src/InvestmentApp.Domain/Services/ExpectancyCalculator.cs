@@ -51,9 +51,11 @@ public static class ExpectancyCalculator
     }
 
     /// <summary>Khoảng Wilson 95% cho tỉ lệ <paramref name="successes"/>/<paramref name="n"/> (n ≥ 1). Luôn hữu hạn, nằm trong [0, 1].</summary>
-    public static (decimal Low, decimal High) WilsonInterval(int successes, int n)
+    public static (decimal Low, decimal High) WilsonInterval(int successes, int n) => WilsonInterval((double)successes / n, n);
+
+    /// <summary>Khoảng Wilson 95% cho tỉ lệ <paramref name="p"/> với cỡ mẫu hiệu dụng <paramref name="n"/> (n &gt; 0), vd. số cụm khi sự kiện dồn cụm.</summary>
+    public static (decimal Low, decimal High) WilsonInterval(double p, double n)
     {
-        double p = (double)successes / n;
         double z2 = Z95 * Z95;
         double denominator = 1 + z2 / n;
         double centre = (p + z2 / (2 * n)) / denominator;
