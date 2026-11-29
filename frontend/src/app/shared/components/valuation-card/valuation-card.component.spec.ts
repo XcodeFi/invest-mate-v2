@@ -268,6 +268,27 @@ describe('ValuationCardComponent', () => {
     expect(q('val-error')!.textContent!.trim()).toBe('Không tải được số đo, thử lại sau.');
   });
 
+  for (const status of [404, 503]) {
+    for (const blank of ['', '   ', '\t\n ']) {
+      it(`a ${status} whose detail is blank (${JSON.stringify(blank)}) falls back to the generic text`, () => {
+        setup(true, httpError(status, { detail: blank }));
+
+        expect(q('val-error')!.textContent!.trim()).toBe('Không tải được số đo, thử lại sau.');
+      });
+    }
+
+    it(`a ${status} detail with leading and trailing spaces is shown trimmed`, () => {
+      setup(true, httpError(status, { detail: '   Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.  \n' }));
+
+      expect(q('val-error')!.textContent).toBe('Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.');
+    });
+  }
+
+  it('a non-string detail (number, object) falls back to the generic text', () => {
+    setup(true, httpError(404, { detail: 123 }));
+    expect(q('val-error')!.textContent!.trim()).toBe('Không tải được số đo, thử lại sau.');
+  });
+
   it('the API detail is shown as plain text, never as HTML', () => {
     setup(true, httpError(404, { detail: '<img src=x onerror=alert(1)>' }));
 
