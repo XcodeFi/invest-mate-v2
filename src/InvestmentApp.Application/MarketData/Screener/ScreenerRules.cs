@@ -1,4 +1,5 @@
 using System.Globalization;
+using InvestmentApp.Application.MarketData.Character;
 using InvestmentApp.Application.MarketData.Valuation;
 
 namespace InvestmentApp.Application.MarketData.Screener;
@@ -18,7 +19,7 @@ public static class ScreenerRules
     private const int FadedRs1mRank = 20;
     private const decimal HighBeta = 1.8m;
 
-    private enum Category { Exclusion, Quality, Trend }
+    private enum Category { Exclusion, Quality, Trend, Character }
 
     private sealed record Failure(Category Category, string Key, string Detail);
 
@@ -58,6 +59,15 @@ public static class ScreenerRules
         {
             var hoseUnverified = false;
             var failures = Evaluate(row, criteria, floors, statusBySymbol, delisted, snapshot.Hose == null, ref hoseUnverified);
+            ScreenerPassedRow? candidate = null;
+            if (failures.Count == 0)
+            {
+                candidate = ToPassed(row, criteria, industry);
+                var missing = criteria.CharacterTags.Where(t => !candidate.Character!.Tags.Any(x => x.Key == t)).ToList();
+                if (missing.Count > 0)
+                    failures.Add(new Failure(Category.Character, "character_filter",
+                        $"Không có đủ tính chất đã chọn: thiếu {string.Join(", ", missing.Select(LabelOf))}"));
+            }
             var sector = string.IsNullOrWhiteSpace(row.IcbGroup) ? "n/a" : row.IcbGroup!;
             if (!sectors.TryGetValue(sector, out var sectorCount)) sectors[sector] = sectorCount = new ScreenerSectorCount { Name = IcbNames.NameOf(row.IcbGroup) };
 
@@ -75,12 +85,12 @@ public static class ScreenerRules
             }
             else if (hoseUnverified)
             {
-                unverified.Add(ToPassed(row, criteria, industry));
+                unverified.Add(candidate!);
                 state = "unverified_hose";
             }
             else
             {
-                passed.Add(ToPassed(row, criteria, industry));
+                passed.Add(candidate!);
                 sectorCount.Passed++;
                 state = "passed";
             }
@@ -228,9 +238,16 @@ public static class ScreenerRules
             Symbol = row.Symbol, Floor = row.Floor, Sector = row.IcbGroup, SectorName = IcbNames.NameOf(row.IcbGroup), AdtvBn = row.AdtvBn, MarketCapBn = row.MarketCapBn,
             PriceVnd = row.PriceVnd, Roe = row.Roe, Pe = row.Pe4Q, Rs3m = row.Rs3m,
             Reasons = reasons, Flags = flags, Notes = notes,
-            Industry = industry.GetValueOrDefault(row.Symbol)
+            Industry = industry.GetValueOrDefault(row.Symbol),
+            Character = StockCharacterRules.ForSnapshot(row, industry.GetValueOrDefault(row.Symbol))
         };
     }
+
+    private static string LabelOf(string key) => key switch
+    {
+        "cyclical" => "Chu kỳ", "defensive" => "Phòng thủ", "bank" => "Ngân hàng", "beta-high" => "Beta cao", "beta-low" => "Beta thấp",
+        "size-small" => "Quy mô nhỏ", "size-mid" => "Quy mô vừa", "size-large" => "Quy mô lớn", "value-vs-industry" => "Giá trị so ngành", _ => key
+    };
 
     private static string Fmt(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 }

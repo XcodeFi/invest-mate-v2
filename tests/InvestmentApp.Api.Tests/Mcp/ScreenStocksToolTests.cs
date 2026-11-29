@@ -45,12 +45,44 @@ public class ScreenStocksToolTests
 
         await MarketDataTools.ScreenStocks(_mediator.Object, _http, CancellationToken.None,
             floors: "HOSE", includeUpcom: true, minAdtv: 10m, minPrice: 7000m, minCap: 2000m, minRoe: 15m, maxPe: 25m,
-            minRs3m: 60, skipQualityLayer: true, includeExcluded: true, excludedSkip: 5, excludedTake: 20, lookupSymbol: "fpt");
+            minRs3m: 60, skipQualityLayer: true, includeExcluded: true, excludedSkip: 5, excludedTake: 20, lookupSymbol: "fpt", characterTags: "defensive");
 
         var q = sent()!;
         (q.Floors, q.IncludeUpcom, q.MinAdtv, q.MinPrice, q.MinCap, q.MinRoe, q.MaxPe, q.MinRs3m, q.SkipQualityLayer,
-            q.IncludeExcluded, q.ExcludedSkip, q.ExcludedTake, q.LookupSymbol)
-            .Should().Be(("HOSE", true, 10m, 7000m, 2000m, 15m, 25m, 60, true, true, 5, 20, "fpt"));
+            q.IncludeExcluded, q.ExcludedSkip, q.ExcludedTake, q.LookupSymbol, q.CharacterTags)
+            .Should().Be(("HOSE", true, 10m, 7000m, 2000m, 15m, 25m, 60, true, true, 5, 20, "fpt", "defensive"));
+    }
+
+    [Fact]
+    public void the_row_carries_the_character_under_camelCase_keys_with_rule_numbers_notes_and_basis()
+    {
+        var profile = new InvestmentApp.Application.MarketData.Character.CharacterProfile(
+            new[] { new InvestmentApp.Application.MarketData.Character.CharacterTag("cyclical", "Chu kỳ", "quy tắc", new[] { "số 1" }) }, new[] { "ghi chú" });
+        var result = new ScreenerResult { Passed = { new ScreenerPassedRow { Symbol = "HPG", Character = profile } } };
+
+        var json = JsonSerializer.SerializeToElement(result, McpJsonUtilities.DefaultOptions).GetProperty("passed")[0].GetProperty("character");
+
+        json.GetProperty("tags")[0].GetProperty("key").GetString().Should().Be("cyclical");
+        json.GetProperty("tags")[0].GetProperty("label").GetString().Should().Be("Chu kỳ");
+        json.GetProperty("tags")[0].GetProperty("rule").GetString().Should().Be("quy tắc");
+        json.GetProperty("tags")[0].GetProperty("numbers")[0].GetString().Should().Be("số 1");
+        json.GetProperty("notes")[0].GetString().Should().Be("ghi chú");
+        json.GetProperty("basis").GetString().Should().Be("Phân loại theo quy tắc từ số liệu đã công bố, không phải khuyến nghị.");
+        json.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("tags", "notes", "basis");
+        json.GetProperty("tags")[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("key", "label", "rule", "numbers");
+    }
+
+    [Fact]
+    public void the_description_pins_the_character_rules_sector_level_and_the_filter_param()
+    {
+        var d = ((System.ComponentModel.DescriptionAttribute)typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.ScreenStocks))!
+            .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
+
+        d.Should().Contain("character").And.Contain("QUY TẮC").And.Contain("NHÓM NGÀNH CẤP 1").And.Contain("Morningstar")
+            .And.Contain("KHÔNG phải khuyến nghị").And.Contain("characterTags");
+        var p = typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.ScreenStocks))!.GetParameters().Single(x => x.Name == "characterTags");
+        ((System.ComponentModel.DescriptionAttribute)p.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description
+            .Should().Contain("MỌI nhãn").And.Contain("value-vs-industry").And.Contain("không dùng để lọc");
     }
 
     [Fact]

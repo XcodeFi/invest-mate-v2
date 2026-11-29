@@ -48,7 +48,7 @@ public class ValuationPictureToolTests
     [Fact]
     public void ScreenerPassedRow_gains_the_industry_field_beside_the_master_additions()
         => Names(typeof(ScreenerPassedRow)).Should().BeEquivalentTo(
-            "Symbol", "Floor", "Sector", "SectorName", "AdtvBn", "MarketCapBn", "PriceVnd", "Roe", "Pe", "Rs3m", "Reasons", "Flags", "Notes", "InWatchlist", "Industry");
+            "Symbol", "Floor", "Sector", "SectorName", "AdtvBn", "MarketCapBn", "PriceVnd", "Roe", "Pe", "Rs3m", "Reasons", "Flags", "Notes", "InWatchlist", "Industry", "Character");
 
     [Fact]
     public void ScreenerResult_gains_only_the_industry_note()
