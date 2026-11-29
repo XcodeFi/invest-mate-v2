@@ -674,6 +674,41 @@ public class PlanSnapshotP1aTests
         else act.Should().Throw<ArgumentException>().Which.Message.Should().Contain("Core hoặc Experiment");
     }
 
+    [Fact]
+    public async Task resending_ready_on_a_ready_plan_the_next_day_keeps_the_first_mood_snapshot()
+    {
+        var plan = Draft();
+        TodaysMood(MoodState.Fomo);
+        await Status(plan, "ready");
+        plan.Status.Should().Be(TradePlanStatus.Ready);
+        plan.MoodAtReady.Should().Be(MoodState.Fomo);
+
+        _time.Advance(TimeSpan.FromDays(1));   // 10:00 thứ Ba 01/12 giờ VN, tâm trạng hôm nay đã khác
+        _mood.Setup(m => m.GetByUserAndDateAsync(Me, "2026-12-01", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MoodCheckIn.Create(Me, "2026-12-01", MoodState.Calm, DateTime.UtcNow));
+        await Status(plan, "ready");
+
+        plan.MoodAtReady.Should().Be(MoodState.Fomo, "chỉ chụp ở lần chuyển VÀO Sẵn sàng; gửi lại ready không được chụp lại");
+        _mood.Verify(m => m.GetByUserAndDateAsync(Me, "2026-12-01", It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(" Core ", PlanPurpose.Core)]
+    [InlineData("\tcore\n", PlanPurpose.Core)]
+    [InlineData("  Experiment  ", PlanPurpose.Experiment)]
+    public void a_padded_name_is_accepted_and_trimmed(string value, PlanPurpose expected)
+        => PlanPurposeInput.Parse(value).Should().Be(expected);
+
+    [Fact]
+    public async Task a_padded_core_on_the_ready_path_is_accepted_as_core()
+    {
+        var plan = Draft();
+
+        await Status(plan, "ready", purpose: " Core ");
+
+        plan.Purpose.Should().Be(PlanPurpose.Core);
+    }
+
     [Theory]
     [InlineData("Core")]
     [InlineData("core")]
