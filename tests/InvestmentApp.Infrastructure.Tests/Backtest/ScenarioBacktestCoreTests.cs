@@ -234,6 +234,14 @@ public class ScenarioBacktestCoreTests
     }
 
     [Fact]
+    public void closing_exactly_at_the_entry_after_ten_sessions_is_not_below_it()
+    {
+        var bars = FailedBreakoutThenForward(22, (b, e) => b[e + 10] = Bar(e + 10, 100m, 100.4m, 99.6m, 100m));
+
+        ScenarioBacktestCore.Bearish(Obs(bars, "failed-breakout"), bars).BelowEntry10.Should().BeFalse();
+    }
+
+    [Fact]
     public void a_bearish_observation_without_twenty_forward_sessions_is_not_observed()
     {
         var enough = FailedBreakoutThenForward(21);

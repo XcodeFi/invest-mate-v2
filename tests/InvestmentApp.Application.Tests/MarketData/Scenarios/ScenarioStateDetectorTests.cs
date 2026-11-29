@@ -71,6 +71,19 @@ public class ScenarioStateDetectorTests
         (d.Reason == "stale").Should().Be(stale);
     }
 
+    [Theory]
+    [InlineData(3, false)]   // phiên cuối thứ Năm 27/02/2025; ba ngày giao dịch sau là thứ Ba 04/03, khoảng đó đi qua một thứ Bảy và một Chủ nhật
+    [InlineData(4, true)]
+    public void weekends_inside_the_gap_are_not_counted_as_trading_days(int weekdaysLater, bool stale)
+    {
+        var bars = Bars(Flat(58));   // 01/01/2025 là thứ Tư, phiên 57 là thứ Năm 27/02/2025
+        bars[^1].Date.DayOfWeek.Should().Be(DayOfWeek.Thursday);
+
+        var d = Detect(bars, new DateTimeOffset(AddWeekdays(bars[^1].Date, weekdaysLater), TimeSpan.Zero));
+
+        (d.Reason == "stale").Should().Be(stale);
+    }
+
     private static DateTime AddWeekdays(DateTime from, int n)
     {
         var d = from;

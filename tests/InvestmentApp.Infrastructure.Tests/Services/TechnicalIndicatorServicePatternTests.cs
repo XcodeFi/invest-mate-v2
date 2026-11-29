@@ -271,6 +271,17 @@ public class TechnicalIndicatorServicePatternTests
     }
 
     [Fact]
+    public async Task fewer_than_twenty_bars_also_gets_the_scenario_card_not_a_missing_field()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, Enumerable.Repeat(100m, 10).ToArray()));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        result.CurrentScenario.Should().NotBeNull();
+        result.CurrentScenario!.Reason.Should().Be("insufficient-history");
+    }
+
+    [Fact]
     public async Task the_forming_bar_of_today_is_not_used_so_a_breakout_candle_still_in_progress_is_not_a_scenario()
     {
         // 27/11/2026 11:00 giờ Việt Nam (04:00Z): nến ngày 27/11 còn đang hình thành
