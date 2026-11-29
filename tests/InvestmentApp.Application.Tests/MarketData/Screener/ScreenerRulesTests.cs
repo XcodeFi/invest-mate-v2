@@ -341,21 +341,21 @@ public class ScreenerRulesTests
     [Fact]
     public void a_passed_row_carries_the_sector_name_next_to_the_code_when_the_code_is_verified()
     {
-        var r = Run(Snap(NoHoseFlags(), Row("VTA", icb: "2770"), Row("UNK", icb: "0001"), Row("NON", icb: null)));
+        var r = Run(Snap(NoHoseFlags(), Row("VTA", icb: "2770"), Row("UNK", icb: "9999"), Row("NON", icb: null)));
 
         var byS = r.Passed.ToDictionary(x => x.Symbol);
         (byS["VTA"].Sector, byS["VTA"].SectorName).Should().Be(("2770", "Vận tải"));
-        (byS["UNK"].Sector, byS["UNK"].SectorName).Should().Be(("0001", null), "mã chưa đối chiếu không có tên, không đoán");
+        (byS["UNK"].Sector, byS["UNK"].SectorName).Should().Be(("9999", null), "mã chưa đối chiếu không có tên, không đoán");
         byS["NON"].SectorName.Should().BeNull();
     }
 
     [Fact]
     public void sector_counts_carry_the_name_of_a_verified_code_and_only_that()
     {
-        var r = Run(Snap(NoHoseFlags(), Row("VTA", icb: "2770"), Row("UNK", icb: "0001")));
+        var r = Run(Snap(NoHoseFlags(), Row("VTA", icb: "2770"), Row("UNK", icb: "9999")));
 
         r.SectorCounts["2770"].Name.Should().Be("Vận tải");
-        r.SectorCounts["0001"].Name.Should().BeNull();
+        r.SectorCounts["9999"].Name.Should().BeNull();
     }
 
     [Fact]

@@ -41,14 +41,18 @@ public class IcbNamesSourceTests
     public void every_source_pair_resolves_to_exactly_the_source_name()
     {
         foreach (var (code, name) in SourcePairs())
-            IcbNames.NameOf(code).Should().Be(name, $"mã {code} phải khớp nguồn");
+        {
+            var entry = IcbNames.Verification.Single(v => IcbNames.SameCode(v.Code, code));
+            entry.Name.Should().Be(name, $"mã {code} phải khớp nguồn");
+        }
     }
 
     [Fact]
     public void every_map_entry_that_the_source_covers_matches_the_source()
     {
-        var source = SourcePairs().ToDictionary(p => p.Code, p => p.Name);
-        foreach (var (code, name) in IcbNames.All.Where(kv => source.ContainsKey(kv.Key)).Select(kv => (kv.Key, kv.Value)))
-            name.Should().Be(source[code]);
+        var source = SourcePairs();
+        foreach (var v in IcbNames.Verification)
+            foreach (var pair in source.Where(p => IcbNames.SameCode(p.Code, v.Code)))
+                v.Name.Should().Be(pair.Name);
     }
 }

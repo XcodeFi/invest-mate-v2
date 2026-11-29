@@ -6,7 +6,7 @@
 
 ### Sửa lỗi
 
-- Trang **Sàng lọc cổ phiếu**: cột **Ngành (mã ICB)** và mục **Theo ngành** hiện dạng **"Tên ngành (mã)"**, ví dụ "Ngân hàng (8301)", thay vì chỉ một con số. Tên chỉ có cho các mã đã đối chiếu với nguồn dữ liệu của 24hmoney (10 mã hiện thấy trong sàng lọc, đủ ngành cấp một cùng "Ngân hàng"); mã chưa có tên (hiện là "0001") chỉ hiện "(mã)" kèm chú thích "chưa có tên ngành" khi rê chuột, không đoán theo chuẩn ICB. Tiêu đề cột có thể xuống hai dòng trên màn hình hẹp mà không vỡ bố cục.
+- Trang **Sàng lọc cổ phiếu**: cột **Ngành (mã ICB)** và mục **Theo ngành** hiện dạng **"Tên ngành (mã)"**, ví dụ "Ngân hàng (8301)", thay vì chỉ một con số. Tên chỉ có cho các mã đã đối chiếu với nguồn dữ liệu của 24hmoney (cả 11 mã hiện thấy trong sàng lọc: các ngành cấp một, "Dầu khí" và "Ngân hàng"); mã chưa có tên chỉ hiện "(mã)" kèm chú thích "chưa có tên ngành" khi rê chuột, không đoán theo chuẩn ICB. Tiêu đề cột có thể xuống hai dòng trên màn hình hẹp mà không vỡ bố cục.
 - **MCP**: `screen_stocks` trả thêm `sectorName` cạnh `sector` ở mỗi mã đạt và `name` ở mỗi mục `sectorCounts` (vắng khi chưa có tên). Danh sách trường có test khoá chính xác.
 
 ---
