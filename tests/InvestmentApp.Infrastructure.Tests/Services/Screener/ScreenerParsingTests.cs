@@ -185,4 +185,23 @@ public class ScreenerParsingTests
 
         page.RsOutOfRangeCount.Should().Be(3, "rs là xếp hạng 1–99: giá trị ngoài khoảng nghĩa là nguồn đổi ý nghĩa của trường này");
     }
+    // ---------------- đơn vị của pe4Q (ghim trước khi xây chế độ "P/E thấp hơn trung vị ngành", ADR-0020 chưa từng ghim)
+
+    [Theory]
+    [InlineData("FPT")]
+    [InlineData("VCB")]
+    public void Pe4q_is_a_plain_multiple_equal_to_the_price_over_four_quarter_eps_on_the_real_fixture(string symbol)
+    {
+        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Hmoney", "technical-filter-3rows.json"));
+        var raw = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("data").GetProperty("data").EnumerateArray()
+            .Single(e => e.GetProperty("symbol").GetString() == symbol);
+        var priceVnd = raw.GetProperty("match_price").GetDecimal() * 1000m;      // nguồn tính giá bằng nghìn đồng
+        var eps4q = raw.GetProperty("eps4Q").GetDecimal();                        // đồng mỗi cổ phiếu, bốn quý gần nhất
+
+        var row = TechnicalFilterParser.Parse(json).Rows.Single(r => r.Symbol == symbol);
+
+        row.PriceVnd.Should().Be(priceVnd);
+        row.Pe4Q.Should().BeApproximately(priceVnd / eps4q, 0.01m, "pe4Q là số lần (giá / EPS bốn quý), không phải phần trăm, không bị nhân chia hệ số nào");
+        row.Pe4Q.Should().BeInRange(1m, 100m, "một P/E của cổ phiếu thật nằm cỡ vài đến vài chục lần");
+    }
 }

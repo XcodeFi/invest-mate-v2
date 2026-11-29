@@ -26,6 +26,9 @@ public class ScreenStocksQuery : IRequest<ScreenerResult>
     public int? ExcludedTake { get; set; }
     public string? LookupSymbol { get; set; }
 
+    /// <summary>Chế độ tiêu chí: <c>default</c> (hoặc null) hoặc <c>downturn-value</c> (bỏ tầng xu hướng, thêm "P/E thấp hơn trung vị ngành"). Giá trị khác là lỗi người gọi.</summary>
+    public string? Preset { get; set; }
+
     /// <summary>Chủ yêu cầu (từ xác thực, KHÔNG nhận từ đối số): có thì mỗi dòng đạt được gắn cờ InWatchlist theo watchlist của họ.</summary>
     public string? UserId { get; set; }
 }
@@ -45,6 +48,15 @@ public class ScreenStocksQueryHandler : IRequestHandler<ScreenStocksQuery, Scree
         _marketContext = marketContext;
     }
 
+    /// <summary>Chỉ nhận đúng <c>default</c> hoặc <c>downturn-value</c> (không phân biệt hoa thường, không cắt khoảng trắng); null là mặc định. Trả true cho chế độ giảm.</summary>
+    private static bool ParsePreset(string? preset)
+    {
+        if (preset is null) return false;
+        if (string.Equals(preset, ScreenerCriteria.PresetDefault, StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.Equals(preset, ScreenerCriteria.PresetDownturnValue, StringComparison.OrdinalIgnoreCase)) return true;
+        throw new ArgumentException($"Chế độ preset \"{preset}\" không hợp lệ. Chỉ nhận default hoặc downturn-value.", nameof(preset));
+    }
+
     public async Task<ScreenerResult> Handle(ScreenStocksQuery request, CancellationToken ct)
     {
         var defaults = new ScreenerCriteria();
@@ -57,6 +69,7 @@ public class ScreenStocksQueryHandler : IRequestHandler<ScreenStocksQuery, Scree
         }
 
         // Kiểm tham số TRƯỚC khi chạm tới nguồn: tham số sai không được gây ra lần làm mới nào.
+        var downturn = ParsePreset(request.Preset);
         var criteria = new ScreenerCriteria
         {
             Floors = ScreenerCriteria.ParseFloors(request.Floors),
@@ -68,6 +81,9 @@ public class ScreenStocksQueryHandler : IRequestHandler<ScreenStocksQuery, Scree
             MaxPe = request.MaxPe,
             MinRs3m = request.MinRs3m ?? defaults.MinRs3m,
             SkipQualityLayer = request.SkipQualityLayer ?? false,
+            SkipTrendLayer = downturn,
+            BelowSectorPe = downturn,
+            Preset = downturn ? ScreenerCriteria.PresetDownturnValue : null,
             IncludeExcluded = request.IncludeExcluded ?? false,
             ExcludedSkip = request.ExcludedSkip ?? 0,
             ExcludedTake = request.ExcludedTake ?? ScreenerCriteria.DefaultExcludedTake,

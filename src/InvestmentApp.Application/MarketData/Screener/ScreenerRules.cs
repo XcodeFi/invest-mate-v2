@@ -22,7 +22,12 @@ public static class ScreenerRules
     private const decimal AgainstSectorGap = 10m;
     private const int HoldingUpRank = 70;
 
-    private enum Category { Exclusion, Quality, Trend }
+    private enum Category { Exclusion, Quality, Trend, Value }
+
+    private const string NotEnoughKey = "Chưa đủ mã để so P/E";
+    private const string InvalidPeKey = "P/E không hợp lệ để so ngành";
+    private const string NotBelowKey = "P/E không thấp hơn trung vị ngành";
+    private const string PresetTradeoffNote = "Chế độ này bỏ tầng xu hướng nên không tính số mã \"loại vì định giá/chất lượng nhưng xu hướng tốt\".";
 
     private sealed record Failure(Category Category, string Key, string Detail);
 
@@ -50,6 +55,8 @@ public static class ScreenerRules
 
         // So ngành tính MỘT lần trên toàn kho (bộ nhớ, không gọi nguồn); mỗi dòng đạt nhận phần của mình.
         var industry = IndustryComparer.CompareAll(snapshot.Rows);
+        // Trung vị P/E ngành chỉ tính khi cần (chế độ "P/E thấp hơn trung vị ngành"), trên tập cố định.
+        var sectorPe = criteria.BelowSectorPe ? SectorPeCalculator.Compute(snapshot.Rows) : null;
         var passed = new List<ScreenerPassedRow>();
         var unverified = new List<ScreenerPassedRow>();
         var excluded = new List<ScreenerExcludedRow>();
@@ -61,7 +68,7 @@ public static class ScreenerRules
         foreach (var row in snapshot.Rows)
         {
             var hoseUnverified = false;
-            var failures = Evaluate(row, criteria, floors, statusBySymbol, delisted, snapshot.Hose == null, ref hoseUnverified);
+            var failures = Evaluate(row, criteria, floors, statusBySymbol, delisted, snapshot.Hose == null, sectorPe, ref hoseUnverified);
             var sector = string.IsNullOrWhiteSpace(row.IcbGroup) ? "n/a" : row.IcbGroup!;
             if (!sectors.TryGetValue(sector, out var sectorCount)) sectors[sector] = sectorCount = new ScreenerSectorCount { Name = IcbNames.NameOf(row.IcbGroup) };
 
@@ -79,12 +86,12 @@ public static class ScreenerRules
             }
             else if (hoseUnverified)
             {
-                unverified.Add(ToPassed(row, criteria, context, industry));
+                unverified.Add(ToPassed(row, criteria, context, industry, sectorPe));
                 state = "unverified_hose";
             }
             else
             {
-                passed.Add(ToPassed(row, criteria, context, industry));
+                passed.Add(ToPassed(row, criteria, context, industry, sectorPe));
                 sectorCount.Passed++;
                 state = "passed";
             }
@@ -102,6 +109,7 @@ public static class ScreenerRules
             };
 
         var notes = snapshot.Notes.ToList();
+        if (criteria.SkipTrendLayer) notes.Add(PresetTradeoffNote);
         if (snapshot.Hose == null)
             notes.Add("Chưa kiểm được trạng thái (HOSE): không lấy được danh sách diện đặc biệt/hủy niêm yết của HOSE, nên các mã HOSE đạt tiêu chí được tách riêng, chưa xếp vào danh sách đạt.");
         else if (snapshot.HoseStale)
@@ -119,7 +127,9 @@ public static class ScreenerRules
             UnverifiedHose = unverified.OrderBy(r => r.Symbol, StringComparer.Ordinal).ToList(),
             ExcludedCounts = counts.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => kv.Value),
             SectorCounts = sectors.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => kv.Value),
-            TradeoffCount = tradeoff,
+            TradeoffCount = criteria.SkipTrendLayer ? null : tradeoff,
+            Preset = criteria.Preset,
+            PresetNote = criteria.Preset == ScreenerCriteria.PresetDownturnValue ? ScreenerResult.DownturnValueNote : null,
             Lookup = lookup,
             Notes = notes,
             MarketContext = context?.Market,
@@ -134,7 +144,7 @@ public static class ScreenerRules
             Status = result.Status, Stale = result.Stale, AsOf = result.AsOf, HoseListsAsOf = result.HoseListsAsOf,
             HoseListsStale = result.HoseListsStale, UniverseCount = result.UniverseCount, Passed = result.Passed,
             UnverifiedHose = result.UnverifiedHose, ExcludedCounts = result.ExcludedCounts, SectorCounts = result.SectorCounts,
-            TradeoffCount = result.TradeoffCount, Lookup = result.Lookup, Notes = result.Notes,
+            TradeoffCount = result.TradeoffCount, Preset = result.Preset, PresetNote = result.PresetNote, Lookup = result.Lookup, Notes = result.Notes,
             MarketContext = result.MarketContext, Sectors = result.Sectors,
             ExcludedTotal = ordered.Count,
             Excluded = ordered.Skip(criteria.ExcludedSkip).Take(criteria.ExcludedTake).ToList()
@@ -144,7 +154,7 @@ public static class ScreenerRules
     private static List<Failure> Evaluate(
         ScreenerRow row, ScreenerCriteria c, HashSet<string> floors,
         Dictionary<string, HoseStatusEntry>? statusBySymbol, HashSet<string>? delisted, bool hoseListsMissing,
-        ref bool hoseUnverified)
+        Dictionary<string, SectorPe>? sectorPe, ref bool hoseUnverified)
     {
         var failures = new List<Failure>();
 
@@ -196,8 +206,25 @@ public static class ScreenerRules
             failures.Add(new Failure(Category.Quality, "P/E ngoài trần",
                 row.Pe4Q is > 0 ? $"P/E {Fmt(row.Pe4Q.Value)}, trên trần {Fmt(maxPe)}" : "P/E không hợp lệ (âm hoặc thiếu) khi đang đặt trần P/E"));
 
-        // Tầng 3: xu hướng. RS là xếp hạng phân vị 1–99, nên "mạnh hơn thị trường" nghĩa là xếp hạng đạt ngưỡng (mặc định 50 = trung vị).
-        if (row.Rs3m is null)
+        // Chế độ "P/E thấp hơn trung vị ngành" (loại riêng, không thuộc tầng chất lượng): P/E dương, ngành đủ 15 mã có P/E dương, và P/E CHẶT thấp hơn trung vị.
+        if (c.BelowSectorPe)
+        {
+            if (row.Pe4Q is not > 0)
+                failures.Add(new Failure(Category.Value, InvalidPeKey, "P/E không hợp lệ để so ngành (âm, bằng 0 hoặc thiếu): không coi là rẻ"));
+            else
+            {
+                var pe = !string.IsNullOrWhiteSpace(row.IcbGroup) && sectorPe!.TryGetValue(row.IcbGroup!, out var s) ? s : null;
+                if (pe is not { Conclusive: true })
+                    failures.Add(new Failure(Category.Value, NotEnoughKey,
+                        $"Chưa đủ mã để so P/E: ngành có {pe?.N ?? 0} mã có P/E dương, cần ít nhất {SectorStrengthCalculator.MinSectorN}; không coi là rẻ"));
+                else if (!(row.Pe4Q < pe.Median))
+                    failures.Add(new Failure(Category.Value, NotBelowKey, $"P/E {Fmt(row.Pe4Q.Value)}, không thấp hơn trung vị ngành {Fmt(pe.Median!.Value)} ({pe.N} mã)"));
+            }
+        }
+
+        // Tầng 3: xu hướng. RS là xếp hạng phân vị 1–99, nên "mạnh hơn thị trường" nghĩa là xếp hạng đạt ngưỡng (mặc định 50 = trung vị). Bị bỏ bằng cờ tường minh ở chế độ giảm.
+        if (c.SkipTrendLayer) { }
+        else if (row.Rs3m is null)
             failures.Add(new Failure(Category.Trend, "Thiếu dữ liệu xu hướng", "Thiếu dữ liệu xu hướng: nguồn không có xếp hạng sức mạnh 3 tháng của mã này"));
         else if (row.Rs3m < c.MinRs3m)
             failures.Add(new Failure(Category.Trend, "Sức mạnh giá 3 tháng yếu", $"Xếp hạng sức mạnh 3 tháng {row.Rs3m}/99, dưới ngưỡng P{c.MinRs3m} (trong toàn bộ mã niêm yết)"));
@@ -205,7 +232,8 @@ public static class ScreenerRules
         return failures;
     }
 
-    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c, ScreenerContext? context, IReadOnlyDictionary<string, IndustryComparison> industry)
+    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c, ScreenerContext? context, IReadOnlyDictionary<string, IndustryComparison> industry,
+        Dictionary<string, SectorPe>? sectorPe)
     {
         var reasons = new List<string>
         {
@@ -213,7 +241,11 @@ public static class ScreenerRules
             $"Giá {Fmt(row.PriceVnd)} đ, vốn hoá {Fmt(row.MarketCapBn)} tỷ"
         };
         if (!c.SkipQualityLayer) reasons.Add($"Chất lượng: lãi ròng dương, ROE {Fmt(row.Roe ?? 0)}%");
-        reasons.Add($"Xu hướng: xếp hạng sức mạnh 3 tháng {row.Rs3m}/99, từ P{c.MinRs3m} trở lên (trong toàn bộ mã niêm yết)");
+        if (c.SkipTrendLayer) reasons.Add($"Xu hướng: bỏ qua theo chế độ (xếp hạng sức mạnh 3 tháng {(row.Rs3m is { } r3 ? r3 + "/99" : "không có")})");
+        else reasons.Add($"Xu hướng: xếp hạng sức mạnh 3 tháng {row.Rs3m}/99, từ P{c.MinRs3m} trở lên (trong toàn bộ mã niêm yết)");
+        SectorPe? pe = c.BelowSectorPe && !string.IsNullOrWhiteSpace(row.IcbGroup) && sectorPe!.TryGetValue(row.IcbGroup!, out var found) ? found : null;
+        if (pe is { Conclusive: true } && row.Pe4Q is { } ownPe)
+            reasons.Add($"P/E {Fmt(ownPe)} thấp hơn trung vị ngành {Fmt(pe.Median!.Value)} ({pe.N} mã có P/E dương)");
 
         // Cờ biến động: dựa trên xếp hạng tương đối, chỉ để người dùng cân nhắc, không loại mã. Mỗi cờ ghi kèm giá trị.
         var flags = new List<string>();
@@ -243,6 +275,7 @@ public static class ScreenerRules
             Symbol = row.Symbol, Floor = row.Floor, Sector = row.IcbGroup, SectorName = IcbNames.NameOf(row.IcbGroup), AdtvBn = row.AdtvBn, MarketCapBn = row.MarketCapBn,
             PriceVnd = row.PriceVnd, Roe = row.Roe, Pe = row.Pe4Q, Rs3m = row.Rs3m,
             SectorMedianRs3m = sector?.MedianRs3m, SectorN = sector?.N,
+            SectorMedianPe = pe?.Median, SectorPeN = pe?.N,
             Reasons = reasons, Flags = flags, Notes = notes,
             Industry = industry.GetValueOrDefault(row.Symbol)
         };

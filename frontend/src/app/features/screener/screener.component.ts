@@ -9,7 +9,7 @@ import { WatchlistService, WatchlistSummary } from '../../core/services/watchlis
 import { saveQuickBoardSymbols } from '../market-data/quick-board-storage';
 import { ValuationCardComponent } from '../../shared/components/valuation-card/valuation-card.component';
 import { INDUSTRY_NOTE, capRankTag, industryTag, metric } from '../../shared/valuation/valuation-text';
-import { sectorLabel, sectorStrengthText, sectorTooltip, signedPercent, vnNumber } from './screener-sector';
+import { peMedianText, sectorLabel, sectorStrengthText, sectorTooltip, signedPercent, vnNumber } from './screener-sector';
 
 /** Cột sắp xếp được. Mặc định (sortKey = null) giữ nguyên thứ tự server trả về: bảng chữ cái, không ngầm xếp hạng. */
 type SortKey = 'symbol' | 'floor' | 'sector' | 'adtvBn' | 'marketCapBn' | 'roe' | 'pe' | 'rs3m';
@@ -61,7 +61,7 @@ const MAX_SELECTION = 30;
           <label class="flex flex-col gap-1">Trần P/E (để trống = tắt)
             <input type="number" data-testid="screener-max-pe" [(ngModel)]="maxPe" class="mt-auto w-full px-2 py-1 border border-gray-300 rounded"></label>
           <label class="flex flex-col gap-1">Xếp hạng sức mạnh 3 tháng tối thiểu (P)
-            <input type="number" data-testid="screener-min-rs3m" [(ngModel)]="minRs3m" class="mt-auto w-full px-2 py-1 border border-gray-300 rounded"></label>
+            <input type="number" data-testid="screener-min-rs3m" [(ngModel)]="minRs3m" [disabled]="presetActive" class="mt-auto w-full px-2 py-1 border border-gray-300 rounded disabled:opacity-50"></label>
         </div>
         <p class="text-xs text-gray-500 mt-1">P50 là mức trung vị: chỉ giữ mã có xếp hạng sức mạnh 3 tháng từ P{{ rankFloor }} trở lên trong toàn bộ mã niêm yết.</p>
         <div class="flex flex-wrap items-center gap-4 mt-3">
@@ -70,6 +70,23 @@ const MAX_SELECTION = 30;
             class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-medium disabled:opacity-50">{{ loading ? 'Đang lọc...' : 'Lọc' }}</button>
           <span *ngIf="floorError" class="text-sm text-red-600" data-testid="screener-floor-error">{{ floorError }}</span>
         </div>
+      </div>
+
+      <!-- Chế độ: thị trường giảm, săn hàng chất lượng giá rẻ (một cú bấm, không tự áp dụng) -->
+      <div class="bg-white rounded-lg shadow p-4 mb-4 text-sm text-gray-700" data-testid="screener-preset-block">
+        <div class="flex flex-wrap items-center gap-3">
+          <button *ngIf="!presetActive" type="button" data-testid="screener-preset-downturn" (click)="usePreset()" [disabled]="loading"
+            class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg font-medium disabled:opacity-50">
+            Thị trường giảm: chất lượng, P/E thấp hơn trung vị ngành
+          </button>
+          <ng-container *ngIf="presetActive">
+            <span class="font-semibold" data-testid="screener-preset-active">Đang dùng chế độ: chất lượng, P/E thấp hơn trung vị ngành (bỏ tầng xu hướng)</span>
+            <button type="button" data-testid="screener-preset-default" (click)="useDefault()" [disabled]="loading"
+              class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-3 py-1 rounded-lg disabled:opacity-50">Về tiêu chí mặc định</button>
+          </ng-container>
+        </div>
+        <p *ngIf="presetActive && result?.presetNote as pn" class="mt-2 text-xs text-gray-600" data-testid="screener-preset-note">{{ pn }}</p>
+        <p *ngIf="presetActive" class="mt-1 text-xs text-gray-600" data-testid="screener-trend-skipped">Ô xếp hạng sức mạnh 3 tháng ở trên bị bỏ qua trong chế độ này; thanh khoản, giá, vốn hoá và chất lượng vẫn áp dụng.</p>
       </div>
 
       <!-- Trạng thái dữ liệu -->
@@ -98,6 +115,8 @@ const MAX_SELECTION = 30;
               <summary class="cursor-pointer">Quy tắc và số liệu</summary>
               <p class="mt-1" data-testid="screener-market-rule">{{ mc.rule }}</p>
             </details>
+            <button *ngIf="mc.state === 'nghich' && !presetActive" type="button" data-testid="screener-market-preset-link" (click)="usePreset()"
+              class="mt-1 text-xs underline text-left">Xem chế độ: chất lượng, P/E thấp hơn trung vị ngành</button>
           </ng-container>
           <ng-template #noIndex>
             <span class="font-semibold" data-testid="screener-market-unavailable">{{ mc.unavailableReason || 'Chưa có dữ liệu VN-Index' }}</span>
@@ -109,7 +128,10 @@ const MAX_SELECTION = 30;
           {{ result.passed.length }} mã đạt trên {{ result.universeCount }} mã đã quét · dữ liệu lúc {{ result.asOf | date:'dd/MM/yyyy HH:mm' }}
         </p>
 
-        <p *ngIf="result.tradeoffCount > 0" class="text-sm text-gray-700 bg-gray-50 rounded px-3 py-2 mb-4" data-testid="screener-tradeoff">
+        <button *ngIf="presetActive && result.marketContext?.available" type="button" data-testid="screener-market-default-link" (click)="useDefault()"
+          class="text-xs underline text-left mb-2">Về tiêu chí mặc định (có tầng xu hướng)</button>
+
+        <p *ngIf="(result.tradeoffCount ?? 0) > 0" class="text-sm text-gray-700 bg-gray-50 rounded px-3 py-2 mb-4" data-testid="screener-tradeoff">
           {{ result.tradeoffCount }} mã bị loại vì định giá hoặc chất lượng nhưng xu hướng tốt và thanh khoản đạt. Có thể bật "Bỏ qua tầng chất lượng" hoặc nới ROE để xem.
         </p>
 
@@ -176,7 +198,7 @@ const MAX_SELECTION = 30;
                   <td class="py-2 pr-3 text-right font-mono">{{ r.adtvBn != null ? (r.adtvBn | number:'1.0-1') : '—' }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.marketCapBn | number:'1.0-0' }}<div *ngIf="capTag(r)" data-testid="screener-tag-cap" class="font-sans text-xs text-gray-600">{{ capTag(r) }}</div></td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.roe != null ? (r.roe | number:'1.0-1') : '—' }}<div *ngIf="tag(r, 'roe')" data-testid="screener-tag-roe" class="font-sans text-xs text-gray-600">{{ tag(r, 'roe') }}</div></td>
-                  <td class="py-2 pr-3 text-right font-mono">{{ r.pe != null ? (r.pe | number:'1.0-1') : '—' }}<div *ngIf="tag(r, 'pe4q')" data-testid="screener-tag-pe" class="font-sans text-xs text-gray-600">{{ tag(r, 'pe4q') }}</div></td>
+                  <td class="py-2 pr-3 text-right font-mono">{{ r.pe != null ? (r.pe | number:'1.0-1') : '—' }}<div *ngIf="tag(r, 'pe4q')" data-testid="screener-tag-pe" class="font-sans text-xs text-gray-600">{{ tag(r, 'pe4q') }}</div><div *ngIf="peMedian(r) as pm" data-testid="screener-pe-median" class="font-sans text-xs text-gray-600">{{ pm }}</div></td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.rs3m ?? '—' }}</td>
                   <td class="py-2">
                     <span *ngFor="let f of r.flags" data-testid="screener-flag" class="inline-block text-xs bg-orange-50 text-orange-800 border border-orange-200 rounded px-2 py-0.5 mr-1 mb-1">{{ f }}</span>
@@ -185,6 +207,8 @@ const MAX_SELECTION = 30;
                       <summary class="cursor-pointer">Vì sao đạt</summary>
                       <ul class="list-disc pl-4"><li *ngFor="let reason of r.reasons">{{ reason }}</li></ul>
                     </details>
+                    <a *ngIf="presetActive" data-testid="screener-plan-link" [routerLink]="['/trade-plan']" [queryParams]="{ symbol: r.symbol }"
+                      class="mt-1 mr-3 inline-block text-xs text-blue-700 underline">Lập kế hoạch</a>
                     <button type="button" data-testid="screener-compare-toggle" [attr.data-symbol]="r.symbol" [attr.aria-expanded]="expanded.has(r.symbol)"
                       (click)="toggleCompare(r.symbol)" class="mt-1 text-xs text-blue-700 underline">{{ expanded.has(r.symbol) ? 'Ẩn so sánh' : 'So sánh' }}</button>
                   </td>
@@ -285,6 +309,9 @@ export class ScreenerComponent implements OnInit {
   minRs3m: number | null = 50;
   skipQuality = false;
 
+  /** Chế độ "Thị trường giảm" đang bật (chỉ bật khi người dùng bấm; không bao giờ tự áp theo trạng thái thị trường). */
+  presetActive = false;
+
   loading = false;
   result: ScreenerResult | null = null;
   error = '';
@@ -346,8 +373,23 @@ export class ScreenerComponent implements OnInit {
       includeUpcom: this.floorUpcom,
       minAdtv: this.num(this.minAdtv), minPrice: this.num(this.minPrice), minCap: this.num(this.minCap),
       minRoe: this.num(this.minRoe), maxPe: this.num(this.maxPe), minRs3m: this.num(this.minRs3m),
-      skipQualityLayer: this.skipQuality
+      skipQualityLayer: this.skipQuality,
+      preset: this.presetActive ? 'downturn-value' : undefined
     };
+  }
+
+  usePreset(): void {
+    this.presetActive = true;
+    this.run();
+  }
+
+  useDefault(): void {
+    this.presetActive = false;
+    this.run();
+  }
+
+  peMedian(r: ScreenerPassedRow): string | null {
+    return peMedianText(r.sectorMedianPe, r.sectorPeN);
   }
 
   run(): void {

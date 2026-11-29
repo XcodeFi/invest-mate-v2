@@ -117,5 +117,11 @@ public class ScreenStocksContextToolTests
         desc.Should().Contain("RS3T của mã từ 70").And.Contain("thấp hơn trung vị toàn thị trường từ 10 điểm").And.Contain("ngành đủ 15 mã");
         desc.Should().Contain("RS3T từ 70 khi state = nghich");
         desc.Should().Contain("cờ chỉ gắn nhãn kèm số, không loại mã");
+        // chế độ preset (FIFO #26 PR-B)
+        desc.Should().Contain("preset").And.Contain("downturn-value").And.Contain("default");
+        desc.Should().Contain("bỏ tầng xu hướng").And.Contain("giữ tầng thanh khoản").And.Contain("tầng chất lượng");
+        desc.Should().Contain("P/E thấp hơn trung vị ngành").And.Contain("từ 15 mã").And.Contain("P/E dương");
+        desc.Should().Contain("chưa đủ mã để so P/E").And.Contain("không coi là rẻ");
+        desc.Should().Contain("KHÔNG phải tín hiệu mua").And.Contain("tradeoffCount vắng mặt");
     }
 }

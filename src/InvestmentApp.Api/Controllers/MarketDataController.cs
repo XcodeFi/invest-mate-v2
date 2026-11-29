@@ -267,13 +267,14 @@ public class MarketDataController : ControllerBase
         [FromQuery] decimal? minAdtv = null, [FromQuery] decimal? minPrice = null, [FromQuery] decimal? minCap = null,
         [FromQuery] decimal? minRoe = null, [FromQuery] decimal? maxPe = null, [FromQuery] int? minRs3m = null,
         [FromQuery] bool? skipQualityLayer = null, [FromQuery] bool? includeExcluded = null,
-        [FromQuery] int? excludedSkip = null, [FromQuery] int? excludedTake = null, [FromQuery] string? lookupSymbol = null)
+        [FromQuery] int? excludedSkip = null, [FromQuery] int? excludedTake = null, [FromQuery] string? lookupSymbol = null,
+        [FromQuery] string? preset = null)
     {
         var result = await _mediator.Send(new ScreenStocksQuery
         {
             Floors = floors, IncludeUpcom = includeUpcom, MinAdtv = minAdtv, MinPrice = minPrice, MinCap = minCap, MinRoe = minRoe,
             MaxPe = maxPe, MinRs3m = minRs3m, SkipQualityLayer = skipQualityLayer, IncludeExcluded = includeExcluded,
-            ExcludedSkip = excludedSkip, ExcludedTake = excludedTake, LookupSymbol = lookupSymbol,
+            ExcludedSkip = excludedSkip, ExcludedTake = excludedTake, LookupSymbol = lookupSymbol, Preset = preset,
             UserId = User?.FindFirst("sub")?.Value
         });
         return Ok(result);
