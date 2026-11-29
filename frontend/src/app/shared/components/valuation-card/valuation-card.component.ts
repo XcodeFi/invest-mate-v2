@@ -47,19 +47,19 @@ export function errorText(err: unknown): string {
             @if (capRank(p)) { · {{ capRank(p) }} }
           </p>
           <div class="overflow-x-auto">
-            <table class="mt-1 min-w-full text-sm" data-testid="val-metrics">
+            <table class="mt-1 w-full table-fixed text-xs sm:text-sm" data-testid="val-metrics">
               <thead><tr class="text-left text-gray-600 border-b">
-                <th class="py-1 pr-1 sm:pr-3 font-medium">Chỉ số</th><th class="py-1 pr-1 sm:pr-3 text-right font-medium">Của mã</th>
-                <th class="py-1 pr-1 sm:pr-3 text-right font-medium">Trung vị nhóm</th><th class="py-1 pr-1 sm:pr-3 text-right font-medium">P25 – P75</th>
-                <th class="py-1 font-medium">Vị trí <br>trong nhóm</th>
+                <th class="w-[19%] py-1 pr-1 sm:pr-3 font-medium break-words">Chỉ số</th><th class="w-[17%] py-1 pr-1 sm:pr-3 text-right font-medium break-words">Của mã</th>
+                <th class="w-[18%] py-1 pr-1 sm:pr-3 text-right font-medium break-words">Trung vị nhóm</th><th class="w-[21%] py-1 pr-1 sm:pr-3 text-right font-medium break-words">P25 – P75</th>
+                <th class="w-[25%] py-1 font-medium break-words">Vị trí <br>trong nhóm</th>
               </tr></thead>
               <tbody>
                 @for (m of metricRows(p); track m.key) {
                   <tr class="border-b border-gray-100" data-testid="val-metric-row" [attr.data-key]="m.key">
-                    <td class="py-1 pr-1 sm:pr-3 text-gray-800">{{ label(m.key) }}</td>
-                    <td class="py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-800">{{ m.value != null ? fmt(m.value) : '—' }}</td>
-                    <td class="py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.median != null ? fmt(m.median) : '—' }}</td>
-                    <td class="py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.p25 != null && m.p75 != null ? fmt(m.p25) + ' – ' + fmt(m.p75) : '—' }}</td>
+                    <td class="break-words py-1 pr-1 sm:pr-3 text-gray-800">{{ label(m.key) }}</td>
+                    <td class="break-words py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-800">{{ m.value != null ? fmt(m.value) : '—' }}</td>
+                    <td class="break-words py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.median != null ? fmt(m.median) : '—' }}</td>
+                    <td class="break-words py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.p25 != null && m.p75 != null ? fmt(m.p25) + ' – ' + fmt(m.p75) : '—' }}</td>
                     <td class="py-1 text-gray-700 whitespace-normal break-words min-w-0" data-testid="val-metric-tag">{{ tag(m.key, p) }}</td>
                   </tr>
                 }

@@ -333,6 +333,24 @@ describe('ValuationCardComponent', () => {
     expect(q('val-card')!.className).toContain('sm:px-4');
   });
 
+  it('the table cannot exceed its box whatever the font: wide monospace and large text at 285px still fit (fixed layout, wrapping cells)', () => {
+    setup(true);
+    const host = el();
+    host.style.display = 'block';
+    host.style.width = '285px';
+    host.style.fontFamily = 'monospace';
+    host.style.fontSize = '18px';
+    document.body.appendChild(host);
+    fixture.detectChanges();
+
+    const table = q('val-metrics')!;
+    const box = table.parentElement as HTMLElement;
+    expect(getComputedStyle(table).tableLayout).toBe('fixed');
+    expect(table.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    host.remove();
+  });
+
   it('the last column header breaks onto two lines and its cells may wrap (no nowrap)', () => {
     setup(true);
 
