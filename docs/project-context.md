@@ -220,3 +220,9 @@ Tóm tắt 3 trụ:
 - Cloud Run `--min-instances=0`: mỗi instance mới (khởi động nguội hoặc nhân bản) mất sạch bộ đệm RAM nên lấy lại cả thị trường (~1.800 dòng, nhiều trang) từ nguồn; TTL "6 giờ lăn" cũng không bám phiên giao dịch (cuối tuần vẫn lấy lại). Bộ đệm có giá trị phải lưu bền và hạn theo phiên.
 - Cổng chất lượng phải so với bản tốt ĐÃ LƯU: nạp từ Mongo TRƯỚC khi quyết định lấy và TRƯỚC `Validate`, nếu không lần lấy 900 dòng sau khởi động nguội lọt qua (không có bản tốt để so). Chỉ ghi xuống Mongo sau khi qua cổng chất lượng, để bản hỏng không bao giờ thành bản tốt của instance sau.
 - Mongo là bản sao để khởi động nhanh, không phải nguồn sự thật: đọc/ghi lỗi thì ghi cảnh báo và đi tiếp. Múi giờ cố định UTC+7, không dùng `FindSystemTimeZoneById` (id khác nhau giữa Windows và Linux). Ngày lễ chưa mô hình hoá (chỉ làm lấy lại tối đa mỗi giờ).
+
+### Nguồn dòng tiền CafeF: ajax không tài liệu, đơn vị lẫn lộn (F1, 2026-11-29, ADR-0023)
+
+- Ba điểm cuối cho ba đơn vị khác nhau: GDKhoiNgoai và GDTuDoanh trả ĐỒNG ĐẦY ĐỦ, PriceHistory trả giá trị khớp lệnh và thoả thuận bằng TỶ đồng (và giá bằng nghìn đồng). Nhân tỷ ở đúng một nơi (parser) và khoá bằng bản chụp thật + kiểm chéo giá × khối lượng. `TotalCount` của PriceHistory (244) khác hai nguồn kia (246): không giả định ba nguồn cùng độ dài, gộp theo ngày và để trường thiếu là null.
+- Dòng tiền là số CHƯA điều chỉnh: không bao giờ chia cho giá điều chỉnh. Gộp theo ngày bỏ qua (không điền 0) ngày thiếu ở một phía; ghi một ngày lại không được xoá trường mà nguồn tạm thiếu.
+- Nguồn không tài liệu có thể đổi dạng hoặc chặn bất kỳ lúc nào: mỗi GET đếm ngân sách ngày (bền, cho cả lần khởi động lại), gặp lỗi là dừng lượt và không thử lại trong lượt, ghi mã chỉ khi cả ba nguồn đã xong, không đổi StartDate để đào sâu. Chưa có địa chỉ gốc trong cấu hình thì nguồn tắt êm (không phải lỗi khởi động).

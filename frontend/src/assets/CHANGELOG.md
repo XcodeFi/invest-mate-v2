@@ -2,11 +2,20 @@
 
 ---
 
-## [v2.129.1] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
+## [v2.130.2] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
 
 ### Sửa lỗi
 
 - Mở **Dòng thời gian mã** từ menu (chưa có mã) không còn ra trang trống ("— Dòng thời gian", "Đang tải biểu đồ..." mãi, "Chưa có dữ liệu timeline cho "). Nay là màn chọn mã: ô nhập mã (tự viết hoa, Enter hoặc **Xem**) và các chip **Gần đây** (8 mã mở gần nhất), **Đang nắm giữ**, **Watchlist** (10 mã đầu); nhóm rỗng thì ẩn. Biểu đồ, dòng thời gian, bảng luận điểm và các nút thao tác ẩn, không gọi dữ liệu nào cho đến khi có mã.
+
+---
+
+## [v2.130.0] — 2026-11-29 · Kho dòng tiền khối ngoại, tự doanh và thoả thuận (chưa có giao diện)
+
+### Tính năng mới
+
+- Ứng dụng bắt đầu **lưu bền dòng tiền hằng ngày** của khối ngoại, tự doanh và giao dịch thoả thuận (nguồn CafeF) cho VN30 cùng các mã trong watchlist và vị thế đang mở (tối đa 60 mã), khoảng một năm lịch sử mỗi mã. Bản này chỉ là kho dữ liệu: chưa có biểu đồ hay thẻ, các bước sau sẽ dùng nó.
+- Chỉ làm mới sau 15:30 giờ Việt Nam (mỗi mã tối đa một lần mỗi ngày giao dịch) qua job giá có sẵn, trong trần 200 lượt gọi mỗi ngày. Nguồn lỗi hoặc đổi dạng thì dừng êm, không ảnh hưởng chức năng khác. Số liệu là số công bố chưa điều chỉnh; ngày nguồn thiếu để trống, không bao giờ là 0.
 
 ---
 
