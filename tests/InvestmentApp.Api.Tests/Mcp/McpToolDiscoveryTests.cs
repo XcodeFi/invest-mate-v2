@@ -296,6 +296,7 @@ public class McpToolDiscoveryTests
         Required(schema["import_vn30"]).Should().BeEmpty();
         Required(schema["update_journal"]).Should().BeEquivalentTo(new[] { "id" });
         Required(schema["update_trade_plan"]).Should().BeEquivalentTo(new[] { "id" });
+        Required(schema["set_trade_plan_status"]).Should().BeEquivalentTo(new[] { "id", "status" }, "purpose/hypothesis là tuỳ chọn (FIFO #23 P1a)");
         // reason là tuỳ chọn ở tầng schema — bắt buộc hay không do entity quyết theo chiều dời SL,
         // nên đánh dấu required ở đây sẽ chặn cả trường hợp siết SL vốn không cần lý do.
         Required(schema["move_stop_loss"]).Should().BeEquivalentTo(new[] { "id", "newStopLoss" });

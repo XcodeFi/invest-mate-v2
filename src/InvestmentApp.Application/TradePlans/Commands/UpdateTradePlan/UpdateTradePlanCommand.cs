@@ -5,6 +5,7 @@ using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.TradePlans.Commands.CreateTradePlan;
 using InvestmentApp.Application.TradePlans.Queries.GetTradePlans;
 using InvestmentApp.Domain.Entities;
+using InvestmentApp.Application.TradePlans.Services;
 using MediatR;
 
 namespace InvestmentApp.Application.TradePlans.Commands.UpdateTradePlan;
@@ -50,6 +51,10 @@ public class UpdateTradePlanCommand : IRequest<Unit>
     public string? ExitStrategyMode { get; set; }
     public List<ScenarioNodeDto>? ScenarioNodes { get; set; }
     public string? TimeHorizon { get; set; }
+
+    /// <summary>Core hoặc Experiment (kèm Hypothesis). Bỏ trống = giữ nguyên. Không đổi được sau lần khớp đầu (gửi lại đúng giá trị cũ thì bỏ qua).</summary>
+    public string? Purpose { get; set; }
+    public string? Hypothesis { get; set; }
 }
 
 public class UpdateTradePlanCommandHandler : IRequestHandler<UpdateTradePlanCommand, Unit>
@@ -157,6 +162,8 @@ public class UpdateTradePlanCommandHandler : IRequestHandler<UpdateTradePlanComm
             invalidationCriteria,
             request.ExpectedReviewDate
         );
+
+        PlanPurposeInput.Apply(plan, request.Purpose, request.Hypothesis);
 
         // Multi-lot support — willApplyLots là biến cổng đã chấm theo, không viết lại điều kiện.
         if (willApplyLots)

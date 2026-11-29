@@ -86,6 +86,16 @@ public class GetTradePlansQueryHandler : IRequestHandler<GetTradePlansQuery, IEn
         Expectation = ToExpectationDto(ExpectedValue.ForPlan(p, fee)),
         EvGateReason = p.EvGateReason,
         EvGateSkipped = p.EvGateSkipped,
+        Purpose = p.Purpose.ToString(),
+        Hypothesis = p.Hypothesis,
+        MoodAtReady = p.MoodAtReady?.ToString(),
+        KellyAtLock = p.KellyAtLock == null ? null : new KellyAtLockDto
+        {
+            N = p.KellyAtLock.N,
+            SuggestionFraction = p.KellyAtLock.SuggestionFraction,
+            WilsonLowerBound = p.KellyAtLock.WilsonLowerBound
+        },
+        SnapshotLockedAt = p.SnapshotLockedAt,
         EffectiveRiskReward = RMath.EffectiveRiskReward(p),
         RiskRewardComputed = RMath.ComputeRiskReward(p) != null,
         ConfidenceLevel = p.ConfidenceLevel,
@@ -253,6 +263,21 @@ public class TradePlanDto
     public string? EvGateReason { get; set; }
     /// <summary>Vào lệnh mà không qua cổng kỳ vọng (EV ≤ 0 hoặc chưa ước lượng, không có lý do).</summary>
     public bool EvGateSkipped { get; set; }
+
+    /// <summary>Core hoặc Experiment (kế hoạch cũ: Core). Khoá ở lần khớp đầu.</summary>
+    public string Purpose { get; set; } = "Core";
+
+    /// <summary>Giả thuyết của kế hoạch Experiment; null với Core.</summary>
+    public string? Hypothesis { get; set; }
+
+    /// <summary>Tâm trạng của ngày lúc chốt (Calm | Fomo | Fear | Revenge); null nếu hôm đó chưa chấm hoặc kế hoạch cũ.</summary>
+    public string? MoodAtReady { get; set; }
+
+    /// <summary>Gợi ý Half-Kelly lúc khoá kèm n và cận dưới Wilson; null khi dưới 20 lệnh hoặc kế hoạch cũ.</summary>
+    public KellyAtLockDto? KellyAtLock { get; set; }
+
+    /// <summary>Lúc ảnh chụp bị khoá (lần khớp đầu); null = chưa khớp hoặc kế hoạch cũ.</summary>
+    public DateTime? SnapshotLockedAt { get; set; }
     public int ConfidenceLevel { get; set; }
     public List<ChecklistItemDto> Checklist { get; set; } = new();
     public string? EntryMode { get; set; }
@@ -402,4 +427,12 @@ public class CampaignReviewDataDto
     public decimal? OversoldQuantity { get; set; }
     public List<string>? Flags { get; set; }
     public LegacyReviewDto? Legacy { get; set; }
+}
+
+/// <summary>Gợi ý Half-Kelly lúc khoá: <c>suggestionFraction</c> (0–0,25 theo vốn; vắng mặt khi đủ mẫu nhưng không có lợi thế), cỡ mẫu <c>n</c> và cận dưới Wilson 95%.</summary>
+public class KellyAtLockDto
+{
+    public int N { get; set; }
+    public decimal? SuggestionFraction { get; set; }
+    public decimal WilsonLowerBound { get; set; }
 }

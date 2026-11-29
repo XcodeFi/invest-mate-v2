@@ -243,3 +243,10 @@ Tóm tắt 3 trụ:
 - Ba điểm cuối cho ba đơn vị khác nhau: GDKhoiNgoai và GDTuDoanh trả ĐỒNG ĐẦY ĐỦ, PriceHistory trả giá trị khớp lệnh và thoả thuận bằng TỶ đồng (và giá bằng nghìn đồng). Nhân tỷ ở đúng một nơi (parser) và khoá bằng bản chụp thật + kiểm chéo giá × khối lượng. `TotalCount` của PriceHistory (244) khác hai nguồn kia (246): không giả định ba nguồn cùng độ dài, gộp theo ngày và để trường thiếu là null.
 - Dòng tiền là số CHƯA điều chỉnh: không bao giờ chia cho giá điều chỉnh. Gộp theo ngày bỏ qua (không điền 0) ngày thiếu ở một phía; ghi một ngày lại không được xoá trường mà nguồn tạm thiếu.
 - Nguồn không tài liệu có thể đổi dạng hoặc chặn bất kỳ lúc nào: mỗi GET đếm ngân sách ngày (bền, cho cả lần khởi động lại), gặp lỗi là dừng lượt và không thử lại trong lượt, ghi mã chỉ khi cả ba nguồn đã xong, không đổi StartDate để đào sâu. Chưa có địa chỉ gốc trong cấu hình thì nguồn tắt êm (không phải lỗi khởi động).
+
+### Ảnh chụp lúc khoá phải được chụp TRƯỚC khi khoá, từ nơi domain không với tới (FIFO #23 P1a, ADR-0025)
+
+- `LockEstimateAndRecordGate` chạy bên trong domain (ở `MarkInProgress` và `ExecuteLot` đầu tiên) nên không tự đọc được MoodCheckIn hay lịch sử Kelly. Handler phải đưa bối cảnh vào (`CaptureMoodAtReady`, `CaptureKellyAtLock`) TRƯỚC mọi đường có thể khớp lệnh đầu tiên; thiếu một đường là ảnh chụp khoá với null mà không ai hay. Có test cho từng đường: Ready tường minh, inprogress/executed tự chuỗi từ Nháp, tạo thẳng ở Executed, ExecuteLot lô đầu.
+- Tâm trạng chụp lúc chốt Sẵn sàng, KHÔNG ghi đè bằng tâm trạng lúc khớp (kế hoạch đã Sẵn sàng giữ giá trị cũ); kế hoạch đi thẳng Nháp → khớp thì chụp lúc khớp. Kelly luôn chụp lúc khoá và không bao giờ tính lại theo hậu kiến.
+- Form gửi lại toàn bộ trường mỗi lần lưu: gửi lại đúng `purpose`/`hypothesis` của kế hoạch đã khoá phải là no-op, không phải 400; chỉ giá trị KHÁC mới bị từ chối.
+- Nguồn bối cảnh lỗi (Mongo, truy vấn Kelly) không được chặn việc ghi lại một lệnh đã khớp: ảnh chụp để null, không ném. `[BsonIgnore]` cho thuộc tính tính ra (`IsExcludedFromKellyInput`) để không ghi xuống Mongo.

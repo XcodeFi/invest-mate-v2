@@ -1862,3 +1862,5 @@ Lịch 2026 seed sẵn 12 phiên: 01/01; 16–20/02 (Tết Bính Ngọ); 27/04; 
 ## Giao diện sáng/tối (2026-11-28)
 
 Ứng dụng mở ở **chế độ tối** theo mặc định; nút ☀️/🌙 trên header đổi qua lại và nhớ lựa chọn trên trình duyệt (localStorage). Lớp giao diện toàn cục `dark-theme.css` ánh xạ các màu sáng của Tailwind; biểu đồ nến và Chart.js đổi màu theo. Chế độ sáng giữ nguyên. Xem `docs/architecture.md` (ThemeService) và CHANGELOG v2.111.0.
+
+**Mục đích kế hoạch và ảnh chụp lúc khoá (2026-11-29, FIFO #23 P1a, ADR-0025):** form Kế hoạch GD có ô **Mục đích** (Core hoặc Experiment; Experiment cần giả thuyết ≥ 10 ký tự); `GET trade-plans` và MCP đọc kế hoạch có thêm `purpose`, `hypothesis`, `moodAtReady`, `kellyAtLock` (n, suggestionFraction, wilsonLowerBound) và `snapshotLockedAt`. Mood và Kelly chụp tự động (không hỏi thêm). Cả bốn khoá ở lần khớp đầu cùng ước lượng và 1R; lệnh thử nghiệm đã khoá trước khi khớp không tính vào gợi ý Half-Kelly. Chưa có báo cáo "R theo nguyên nhân" (bước sau).
