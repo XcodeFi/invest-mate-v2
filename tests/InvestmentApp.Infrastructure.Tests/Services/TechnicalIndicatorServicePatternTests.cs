@@ -191,4 +191,39 @@ public class TechnicalIndicatorServicePatternTests
 
         result.TrapEvents.Should().ContainSingle().Which.Type.Should().Be("failed-breakout");
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task historical_stats_ride_along_on_every_analysis_adjusted_or_not(bool adjusted)
+    {
+        Prices(CupBars(adjusted));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 29, 0, 0, 0, TimeSpan.Zero)).AnalyzeAsync("TST");
+
+        result.HistoricalStats.Should().NotBeNull();
+        result.HistoricalStats!.Kinds.Select(k => k.Key).Should().Equal("cup-with-handle", "donchian-20", "donchian-55", "bear-trap");
+        result.HistoricalStats.IsStale.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task historical_stats_are_also_present_when_there_is_too_little_data_for_an_analysis()
+    {
+        Prices(new List<StockPriceData>());
+
+        var result = await Sut().AnalyzeAsync("TST");
+
+        result.HistoricalStats.Should().NotBeNull("thống kê là của rổ VN30, không phụ thuộc chuỗi của mã đang xem");
+    }
+
+    [Fact]
+    public async Task the_stats_are_flagged_stale_by_the_injected_clock_not_the_wall_clock()
+    {
+        Prices(CupBars(adjusted: true));
+
+        var result = await Sut(new DateTimeOffset(2027, 6, 1, 0, 0, 0, TimeSpan.Zero)).AnalyzeAsync("TST");
+
+        result.HistoricalStats!.IsStale.Should().BeTrue();
+        result.HistoricalStats.StaleWarning.Should().Contain("28/11/2026");
+    }
 }

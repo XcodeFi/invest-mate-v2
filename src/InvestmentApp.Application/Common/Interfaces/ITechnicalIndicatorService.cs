@@ -87,6 +87,12 @@ public class TechnicalAnalysisResult
     public List<InvestmentApp.Application.MarketData.Patterns.TrapEvent> TrapEvents { get; set; } = new();
 
     /// <summary>
+    /// Thống kê lịch sử của mẫu giá (vượt đỉnh 20/55 phiên, bẫy giảm giá, cốc tay cầm) từ MỘT lần chạy back-test tĩnh trên rổ VN30 hiện tại, KHÔNG phụ thuộc mã đang xem.
+    /// Tần suất chỉ có khi đủ mẫu (≥ 30 lần độc lập và ≥ 30 cụm), kèm khoảng Wilson 95% theo số cụm; cố ý không có điểm số, xác suất hay phán quyết.
+    /// </summary>
+    public InvestmentApp.Application.MarketData.Patterns.HistoricalStats? HistoricalStats { get; set; }
+
+    /// <summary>
     /// <c>true</c> khi giá đã điều chỉnh theo sự kiện quyền (cổ tức, thưởng, chia tách); <c>false</c> khi dùng
     /// nguồn dự phòng chưa điều chỉnh (chỉ có giá đóng cửa); <c>null</c> khi không có dữ liệu.
     /// </summary>
