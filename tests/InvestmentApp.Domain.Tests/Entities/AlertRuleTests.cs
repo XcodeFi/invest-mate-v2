@@ -28,7 +28,7 @@ public class AlertRuleTests
         rule.AlertType.Should().Be(alertType);
         rule.Condition.Should().Be(condition);
         rule.Threshold.Should().Be(threshold);
-        rule.Channel.Should().Be(channel);
+        rule.Channel.Should().Be("InApp", "Email không có bộ gửi nên luôn lưu và chạy như InApp");
         rule.IsActive.Should().BeTrue();
         rule.IsDeleted.Should().BeFalse();
         rule.LastTriggeredAt.Should().BeNull();
@@ -218,7 +218,7 @@ public class AlertRuleTests
         rule.AlertType.Should().Be("DrawdownAlert");
         rule.Condition.Should().Be("Below");
         rule.Threshold.Should().Be(200m);
-        rule.Channel.Should().Be("Email");
+        rule.Channel.Should().Be("InApp", "Email không có bộ gửi nên luôn lưu và chạy như InApp");
         rule.IsActive.Should().BeFalse();
         rule.Symbol.Should().Be("FPT");
         rule.PortfolioId.Should().Be("portfolio-2");

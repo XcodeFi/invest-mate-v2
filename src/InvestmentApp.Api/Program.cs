@@ -367,6 +367,7 @@ builder.Services.AddScoped<InvestmentApp.Application.TradePlans.Services.PlanSna
 builder.Services.AddScoped<IPerformanceMetricsService, PerformanceMetricsService>();
 builder.Services.AddScoped<IStrategyPerformanceService, StrategyPerformanceService>();
 builder.Services.AddScoped<IAlertEvaluationService, AlertEvaluationService>();
+builder.Services.AddScoped<IAlertRuleRunner, AlertRuleRunner>();   // chạy cảnh báo của người dùng sau mỗi lần job giá (FIFO #25 PR-A)
 builder.Services.AddScoped<IScenarioEvaluationService, ScenarioEvaluationService>();
 builder.Services.AddScoped<IScenarioAdvisoryService, ScenarioAdvisoryService>();
 builder.Services.AddScoped<InvestmentApp.Application.Discipline.Services.IDisciplineScoreCalculator, DisciplineScoreCalculator>();

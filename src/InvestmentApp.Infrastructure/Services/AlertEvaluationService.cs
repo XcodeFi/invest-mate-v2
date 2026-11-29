@@ -1,3 +1,4 @@
+using InvestmentApp.Application.Common;
 using InvestmentApp.Application.Common.Interfaces;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Domain.Entities;
@@ -11,14 +12,20 @@ public class AlertEvaluationService : IAlertEvaluationService
     private readonly IPortfolioSnapshotRepository _snapshotRepository;
     private readonly IStockPriceRepository _stockPriceRepository;
     private readonly ITradeRepository _tradeRepository;
+    private readonly ICorporateActionRepository? _corporateActions;
+    private readonly TimeProvider _time;
 
     public AlertEvaluationService(
         IAlertRuleRepository alertRuleRepository,
         IPortfolioRepository portfolioRepository,
         IPortfolioSnapshotRepository snapshotRepository,
         IStockPriceRepository stockPriceRepository,
-        ITradeRepository tradeRepository)
+        ITradeRepository tradeRepository,
+        ICorporateActionRepository? corporateActions = null,
+        TimeProvider? time = null)
     {
+        _corporateActions = corporateActions;
+        _time = time ?? TimeProvider.System;
         _alertRuleRepository = alertRuleRepository;
         _portfolioRepository = portfolioRepository;
         _snapshotRepository = snapshotRepository;
@@ -27,8 +34,14 @@ public class AlertEvaluationService : IAlertEvaluationService
     }
 
     public async Task<IEnumerable<AlertEvaluationResult>> EvaluateRulesAsync(string userId, CancellationToken cancellationToken = default)
+        => (await EvaluateAllAsync(userId, cancellationToken)).Where(r => r.IsTriggered).ToList();
+
+    public async Task<IReadOnlyList<AlertEvaluationResult>> EvaluateAllAsync(string userId, CancellationToken cancellationToken = default)
     {
-        var rules = await _alertRuleRepository.GetActiveByUserIdAsync(userId, cancellationToken);
+        // Chỉ quy tắc của đúng người dùng này, đang bật và còn lên đạn (đã bắn thì phải đặt lại mới bắn tiếp)
+        var rules = (await _alertRuleRepository.GetActiveByUserIdAsync(userId, cancellationToken))
+            .Where(r => r.UserId == userId && r.IsActive && !r.IsDeleted && r.IsArmed)
+            .ToList();
         var results = new List<AlertEvaluationResult>();
 
         foreach (var rule in rules)
@@ -42,12 +55,12 @@ public class AlertEvaluationService : IAlertEvaluationService
                 {
                     AlertRuleId = rule.Id,
                     AlertType = rule.AlertType,
-                    IsTriggered = false
+                    IsTriggered = false,
+                    Note = "not_applicable"
                 }
             };
 
-            if (result.IsTriggered)
-                results.Add(result);
+            results.Add(result);
         }
 
         return results;
@@ -71,21 +84,42 @@ public class AlertEvaluationService : IAlertEvaluationService
             AlertType = rule.AlertType,
             Symbol = rule.Symbol,
             ThresholdValue = rule.Threshold,
-            IsTriggered = false
+            IsTriggered = false,
+            Note = "not_applicable"
         };
 
         if (string.IsNullOrEmpty(rule.Symbol)) return result;
 
         var prices = await _stockPriceRepository.GetLatestPricesAsync(new[] { rule.Symbol }, cancellationToken);
         var latestPrice = prices.FirstOrDefault();
-        if (latestPrice == null) return result;
+        if (latestPrice == null)
+        {
+            result.Note = "no_price";
+            return result;
+        }
 
+        result.PriceFetchedAtUtc = latestPrice.FetchedAt;
+
+        // Giá đã lưu phải thuộc phiên gần nhất đã kết thúc: giá của vài ngày trước không được kích hoạt cảnh báo "bây giờ"
+        var lastSession = VietnamDate.LastCompletedSessionDate(_time.GetUtcNow().UtcDateTime);
+        if (latestPrice.Date.Date < lastSession)
+        {
+            result.Note = "stale";
+            result.CurrentValue = latestPrice.Close;
+            return result;
+        }
+
+        result.Note = "ok";
         result.CurrentValue = latestPrice.Close;
+
+        // Ngưỡng là giá tuyệt đối tại lúc đặt; sau ngày GDKHQ giá thị trường đã được điều chỉnh nên ngưỡng cũng phải điều chỉnh
+        var threshold = await AdjustThresholdAsync(rule, cancellationToken);
+        result.ThresholdValue = threshold;
 
         bool triggered = rule.Condition switch
         {
-            "Above" => latestPrice.Close >= rule.Threshold,
-            "Below" => latestPrice.Close <= rule.Threshold,
+            "Above" => latestPrice.Close >= threshold,
+            "Below" => latestPrice.Close <= threshold,
             _ => false
         };
 
@@ -93,11 +127,41 @@ public class AlertEvaluationService : IAlertEvaluationService
         {
             result.IsTriggered = true;
             result.Title = $"Giá {rule.Symbol} {(rule.Condition == "Above" ? "vượt" : "dưới")} ngưỡng";
-            result.Message = $"{rule.Symbol}: {latestPrice.Close:N0} VNĐ ({rule.Condition} {rule.Threshold:N0} VNĐ)";
+            var adjusted = threshold != rule.Threshold ? $", ngưỡng gốc {rule.Threshold:N0} đã điều chỉnh theo sự kiện quyền" : string.Empty;
+            result.Message = $"{rule.Symbol}: {latestPrice.Close:N0} VNĐ ({rule.Condition} {threshold:N0} VNĐ{adjusted}). "
+                             + $"Giá cập nhật lúc job {FormatVn(latestPrice.FetchedAt)}.";
         }
 
         return result;
     }
+
+    /// <summary>
+    /// Điều chỉnh ngưỡng theo sự kiện quyền (chia tách, thưởng, cổ tức tiền) có ngày GDKHQ sau lúc đặt ngưỡng, giống cắt lỗ/chốt lời của vị thế.
+    /// Chỉ dùng sự kiện của các danh mục THUỘC CHÍNH chủ quy tắc (danh mục của người khác không bao giờ ảnh hưởng ngưỡng của họ); sự kiện
+    /// ghi trùng ở nhiều danh mục được tính một lần.
+    /// </summary>
+    private async Task<decimal> AdjustThresholdAsync(AlertRule rule, CancellationToken ct)
+    {
+        if (_corporateActions == null || string.IsNullOrEmpty(rule.Symbol)) return rule.Threshold;
+
+        var portfolios = (await _portfolioRepository.GetByUserIdAsync(rule.UserId, ct)).Where(p => p.UserId == rule.UserId).ToList();
+        if (!string.IsNullOrEmpty(rule.PortfolioId) && portfolios.Any(p => p.Id == rule.PortfolioId))
+            portfolios = portfolios.Where(p => p.Id == rule.PortfolioId).ToList();
+        if (portfolios.Count == 0) return rule.Threshold;
+
+        var symbol = rule.Symbol.ToUpperInvariant();
+        var actions = (await _corporateActions.GetByPortfolioIdsAsync(portfolios.Select(p => p.Id), ct))
+            .Where(a => string.Equals(a.Symbol, symbol, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(a => (a.Type, ExDate: a.ExDate.Date, a.Multiplier, a.AmountPerShare))
+            .Select(g => g.First())
+            .ToList();
+
+        return CorporateActionAdjuster.AdjustPrice(rule.Threshold, rule.EffectiveThresholdSetAt, actions, _time.GetUtcNow().UtcDateTime);
+    }
+
+    /// <summary>"dd/MM HH:mm" giờ Việt Nam của một mốc UTC.</summary>
+    private static string FormatVn(DateTime utc)
+        => DateTime.SpecifyKind(utc, DateTimeKind.Utc).Add(VietnamDate.Offset).ToString("dd/MM HH:mm");
 
     private async Task<AlertEvaluationResult> EvaluateDrawdownAlert(AlertRule rule, CancellationToken cancellationToken)
     {

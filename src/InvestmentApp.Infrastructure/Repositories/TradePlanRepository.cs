@@ -56,6 +56,13 @@ public class TradePlanRepository : ITradePlanRepository
         return await _collection.Find(p => p.TradeId == tradeId && !p.IsDeleted).FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IEnumerable<TradePlan>> GetOpenForPricesAsync(CancellationToken cancellationToken = default)
+    {
+        return await _collection.Find(p => !p.IsDeleted &&
+                (p.Status == TradePlanStatus.Ready || p.Status == TradePlanStatus.InProgress))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IEnumerable<TradePlan>> GetActiveByUserIdAsync(string userId, CancellationToken cancellationToken = default)
     {
         return await _collection.Find(p =>

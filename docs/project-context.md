@@ -269,3 +269,11 @@ Tóm tắt 3 trụ:
 - **Tự xác nhận suy ra lúc đọc, không ghi**: `AutoCheck` là tập khoá khép kín (hiện chỉ `MoodLoggedToday`), kết quả nằm ở DTO (`AutoChecked`, `AutoCheckedAt`) chứ không phải `IsCompleted`. "Bình tĩnh" do agent ghi không tính (cùng luật `GetTodayMood`). Nhật ký/giao dịch hoãn vì phải đổi UTC sang khoảng ngày VN.
 - **Giữ ba nhóm `Sáng` / `Trong phiên` / `Cuối ngày`** thay vì Trước phiên / Trong phiên / Sau đóng cửa như thiết kế: giao diện (màu, biểu tượng, đếm) và form mẫu tuỳ chỉnh cứng ba giá trị này; đổi tên nhóm kéo theo đổi cả hai và các ngày cũ.
 - **Mẫu không hứa điều chưa có**: bước "sụt giảm lớn nhất theo R" không có trên master nên không xuất hiện; bước định giá so ngành chờ FIFO #20; mẫu văn phòng không dựa vào cảnh báo giá của app (chưa có đường bắn thật) và nói rõ app không đặt lệnh. Một test quét mọi liên kết seed so với `app.routes.ts`.
+
+### Cảnh báo "Active" mà không bao giờ bắn: không có người gọi bộ đánh giá (FIFO #25 PR-A, 2026-11-29)
+
+- `IAlertEvaluationService.EvaluateRulesAsync` có đủ logic và test nhưng KHÔNG có nơi nào trong sản phẩm gọi nó, nên mọi quy tắc người dùng tạo đều im lặng suốt thời gian dài. Một dịch vụ có test xanh chưa chứng minh nó chạy: khi thêm tính năng "có điều kiện kích hoạt", kiểm tra luôn có caller thật (job, handler) và có test cho điểm nối đó.
+- Giá lưu là một dòng mỗi ngày (`StockPrice` upsert theo mã + ngày) và truy vấn "mới nhất" không kiểm tuổi: dùng thẳng thì giá của vài ngày trước kích hoạt cảnh báo như thể "bây giờ". Cần cận tuổi theo phiên (phiên gần nhất đã kết thúc, 15:30 giờ VN) và ghi "chưa có giá mới" thay vì im lặng.
+- Job giá chỉ lấy mã từ giao dịch: quy tắc cho mã chưa mua và kế hoạch chưa khớp không bao giờ có giá. Mã bổ sung đọc lỗi thì không được làm mất việc chụp giá của mã có giao dịch.
+- Ngưỡng là giá tuyệt đối lúc đặt: qua ngày GDKHQ giá thị trường đã điều chỉnh nên phải điều chỉnh ngưỡng (mốc `ThresholdSetAt`, KHÔNG phải `UpdatedAt` vì đổi tên hay bật/tắt cũng làm nó nhảy), chỉ bằng sự kiện của danh mục của chính chủ quy tắc và bỏ trùng giữa các danh mục.
+- Bắn một lần: không có trạng thái "đã bắn" thì mỗi lần job lại bắn lại. Ghi lịch sử TRƯỚC khi tắt đạn: lỗi ghi lịch sử thì quy tắc còn lên đạn để thử lại; ngược lại sẽ mất cảnh báo.
