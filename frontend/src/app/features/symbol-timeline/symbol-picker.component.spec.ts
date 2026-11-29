@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, config, of, throwError } from 'rxjs';
 import { SymbolPickerComponent } from './symbol-picker.component';
 import { RECENT_SYMBOLS_KEY } from './recent-symbols';
 import { ActivePosition, PositionsService } from '../../core/services/positions.service';
@@ -142,6 +142,23 @@ describe('SymbolPickerComponent', () => {
     expect(q('picker-group-holding')).toBeNull();
     expect(chips('watchlist')).toEqual(['VNM', 'FPT']);
     expect(chips('recent')).toEqual(['ACB']);
+  });
+
+  it('a failing positions call hides only the holding group, keeps the other chips and raises no unhandled error', async () => {
+    const unhandled: unknown[] = [];
+    const previous = config.onUnhandledError;
+    config.onUnhandledError = err => { unhandled.push(err); };
+    try {
+      setup({ positions: throwError(() => new Error('positions 500')), recent: ['VNM'], lists: of([list('def', 1, true)]), detail: of(detail(['ACB'])) });
+      await new Promise(resolve => setTimeout(resolve));   // RxJS báo lỗi không ai bắt qua setTimeout
+      fixture.detectChanges();
+
+      expect(q('picker-group-holding')).toBeNull();
+      expect(chips('recent')).toEqual(['VNM']);
+      expect(chips('watchlist')).toEqual(['ACB']);
+      expect(q('picker-form')).not.toBeNull();
+      expect(unhandled).withContext('lỗi của lệnh gọi vị thế phải được bắt, không để rơi ra ngoài').toEqual([]);
+    } finally { config.onUnhandledError = previous; }
   });
 
   it('a failing watchlist call hides the group and nothing throws', () => {
