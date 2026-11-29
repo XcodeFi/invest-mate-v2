@@ -250,3 +250,9 @@ Tóm tắt 3 trụ:
 - Tâm trạng chụp lúc chốt Sẵn sàng, KHÔNG ghi đè bằng tâm trạng lúc khớp (kế hoạch đã Sẵn sàng giữ giá trị cũ); kế hoạch đi thẳng Nháp → khớp thì chụp lúc khớp. Kelly luôn chụp lúc khoá và không bao giờ tính lại theo hậu kiến.
 - Form gửi lại toàn bộ trường mỗi lần lưu: gửi lại đúng `purpose`/`hypothesis` của kế hoạch đã khoá phải là no-op, không phải 400; chỉ giá trị KHÁC mới bị từ chối.
 - Nguồn bối cảnh lỗi (Mongo, truy vấn Kelly) không được chặn việc ghi lại một lệnh đã khớp: ảnh chụp để null, không ném. `[BsonIgnore]` cho thuộc tính tính ra (`IsExcludedFromKellyInput`) để không ghi xuống Mongo.
+
+### Tách thống kê theo trạng thái cổng: nhóm "bỏ qua" và "vượt cổng" loại trừ nhau theo cách cờ được đặt (FIFO #23 P1b, 2026-11-29)
+
+- `EvGateSkipped` chỉ được đặt khi KHÔNG có `EvGateReason` (xem `LockEstimateAndRecordGate`), nên hai nhóm không giao nhau trên dữ liệu thật; thứ tự trong `EvStatusClassifier` vẫn được ghim bằng test đặt cờ trực tiếp để một thay đổi cách đặt cờ sau này không làm đổi lặng lẽ nhóm của kế hoạch cũ. Tương tự biên EV = 0: kế hoạch đã khoá với EV = 0 và không lý do luôn là Skipped, nên Passed (EV > 0) chỉ test được bằng cách dựng Estimate trực tiếp.
+- Kế hoạch cũ không có Estimate lẫn cờ không được tính vào "qua cổng" (sẽ làm đẹp số): chúng vào nhóm riêng "không có dữ liệu cổng" để bốn nhóm cộng lại bằng `total.n`.
+- Nhóm rỗng trả `n = 0` và các số vắng mặt, không phải 0: tránh đọc "0% thắng" cho một nhóm chưa có lệnh nào.
