@@ -37,6 +37,7 @@ public class RoutineToolsTests
         var m = typeof(RoutineTools).GetMethod(nameof(RoutineTools.GetDailyRoutine))!;
         var desc = ((System.ComponentModel.DescriptionAttribute)Attribute.GetCustomAttribute(m, typeof(System.ComponentModel.DescriptionAttribute))!).Description;
 
-        desc.Should().Contain("không tạo gì").And.Contain("tự xác nhận không làm mục thành hoàn thành").And.Contain("Chỉ đọc");
+        desc.Should().Contain("không tạo gì").And.Contain("tự xác nhận không làm mục thành hoàn thành").And.Contain("Chỉ đọc")
+            .And.Contain("chỉ mục bắt buộc tính vào tiến độ và chuỗi");
     }
 }

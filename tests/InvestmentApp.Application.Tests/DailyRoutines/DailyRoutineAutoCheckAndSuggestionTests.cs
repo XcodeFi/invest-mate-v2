@@ -292,9 +292,33 @@ public class DailyRoutineAutoCheckAndSuggestionTests
         list.Single().IsSuggested.Should().BeFalse();
     }
 
+    [Fact]
+    public void a_template_without_required_items_reports_progress_over_all_items()
+    {
+        var t = new RoutineTemplate(null, "Tuỳ chọn", "📋", "Research", 10, new List<RoutineItemTemplate>
+        {
+            new() { Index = 0, Label = "a", Group = "g", IsRequired = false },
+            new() { Index = 1, Label = "b", Group = "g", IsRequired = false },
+            new() { Index = 2, Label = "c", Group = "g", IsRequired = false }
+        });
+        var r = DailyRoutine.CreateFromTemplate(Me, Day, t, 0, 0);
+        r.CompleteItem(0);
+
+        var dto = RoutineDtoMapper.Map(r, null);
+
+        dto.RequiredCount.Should().Be(0);
+        dto.ProgressPercent.Should().Be(33.3m);
+    }
+
     // ---------------- công cụ MCP: chỉ đọc
 
-    private GetDailyRoutineForAgentQueryHandler Agent(Mock<IMediator>? mediator = null) => new(_routines.Object, _moods.Object, (mediator ?? new Mock<IMediator>()).Object);
+    private GetDailyRoutineForAgentQueryHandler Agent(Mock<IMediator>? mediator = null, TimeProvider? clock = null)
+        => new(_routines.Object, _moods.Object, (mediator ?? new Mock<IMediator>()).Object, clock);
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     private static string TodayVn => VietnamDate.Today(DateTime.UtcNow).ToString("yyyy-MM-dd");
 
@@ -324,6 +348,41 @@ public class DailyRoutineAutoCheckAndSuggestionTests
         _routines.Verify(x => x.AddAsync(It.IsAny<DailyRoutine>(), It.IsAny<CancellationToken>()), Times.Never);
         _routines.Verify(x => x.UpdateAsync(It.IsAny<DailyRoutine>(), It.IsAny<CancellationToken>()), Times.Never);
         _routines.Verify(x => x.HardDeleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task agent_view_reads_the_vietnam_calendar_day_not_the_utc_day()
+    {
+        // 18:00Z ngày 29/11 là 01:00 sáng 30/11 giờ Việt Nam: phải đọc routine của NGÀY VIỆT NAM (30/11), không phải ngày UTC (29/11).
+        var r = Routine();
+        _routines.Setup(x => x.GetByUserIdAndDateAsync(Me, new DateTime(2026, 11, 30), It.IsAny<CancellationToken>())).ReturnsAsync(r);
+        MoodIs(null);
+
+        var d = await Agent(clock: new FixedClock(new DateTimeOffset(2026, 11, 29, 18, 0, 0, TimeSpan.Zero)))
+            .Handle(new GetDailyRoutineForAgentQuery { UserId = Me }, default);
+
+        d.Exists.Should().BeTrue();
+        d.Date.Should().Be("2026-11-30");
+        _routines.Verify(x => x.GetByUserIdAndDateAsync(Me, new DateTime(2026, 11, 29), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task agent_view_carries_completion_times_and_counts_only_required_items_as_required_progress()
+    {
+        var today = VietnamDate.Today(DateTime.UtcNow);
+        var r = DailyRoutine.CreateFromTemplate(Me, today, Template(), 0, 0);
+        r.CompleteItem(1);   // bắt buộc
+        r.CompleteItem(2);   // tuỳ chọn: CompletedCount = 2 nhưng RequiredCompletedCount = 1
+        _routines.Setup(x => x.GetByUserIdAndDateAsync(Me, today, It.IsAny<CancellationToken>())).ReturnsAsync(r);
+        MoodIs(null);
+        _moods.Setup(m => m.GetByUserAndDateAsync(Me, TodayVn, It.IsAny<CancellationToken>())).ReturnsAsync((MoodCheckIn?)null);
+
+        var d = await Agent().Handle(new GetDailyRoutineForAgentQuery { UserId = Me }, default);
+
+        d.RequiredCompletedCount.Should().Be(1);
+        d.Items[0].CompletedAt.Should().BeNull();
+        d.Items[1].CompletedAt.Should().NotBeNull().And.Be(r.Items[1].CompletedAt);
+        d.Items[2].CompletedAt.Should().NotBeNull().And.Be(r.Items[2].CompletedAt);
     }
 
     [Fact]

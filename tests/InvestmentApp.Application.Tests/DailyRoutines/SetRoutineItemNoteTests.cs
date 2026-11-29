@@ -35,6 +35,28 @@ public class SetRoutineItemNoteTests
     }
 
     [Fact]
+    public async Task the_returned_day_is_mapped_with_the_mood_so_the_auto_check_survives_a_note_save()
+    {
+        var r = DailyRoutine.CreateFromTemplate("u-1", new DateTime(2026, 11, 28), new RoutineTemplate(null, "Mẫu", "📋", "Research", 20,
+            new List<RoutineItemTemplate>
+            {
+                new() { Index = 0, Label = "Ghi tâm trạng", Group = "Sáng", IsRequired = true, Hint = "vì sao", AutoCheck = RoutineAutoCheck.MoodLoggedToday },
+                new() { Index = 1, Label = "b", Group = "Sáng", IsRequired = false }
+            }), 0, 0);
+        _repo.Setup(x => x.GetByIdAsync(r.Id, It.IsAny<CancellationToken>())).ReturnsAsync(r);
+        var checkedAt = new DateTime(2026, 11, 28, 1, 30, 0, DateTimeKind.Utc);
+        _moods.Setup(m => m.GetByUserAndDateAsync("u-1", "2026-11-28", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MoodCheckIn.Create("u-1", "2026-11-28", MoodState.Fomo, checkedAt, MoodChange.SourceWeb));
+
+        var dto = await Sut().Handle(new SetRoutineItemNoteCommand { Id = r.Id, UserId = "u-1", ItemIndex = 1, Note = "điều chỉnh" }, default);
+
+        dto.Items[0].AutoChecked.Should().BeTrue();
+        dto.Items[0].AutoCheckedAt.Should().Be(checkedAt);
+        dto.Items[0].Hint.Should().Be("vì sao");
+        dto.Items[1].Note.Should().Be("điều chỉnh");
+    }
+
+    [Fact]
     public async Task another_users_day_is_refused_and_nothing_is_written()
     {
         var r = Day("u-2");

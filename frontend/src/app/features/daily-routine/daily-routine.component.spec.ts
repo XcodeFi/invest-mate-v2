@@ -154,4 +154,39 @@ describe('DailyRoutineComponent — gợi ý, tự xác nhận, ghi chú, tiến
     expect(svc.completeItem).toHaveBeenCalledWith('r-1', 1, true);
     expect(fixture.componentInstance.routine!.requiredCompletedCount).toBe(1);
   });
+
+  it('hides the auto-check line when autoChecked is false even if a time is still set', () => {
+    const r = routine();
+    r.items[0] = { ...r.items[0], autoChecked: false, autoCheckedAt: '2026-11-30T01:30:00Z' };
+    render(r);
+
+    expect(q('routine-autocheck')).toBeNull();
+  });
+
+  it('replaces the saved note with the editor while it is open (no duplicate note text)', () => {
+    const r = routine();
+    r.items[1] = { ...r.items[1], note: 'giữ nguyên' };
+    render(r);
+    expect(flat(q('routine-note'))).toContain('giữ nguyên');
+
+    fixture.componentInstance.openNote(fixture.componentInstance.routine!.items[1]);
+    fixture.detectChanges();
+
+    expect(q('routine-note')).toBeNull();
+    expect(q('routine-note-input')).not.toBeNull();
+  });
+
+  it('time left uses the REQUIRED completed count, not the all-items count', () => {
+    // 2 bắt buộc, 1 xong; nhưng tổng đã xong là 2 (có một mục tuỳ chọn): kết quả phải theo 1/2, không theo 2/2.
+    render(routine({ requiredCount: 2, requiredCompletedCount: 1, completedCount: 2 }));
+
+    expect(fixture.componentInstance.getEstimatedTimeLeft()).toBe(15);   // mặc định 30 phút x (2-1)/2
+  });
+
+  it('an empty day (no items at all) shows no NaN and no time left', () => {
+    render(routine({ items: [], totalCount: 0, completedCount: 0, requiredCount: 0, requiredCompletedCount: 0, progressPercent: 0 }));
+
+    expect(fixture.componentInstance.getEstimatedTimeLeft()).toBe(0);
+    expect(el().textContent).not.toContain('NaN');
+  });
 });

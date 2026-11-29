@@ -55,17 +55,19 @@ public class GetDailyRoutineForAgentQueryHandler : IRequestHandler<GetDailyRouti
     private readonly IDailyRoutineRepository _routineRepo;
     private readonly IMoodCheckInRepository _moodRepo;
     private readonly IMediator _mediator;
+    private readonly TimeProvider _time;
 
-    public GetDailyRoutineForAgentQueryHandler(IDailyRoutineRepository routineRepo, IMoodCheckInRepository moodRepo, IMediator mediator)
+    public GetDailyRoutineForAgentQueryHandler(IDailyRoutineRepository routineRepo, IMoodCheckInRepository moodRepo, IMediator mediator, TimeProvider? time = null)
     {
         _routineRepo = routineRepo;
         _moodRepo = moodRepo;
         _mediator = mediator;
+        _time = time ?? TimeProvider.System;
     }
 
     public async Task<DailyRoutineForAgentDto> Handle(GetDailyRoutineForAgentQuery request, CancellationToken ct)
     {
-        var today = VietnamDate.Today(DateTime.UtcNow);
+        var today = VietnamDate.Today(_time.GetUtcNow().UtcDateTime);
         var existing = await _routineRepo.GetByUserIdAndDateAsync(request.UserId, today, ct);
         if (existing != null)
             return From(await RoutineDtoMapper.MapAsync(existing, _moodRepo, ct), today);
