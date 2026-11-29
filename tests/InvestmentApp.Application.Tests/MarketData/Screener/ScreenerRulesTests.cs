@@ -334,8 +334,36 @@ public class ScreenerRulesTests
         var r = Run(Snap(NoHoseFlags(),
             Row("A1", icb: "8000"), Row("A2", icb: "8000", roe: 3m), Row("B1", icb: "1000", capBn: 10m)));
 
-        r.SectorCounts["8000"].Should().BeEquivalentTo(new ScreenerSectorCount { Passed = 1, Excluded = 1 });
-        r.SectorCounts["1000"].Should().BeEquivalentTo(new ScreenerSectorCount { Passed = 0, Excluded = 1 });
+        r.SectorCounts["8000"].Should().BeEquivalentTo(new ScreenerSectorCount { Name = "Tài chính", Passed = 1, Excluded = 1 });
+        r.SectorCounts["1000"].Should().BeEquivalentTo(new ScreenerSectorCount { Name = "Nguyên vật liệu", Passed = 0, Excluded = 1 });
+    }
+
+    [Fact]
+    public void a_passed_row_carries_the_sector_name_next_to_the_code_when_the_code_is_verified()
+    {
+        var r = Run(Snap(NoHoseFlags(), Row("VTA", icb: "2770"), Row("UNK", icb: "9999"), Row("NON", icb: null)));
+
+        var byS = r.Passed.ToDictionary(x => x.Symbol);
+        (byS["VTA"].Sector, byS["VTA"].SectorName).Should().Be(("2770", "Vận tải"));
+        (byS["UNK"].Sector, byS["UNK"].SectorName).Should().Be(("9999", null), "mã chưa đối chiếu không có tên, không đoán");
+        byS["NON"].SectorName.Should().BeNull();
+    }
+
+    [Fact]
+    public void sector_counts_carry_the_name_of_a_verified_code_and_only_that()
+    {
+        var r = Run(Snap(NoHoseFlags(), Row("VTA", icb: "2770"), Row("UNK", icb: "9999")));
+
+        r.SectorCounts["2770"].Name.Should().Be("Vận tải");
+        r.SectorCounts["9999"].Name.Should().BeNull();
+    }
+
+    [Fact]
+    public void the_not_available_bucket_has_no_name()
+    {
+        var r = Run(Snap(NoHoseFlags(), Row("NON", icb: null)));
+
+        r.SectorCounts["n/a"].Name.Should().BeNull();
     }
 
     [Fact]

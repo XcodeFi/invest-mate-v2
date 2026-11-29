@@ -26,6 +26,8 @@ import { withPattern } from '../../shared/patterns/pattern-layers';
 import { buildTrapMarkers } from '../../shared/patterns/trap-markers';
 import { SeriesAdjustedNotesComponent } from '../../shared/components/series-adjusted-notes/series-adjusted-notes.component';
 import { buildGroupLayers, TaGroup } from '../../shared/indicators/ta-group-layers';
+import { SymbolPickerComponent } from './symbol-picker.component';
+import { pushRecentSymbol } from './recent-symbols';
 import { buildTimelineQuery, parseTimelineQuery, TimelineUrlState } from './timeline-url-state';
 import { readNow } from '../../shared/indicators/indicator-guides';
 import { sliceSeriesFrom } from '../../shared/indicators/slice-series';
@@ -77,9 +79,11 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
   selector: 'app-symbol-timeline',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, ThesisCardComponent, VndCurrencyPipe, NumMaskDirective, AiChatPanelComponent,
-    IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, TrendTemplateCardComponent, ValuationCardComponent],
+    IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, TrendTemplateCardComponent, SymbolPickerComponent, ValuationCardComponent],
   template: `
-    <div class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Chưa có mã (mở từ menu): chỉ chọn mã, không biểu đồ, không dòng thời gian, không nút thao tác, không gọi dữ liệu -->
+    <app-symbol-picker *ngIf="!symbol"></app-symbol-picker>
+    <div *ngIf="symbol" class="max-w-7xl mx-auto px-4 py-6">
       <!-- Header -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-3">
         <div>
@@ -761,6 +765,7 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     // are still inside the fetched timeline window.
     if (this.reviewTradeId) this.selectedRange = 12;
     if (!this.symbol) return;
+    pushRecentSymbol(this.symbol);
     // Trạng thái trang (range, grp, focus) nằm trên URL: đọc qua queryParamMap (không phải snapshot) để Back và link dán lại đúng trạng thái.
     // Lần phát đầu tiên áp dụng trạng thái ban đầu và tải dữ liệu; các lần sau chỉ áp dụng khoá nào ĐỔI.
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(q => this.onUrlState(parseTimelineQuery(q)));

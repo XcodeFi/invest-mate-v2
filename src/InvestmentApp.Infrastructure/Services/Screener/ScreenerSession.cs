@@ -44,6 +44,22 @@ public static class ScreenerSession
         return byAge < byPreviousOpen ? byAge : byPreviousOpen;
     }
 
+    /// <summary>Đang là ngày giao dịch và chưa tới <paramref name="close"/> (giờ Việt Nam). Dùng để chặn việc làm mới dữ liệu cuối ngày trước giờ chốt.</summary>
+    public static bool IsTradingDayBeforeClose(DateTimeOffset now, TimeOnly close)
+    {
+        var local = now.ToOffset(VietnamOffset).DateTime;
+        return IsTradingDay(DateOnly.FromDateTime(local)) && TimeOnly.FromDateTime(local) < close;
+    }
+
+    /// <summary>Mốc <paramref name="close"/> gần nhất không sau <paramref name="now"/> của một ngày giao dịch (hôm nay nếu đã qua mốc, nếu không thì ngày giao dịch trước).</summary>
+    public static DateTimeOffset LastCloseAtOrBefore(DateTimeOffset now, TimeOnly close)
+    {
+        var local = now.ToOffset(VietnamOffset).DateTime;
+        var date = DateOnly.FromDateTime(local);
+        if (IsTradingDay(date) && TimeOnly.FromDateTime(local) >= close) return At(date, close);
+        return At(PreviousTradingDay(date), close);
+    }
+
     private static bool IsTradingDay(DateOnly d) => d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
 
     private static DateOnly PreviousTradingDay(DateOnly d)

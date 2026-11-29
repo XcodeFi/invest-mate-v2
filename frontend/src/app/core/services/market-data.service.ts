@@ -186,7 +186,10 @@ export interface SignalSetups {
 export interface ScreenerPassedRow {
   symbol: string;
   floor: string;
+  /** Mã ICB của 24hmoney (4 chữ số). */
   sector?: string | null;
+  /** Tên ngành của mã, chỉ khi mã đã được đối chiếu với nguồn; vắng thì chưa có tên (đừng đoán). */
+  sectorName?: string | null;
   adtvBn?: number | null;
   marketCapBn: number;
   priceVnd: number;
@@ -284,7 +287,7 @@ export interface ScreenerResult {
   /** Ghi chú cố định về độ thô của so sánh ngành. */
   industryNote?: string;
   excludedCounts: Record<string, number>;
-  sectorCounts: Record<string, { passed: number; excluded: number }>;
+  sectorCounts: Record<string, { name?: string | null; passed: number; excluded: number }>;
   tradeoffCount: number;
   excludedTotal?: number | null;
   excluded?: { symbol: string; floor: string; reason: string }[] | null;

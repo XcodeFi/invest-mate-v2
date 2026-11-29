@@ -59,7 +59,7 @@ public static class ScreenerRules
             var hoseUnverified = false;
             var failures = Evaluate(row, criteria, floors, statusBySymbol, delisted, snapshot.Hose == null, ref hoseUnverified);
             var sector = string.IsNullOrWhiteSpace(row.IcbGroup) ? "n/a" : row.IcbGroup!;
-            if (!sectors.TryGetValue(sector, out var sectorCount)) sectors[sector] = sectorCount = new ScreenerSectorCount();
+            if (!sectors.TryGetValue(sector, out var sectorCount)) sectors[sector] = sectorCount = new ScreenerSectorCount { Name = IcbNames.NameOf(row.IcbGroup) };
 
             string state;
             string? reason = null;
@@ -225,7 +225,7 @@ public static class ScreenerRules
 
         return new ScreenerPassedRow
         {
-            Symbol = row.Symbol, Floor = row.Floor, Sector = row.IcbGroup, AdtvBn = row.AdtvBn, MarketCapBn = row.MarketCapBn,
+            Symbol = row.Symbol, Floor = row.Floor, Sector = row.IcbGroup, SectorName = IcbNames.NameOf(row.IcbGroup), AdtvBn = row.AdtvBn, MarketCapBn = row.MarketCapBn,
             PriceVnd = row.PriceVnd, Roe = row.Roe, Pe = row.Pe4Q, Rs3m = row.Rs3m,
             Reasons = reasons, Flags = flags, Notes = notes,
             Industry = industry.GetValueOrDefault(row.Symbol)
