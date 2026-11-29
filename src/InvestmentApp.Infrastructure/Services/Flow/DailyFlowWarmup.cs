@@ -100,6 +100,12 @@ public class DailyFlowWarmup : IDailyFlowWarmup
                 _logger.LogInformation("Daily flow warm-up stopped at {Symbol}: {Note}", symbol, stop.Message);
                 return new DailyFlowWarmupOutcome(done, calls, stop.Message);
             }
+            catch (FlowSourceNotConfiguredException)
+            {
+                // Cấu hình địa chỉ gốc thiếu hoặc hỏng: dừng ngay (mã nào cũng sẽ thất bại như nhau), lý do cụ thể đã nằm ở dòng log khởi động.
+                _logger.LogWarning("Daily flow warm-up: the CafeF source has no base address (see the startup log line); nothing was fetched");
+                return new DailyFlowWarmupOutcome(done, calls, "not-configured");
+            }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) when (ex is HttpRequestException or FormatException or System.Text.Json.JsonException
                                           or TaskCanceledException or InvalidOperationException)

@@ -357,6 +357,20 @@ public class DailyFlowWarmupTests
     }
 
     [Fact]
+    public async Task a_source_without_a_base_address_stops_the_run_with_the_not_configured_note()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" });
+        source.Fail = () => new FlowSourceNotConfiguredException();
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("not-configured");
+        outcome.Symbols.Should().Be(0);
+        source.Gets.Should().HaveCount(1, "dừng ngay ở lần gọi đầu, không thử các mã còn lại");
+        store.Data.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task an_http_client_timeout_is_a_source_failure_not_a_cancellation()
     {
         var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "FPT" });

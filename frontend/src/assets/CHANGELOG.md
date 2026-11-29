@@ -2,6 +2,12 @@
 
 ---
 
+## [v2.136.1] — 2026-11-29 · Dòng tiền: nói rõ vì sao nguồn chưa cấu hình
+
+### Sửa lỗi
+
+- Khi địa chỉ gốc của nguồn dòng tiền thiếu hoặc sai định dạng, lượt làm mới nay dừng êm với ghi chú "not-configured" và log khởi động nêu lý do (thiếu, còn nguyên dấu {...}, không phải địa chỉ tuyệt đối), thay vì một lỗi khó hiểu. Giá trị cấu hình không bao giờ được ghi ra log, chỉ có tên máy chủ.
+
 ## [v2.136.0] — 2026-11-29 · Nhiệm vụ hàng ngày: mẫu mới, ngày không có lệnh vẫn đủ, tự xác nhận tâm trạng
 
 ### Thêm mới

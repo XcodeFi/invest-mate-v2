@@ -41,6 +41,7 @@ public class CafefDailyFlowSource : IDailyFlowSource
 
     private async Task<string> GetAsync(string endpoint, string symbol, int pageIndex, int pageSize, CancellationToken ct)
     {
+        if (_http.BaseAddress == null) throw new FlowSourceNotConfiguredException();
         using var response = await _http.GetAsync(BuildPath(endpoint, symbol, pageIndex, pageSize), ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsStringAsync(ct);

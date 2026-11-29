@@ -57,4 +57,6 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 
 **Negative / trade-offs:** phụ thuộc vào ajax không tài liệu (có thể đổi dạng hoặc chặn bất kỳ lúc nào; parser nghiêm khắc nên đổi dạng sẽ làm dừng êm chứ không ghi sai); chỉ ~1 năm lịch sử nên các kiểm chứng sau này nhiều loại sẽ "chưa đủ mẫu"; backfill 60 mã × 6 GET trải nhiều ngày trong trần 200.
 
+**Cập nhật (2026-11-29): chẩn đoán cấu hình.** Địa chỉ gốc đọc qua `CafefSourceConfig.TryResolveBaseAddress` (cắt khoảng trắng và dấu nháy; lý do: ok, missing, placeholder, not-absolute), khởi động log một dòng chỉ có host hoặc lý do kèm độ dài giá trị thô (không bao giờ in giá trị). Nguồn không có địa chỉ gốc thì lượt làm mới dừng ngay với ghi chú `not-configured`, thay vì ném `InvalidOperationException` rồi bị gộp vào `source-failed`.
+
 **Việc cần làm trước khi triển khai:** đặt biến môi trường `ExternalApis__Cafef__BaseUrl` (địa chỉ gốc CafeF) trên Cloud Run; chưa đặt thì kho không được làm mới (không lỗi).
