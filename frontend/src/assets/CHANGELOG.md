@@ -2,6 +2,20 @@
 
 ---
 
+## [v2.130.3] — 2026-11-29 · Cảnh báo giá nay thật sự được kiểm tra
+
+### Sửa lỗi
+
+- **Cảnh báo do bạn tạo trước đây không bao giờ bắn** (không có nơi nào gọi bộ đánh giá). Nay mọi quy tắc đang bật được kiểm tra **mỗi lần job giá chạy**, ngay sau khi giá được lưu. Job giá cũng lấy giá cho mã của quy tắc cảnh báo giá và của kế hoạch đang chạy, kể cả mã bạn chưa có giao dịch.
+- **Giá cũ không còn kích hoạt cảnh báo**: chỉ dùng giá của phiên gần nhất đã kết thúc (sau 15:30, thứ Hai đến thứ Sáu); giá cũ hơn thì quy tắc ghi "chưa có giá mới" và không bắn.
+- **Bắn một lần**: quy tắc bắn xong thì chuyển "Đã bắn: cần theo dõi lại"; bấm **Theo dõi lại** (hoặc đổi ngưỡng/điều kiện) để bắn tiếp, không còn lặp lại mỗi lần job chạy.
+- **Ngưỡng được điều chỉnh theo sự kiện quyền** (chia tách, thưởng, cổ tức tiền) có ngày GDKHQ sau lúc bạn đặt ngưỡng, như cắt lỗ của vị thế, để không báo nhầm sau ngày điều chỉnh giá. Chỉ dùng sự kiện của danh mục của chính bạn.
+- Nội dung cảnh báo ghi giá và **"Giá cập nhật lúc job dd/MM HH:mm"**. Nhãn trạng thái nay trung thực: **"Đang theo dõi — kiểm tra mỗi lần job giá chạy"** (thay cho "Active"), kèm dòng giải thích rằng đây không phải cảnh báo thời gian thực (cần báo giá tức thời thì dùng ứng dụng 24hmoney), và lần kiểm tra gần nhất của từng quy tắc.
+- Kênh **Email** không có bộ gửi nên đã bỏ khỏi form; quy tắc cũ chọn Email vẫn chạy như Trong ứng dụng.
+- **MCP** `list_alert_rules` có thêm `isArmed`, `lastCheckedAt`, `lastCheckNote` và mô tả trung thực về thời điểm kiểm tra.
+
+---
+
 ## [v2.130.2] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
 
 ### Sửa lỗi

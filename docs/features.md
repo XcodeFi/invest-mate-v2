@@ -1860,3 +1860,5 @@ Lịch 2026 seed sẵn 12 phiên: 01/01; 16–20/02 (Tết Bính Ngọ); 27/04; 
 ## Giao diện sáng/tối (2026-11-28)
 
 Ứng dụng mở ở **chế độ tối** theo mặc định; nút ☀️/🌙 trên header đổi qua lại và nhớ lựa chọn trên trình duyệt (localStorage). Lớp giao diện toàn cục `dark-theme.css` ánh xạ các màu sáng của Tailwind; biểu đồ nến và Chart.js đổi màu theo. Chế độ sáng giữ nguyên. Xem `docs/architecture.md` (ThemeService) và CHANGELOG v2.111.0.
+
+**Cảnh báo giá thật sự chạy (2026-11-29, FIFO #25 PR-A, v2.130.3):** quy tắc cảnh báo của người dùng được kiểm tra mỗi lần job giá chạy (không theo thời gian thực), bằng giá phiên gần nhất đã kết thúc; giá cũ thì "chưa có giá mới" và không bắn; bắn một lần rồi "Theo dõi lại"; ngưỡng điều chỉnh theo sự kiện quyền; nội dung ghi "Giá cập nhật lúc job dd/MM HH:mm"; nhãn "Đang theo dõi — kiểm tra mỗi lần job giá chạy"; bỏ kênh Email. MCP `list_alert_rules` có `isArmed`, `lastCheckedAt`, `lastCheckNote`.

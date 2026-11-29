@@ -231,3 +231,11 @@ Tóm tắt 3 trụ:
 - Ba điểm cuối cho ba đơn vị khác nhau: GDKhoiNgoai và GDTuDoanh trả ĐỒNG ĐẦY ĐỦ, PriceHistory trả giá trị khớp lệnh và thoả thuận bằng TỶ đồng (và giá bằng nghìn đồng). Nhân tỷ ở đúng một nơi (parser) và khoá bằng bản chụp thật + kiểm chéo giá × khối lượng. `TotalCount` của PriceHistory (244) khác hai nguồn kia (246): không giả định ba nguồn cùng độ dài, gộp theo ngày và để trường thiếu là null.
 - Dòng tiền là số CHƯA điều chỉnh: không bao giờ chia cho giá điều chỉnh. Gộp theo ngày bỏ qua (không điền 0) ngày thiếu ở một phía; ghi một ngày lại không được xoá trường mà nguồn tạm thiếu.
 - Nguồn không tài liệu có thể đổi dạng hoặc chặn bất kỳ lúc nào: mỗi GET đếm ngân sách ngày (bền, cho cả lần khởi động lại), gặp lỗi là dừng lượt và không thử lại trong lượt, ghi mã chỉ khi cả ba nguồn đã xong, không đổi StartDate để đào sâu. Chưa có địa chỉ gốc trong cấu hình thì nguồn tắt êm (không phải lỗi khởi động).
+
+### Cảnh báo "Active" mà không bao giờ bắn: không có người gọi bộ đánh giá (FIFO #25 PR-A, 2026-11-29)
+
+- `IAlertEvaluationService.EvaluateRulesAsync` có đủ logic và test nhưng KHÔNG có nơi nào trong sản phẩm gọi nó, nên mọi quy tắc người dùng tạo đều im lặng suốt thời gian dài. Một dịch vụ có test xanh chưa chứng minh nó chạy: khi thêm tính năng "có điều kiện kích hoạt", kiểm tra luôn có caller thật (job, handler) và có test cho điểm nối đó.
+- Giá lưu là một dòng mỗi ngày (`StockPrice` upsert theo mã + ngày) và truy vấn "mới nhất" không kiểm tuổi: dùng thẳng thì giá của vài ngày trước kích hoạt cảnh báo như thể "bây giờ". Cần cận tuổi theo phiên (phiên gần nhất đã kết thúc, 15:30 giờ VN) và ghi "chưa có giá mới" thay vì im lặng.
+- Job giá chỉ lấy mã từ giao dịch: quy tắc cho mã chưa mua và kế hoạch chưa khớp không bao giờ có giá. Mã bổ sung đọc lỗi thì không được làm mất việc chụp giá của mã có giao dịch.
+- Ngưỡng là giá tuyệt đối lúc đặt: qua ngày GDKHQ giá thị trường đã điều chỉnh nên phải điều chỉnh ngưỡng (mốc `ThresholdSetAt`, KHÔNG phải `UpdatedAt` vì đổi tên hay bật/tắt cũng làm nó nhảy), chỉ bằng sự kiện của danh mục của chính chủ quy tắc và bỏ trùng giữa các danh mục.
+- Bắn một lần: không có trạng thái "đã bắn" thì mỗi lần job lại bắn lại. Ghi lịch sử TRƯỚC khi tắt đạn: lỗi ghi lịch sử thì quy tắc còn lên đạn để thử lại; ngược lại sẽ mất cảnh báo.
