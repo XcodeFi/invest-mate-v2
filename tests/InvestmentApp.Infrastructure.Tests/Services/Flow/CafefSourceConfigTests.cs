@@ -14,6 +14,8 @@ public class CafefSourceConfigTests
     [InlineData("\"\"", "missing")]
     [InlineData("{ExternalApis__Cafef__BaseUrl}", "placeholder")]
     [InlineData(" {ExternalApis__Cafef__BaseUrl} ", "placeholder")]
+    [InlineData("{abc", "not-absolute")]      // chỉ MỘT đầu ngoặc nhọn không phải placeholder
+    [InlineData("abc}", "not-absolute")]
     [InlineData("cafef.vn", "not-absolute")]
     [InlineData("/du-lieu", "not-absolute")]
     [InlineData("ftp://cafef.vn", "not-absolute")]
@@ -102,6 +104,13 @@ public class CafefSourceConfigTests
 
         line.Should().Be("CafeF flow source: NOT configured (invalid-host, raw length 17, non-ascii 1)");
         line.Should().NotContain("\u200B");
+    }
+
+    [Fact]
+    public void a_latin_1_character_counts_as_non_ascii()
+    {
+        // U+00E9 nằm trong 128..255: ngưỡng đếm phải là > 127, không phải > 255.
+        CafefSourceConfig.Describe("https://café.vn").Should().Be("CafeF flow source: NOT configured (invalid-host, raw length 15, non-ascii 1)");
     }
 
     [Fact]
