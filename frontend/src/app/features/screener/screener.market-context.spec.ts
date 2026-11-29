@@ -131,6 +131,12 @@ describe('ScreenerComponent: bối cảnh VN-Index và sức mạnh nhóm ngành
     expect(flat(q('screener-sector-population'))).toContain('không xếp hạng các ngành');
   });
 
+  it('the population header states how many symbols lack a trend rank, from the payload and never a fixed zero', () => {
+    render(result({ sectors: { populationN: 900, populationMissingTrend: 37, populationMedianRs3m: 50.5, minSectorN: 15, note: 'n', sectors: [] } }));
+
+    expect(flat(q('screener-sector-population'))).toContain('thiếu xu hướng: 37)');
+  });
+
   it('shows each row the sector median beside its sector, "ít mã" for a small sector, and nothing for an old payload', () => {
     render(result());
 
