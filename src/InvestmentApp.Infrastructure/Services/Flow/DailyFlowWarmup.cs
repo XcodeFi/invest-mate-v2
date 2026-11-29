@@ -13,7 +13,7 @@ public class DailyFlowOptions
 
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Số mã làm mới tối đa mỗi lượt job giá (job chạy theo giờ; vài mã mỗi lượt trải việc ra nhiều lượt sau 15:30).</summary>
+    /// <summary>Số mã làm mới tối đa mỗi lượt (job dòng tiền chạy theo giờ; vài mã mỗi lượt trải việc ra nhiều lượt sau 15:30).</summary>
     public int SymbolsPerRun { get; set; } = 8;
 
     /// <summary>Trần số GET tới nguồn mỗi ngày Việt Nam, cho mọi mã cộng lại. Làm mới hằng ngày 3 × 60 = 180 nằm trong trần.</summary>
@@ -34,7 +34,7 @@ public class DailyFlowOptions
 }
 
 /// <summary>
-/// Làm mới dòng tiền hằng ngày (ADR-0023). Chạy ở job giá có sẵn, CHỈ sau 15:30 giờ Việt Nam; mỗi mã tối đa một lần mỗi ngày giao dịch.
+/// Làm mới dòng tiền hằng ngày (ADR-0023). Chạy ở job riêng `/internal/jobs/daily-flow` (cập nhật 2026-11-29; lượt gọi ở cuối job giá vẫn còn nhưng không bao giờ làm việc), CHỈ sau 15:30 giờ Việt Nam; mỗi mã tối đa một lần mỗi ngày giao dịch.
 /// Lần đầu của một mã: lấy ngược tối đa 2 trang mỗi nguồn. Các lần sau: một trang nhỏ mỗi nguồn rồi gộp theo ngày.
 /// Mỗi GET đều trừ ngân sách ngày; hết ngân sách hoặc gặp lỗi nguồn là dừng lượt (không thử lại trong lượt, không đổi StartDate để đào sâu).
 /// Một mã chỉ được ghi khi CẢ BA nguồn đều lấy xong (tất cả-hoặc-không), nên không bao giờ lưu nửa chừng.

@@ -230,7 +230,7 @@ builder.Services.AddHttpClient<IDailyFlowSource, InvestmentApp.Infrastructure.Se
     if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)) client.BaseAddress = uri;
     client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("ExternalApis:Cafef:TimeoutSeconds", 15));
 });
-builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới sau 15:30 qua job giá, tắt bằng DailyFlow__Enabled=false
+builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới sau 15:30 qua job dòng tiền riêng (/internal/jobs/daily-flow), tắt bằng DailyFlow__Enabled=false
 builder.Services.AddScoped<ISignalSeriesWarmup, SignalSeriesWarmup>();   // lấy trước chuỗi giá VN30 qua job prices (S3), tắt bằng SignalWarmup__Enabled=false
 builder.Services.AddScoped<ISnapshotService, SnapshotService>();
 builder.Services.AddScoped<ICashFlowAdjustedReturnService, CashFlowAdjustedReturnService>();

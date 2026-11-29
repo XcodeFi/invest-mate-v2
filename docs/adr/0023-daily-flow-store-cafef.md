@@ -28,7 +28,7 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - `CafefFlowParser` chuẩn hoá về đồng đầy đủ và số cổ phiếu (tỷ đồng × 1e9), khoá bằng bản chụp thật của test. Trang sai dạng hoặc `Success` khác true là ném lỗi, không trả một phần.
 - `DailyFlowBar`: số CHƯA điều chỉnh; trường thiếu là null; gộp ba nguồn theo ngày bằng hàm thuần (bỏ qua, không điền 0, ngày thiếu ở một phía); gộp vào bản đã lưu theo ngày (trường mới ghi đè, trường nguồn tạm thiếu giữ bản cũ).
 - Collection `daily_flow_series`, mỗi mã một bản ghi (`_id` = mã), PascalCase, Decimal128, tối đa 600 phiên.
-- Làm mới CHỈ ở job giá có sẵn (cùng đường với lấy trước chuỗi giá), CHỈ sau 15:30 giờ Việt Nam (đồng hồ phiên của ADR-0022), mỗi mã tối đa một lần mỗi ngày giao dịch. Mã theo dõi: VN30 + mọi watchlist + vị thế mở, tối đa 60. Lần đầu một mã: tối đa 2 trang × 3 nguồn; các lần sau 1 trang nhỏ × 3 nguồn (trang hai chỉ khi trang một không chạm ngày đã lưu).
+- (Thay đổi: xem Cập nhật 2026-11-29) Làm mới CHỈ ở job giá có sẵn (cùng đường với lấy trước chuỗi giá), CHỈ sau 15:30 giờ Việt Nam (đồng hồ phiên của ADR-0022), mỗi mã tối đa một lần mỗi ngày giao dịch. Mã theo dõi: VN30 + mọi watchlist + vị thế mở, tối đa 60. Lần đầu một mã: tối đa 2 trang × 3 nguồn; các lần sau 1 trang nhỏ × 3 nguồn (trang hai chỉ khi trang một không chạm ngày đã lưu).
 - Ngân sách: trần 200 GET mỗi ngày Việt Nam, đếm bền ở `job_state` (nguyên tử). Hết ngân sách hoặc gặp lỗi nguồn là dừng lượt, không thử lại trong lượt. Mã chỉ được ghi khi cả ba nguồn xong.
 - Không có đường đọc API trong F1 (không thể trả 500 vì nguồn chết). Phần đọc dành cho F2 sẽ chỉ đọc kho, kèm "dữ liệu dòng tiền đến ngày X" và ẩn êm khi nguồn tạm không có.
 

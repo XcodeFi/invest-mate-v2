@@ -24,6 +24,10 @@ public class InternalJobsController : ControllerBase
     private readonly IScenarioEvaluationService _scenarioService;
     private readonly IDailyFlowWarmup _flowWarmup;
     private readonly ILogger<InternalJobsController> _logger;
+    private readonly TimeSpan _flowTimeout;
+
+    /// <summary>Hạn của một lượt dòng tiền: cùng hạn với lượt gọi trong job giá, thấp hơn hạn 180s của Cloud Scheduler và 300s của Cloud Run.</summary>
+    public static readonly TimeSpan FlowTimeout = InvestmentApp.Infrastructure.Services.PriceSnapshotJobService.DefaultFlowTimeout;
 
     public InternalJobsController(
         IPriceSnapshotJobService priceJob,
@@ -31,7 +35,8 @@ public class InternalJobsController : ControllerBase
         ICurrencyService currencyService,
         IScenarioEvaluationService scenarioService,
         IDailyFlowWarmup flowWarmup,
-        ILogger<InternalJobsController> logger)
+        ILogger<InternalJobsController> logger,
+        TimeSpan? flowTimeout = null)
     {
         _priceJob = priceJob;
         _snapshotService = snapshotService;
@@ -39,6 +44,7 @@ public class InternalJobsController : ControllerBase
         _scenarioService = scenarioService;
         _flowWarmup = flowWarmup;
         _logger = logger;
+        _flowTimeout = flowTimeout ?? FlowTimeout;
     }
 
     [HttpPost("prices")]
@@ -81,7 +87,19 @@ public class InternalJobsController : ControllerBase
     public async Task<IActionResult> RunDailyFlow(CancellationToken cancellationToken)
     {
         _logger.LogInformation("InternalJobs.daily-flow triggered");
-        var outcome = await _flowWarmup.RunAsync(cancellationToken);
-        return Ok(outcome);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(_flowTimeout);
+        try
+        {
+            var outcome = await _flowWarmup.RunAsync(cts.Token);
+            return Ok(outcome);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException)
+        {
+            // Hạn nội bộ: trả 200 để Cloud Scheduler không thử lại dồn dập; mã nào đã ghi thì giữ, lượt sau làm tiếp.
+            _logger.LogWarning("InternalJobs.daily-flow exceeded {Seconds}s and was cut off", _flowTimeout.TotalSeconds);
+            return Ok(new DailyFlowWarmupOutcome(0, 0, "timed-out"));
+        }
     }
 }
