@@ -92,6 +92,17 @@ public interface IFlowCallBudget
 }
 
 /// <summary>
+/// Đánh dấu "mã này đã lỗi nguồn hôm nay" theo ngày Việt Nam (tự hết hạn khi sang ngày mới): một mã hỏng không được chặn cả lượt làm mới, cũng không bị thử lại cả ngày.
+/// </summary>
+public interface IFlowFailureMarks
+{
+    Task MarkFailedAsync(DateTime vnDay, string symbol, CancellationToken ct = default);
+
+    /// <summary>Các mã trong <paramref name="symbols"/> đã bị đánh dấu lỗi trong ngày Việt Nam này (đọc MỘT lần cho cả lượt).</summary>
+    Task<IReadOnlySet<string>> GetFailedAsync(DateTime vnDay, IReadOnlyCollection<string> symbols, CancellationToken ct = default);
+}
+
+/// <summary>
 /// Một mã được theo dõi dòng tiền. <paramref name="Tier"/>: 1 = vị thế đang mở, 2 = nằm trong watchlist, 3 = có người xem hoặc yêu cầu trong 14 ngày gần đây.
 /// <paramref name="Requested"/>: có người xem mã này khi chưa có dữ liệu dòng tiền (trong cửa sổ 14 ngày).
 /// </summary>
@@ -124,7 +135,7 @@ public interface IFlowSymbolInterest
 
 public sealed record DailyFlowWarmupOutcome(int Symbols, int Calls, string Note);
 
-/// <summary>Lượt làm mới dòng tiền chạy theo job dòng tiền riêng, chỉ sau 15:30 giờ Việt Nam. Mọi lỗi đều không được làm hỏng job gọi nó.</summary>
+/// <summary>Lượt làm mới dòng tiền chạy theo job dòng tiền riêng: sau 15:30 giờ Việt Nam làm mới mọi mã đến hạn; trước 15:30 chỉ lấy ngược mã đã được yêu cầu mà chưa có dữ liệu. Mọi lỗi đều không được làm hỏng job gọi nó.</summary>
 public interface IDailyFlowWarmup
 {
     Task<DailyFlowWarmupOutcome> RunAsync(CancellationToken ct = default);

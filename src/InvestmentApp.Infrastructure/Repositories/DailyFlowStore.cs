@@ -198,6 +198,40 @@ public class FlowSymbolInterestStore : IFlowSymbolInterest
     private static string Normalize(string symbol) => symbol.ToUpperInvariant().Trim();
 }
 
+/// <summary>Đánh dấu mã lỗi nguồn theo ngày Việt Nam (collection <c>job_state</c>, khoá <c>daily-flow-fail:{yyyy-MM-dd}:{mã}</c>); không đổi schema, tự hết tác dụng khi sang ngày mới.</summary>
+public class FlowFailureMarkStore : IFlowFailureMarks
+{
+    private const int DuplicateKey = 11000;
+    private readonly IMongoCollection<JobStateDocument> _collection;
+
+    public FlowFailureMarkStore(IMongoDatabase database)
+    {
+        _collection = database.GetCollection<JobStateDocument>(WarmupCallBudgetStore.CollectionName);
+    }
+
+    public static string KeyFor(DateTime vnDay, string symbol) => $"daily-flow-fail:{vnDay:yyyy-MM-dd}:{symbol}";
+
+    public async Task MarkFailedAsync(DateTime vnDay, string symbol, CancellationToken ct = default)
+    {
+        var id = KeyFor(vnDay, symbol);
+        try
+        {
+            await _collection.ReplaceOneAsync(d => d.Id == id, new JobStateDocument { Id = id, Calls = 1 }, new ReplaceOptions { IsUpsert = true }, ct);
+        }
+        catch (MongoWriteException ex) when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey) { }
+        catch (MongoCommandException ex) when (ex.Code == DuplicateKey) { }
+    }
+
+    public async Task<IReadOnlySet<string>> GetFailedAsync(DateTime vnDay, IReadOnlyCollection<string> symbols, CancellationToken ct = default)
+    {
+        if (symbols.Count == 0) return new HashSet<string>(StringComparer.Ordinal);
+        var byId = symbols.Distinct(StringComparer.Ordinal).ToDictionary(s => KeyFor(vnDay, s), s => s, StringComparer.Ordinal);
+        var ids = byId.Keys.ToList();
+        var found = await _collection.Find(d => ids.Contains(d.Id)).Project(d => d.Id).ToListAsync(ct);
+        return found.Where(byId.ContainsKey).Select(id => byId[id]).ToHashSet(StringComparer.Ordinal);
+    }
+}
+
 /// <summary>Bộ đếm GET tới nguồn dòng tiền theo ngày Việt Nam, cùng cơ chế nguyên tử với ngân sách lấy trước chuỗi giá (collection <c>job_state</c>, khoá riêng).</summary>
 public class FlowCallBudgetStore : IFlowCallBudget
 {

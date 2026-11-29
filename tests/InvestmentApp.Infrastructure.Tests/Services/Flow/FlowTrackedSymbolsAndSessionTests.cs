@@ -1,5 +1,6 @@
 using FluentAssertions;
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.MarketData.Flow;
 using InvestmentApp.Domain.Constants;
 using InvestmentApp.Domain.Entities;
 using InvestmentApp.Domain.ValueObjects;
@@ -91,6 +92,159 @@ public class FlowTrackedSymbolsAndSessionTests
         symbols["PPP"].Tier.Should().Be(1);
         symbols["WWW"].Requested.Should().BeFalse();
         symbols.Should().NotContainKey("OLDREQ", "mối quan tâm cũ hơn 14 ngày không còn được theo dõi");
+    }
+
+    [Fact]
+    public async Task A_request_older_than_14_days_with_a_recent_view_is_not_flagged_as_requested()
+    {
+        var sut = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(), new FlowInterest("VIEW", Now.AddDays(-1), Now.AddDays(-20)));
+
+        var symbols = await sut.GetAsync(60);
+
+        symbols.Should().ContainSingle().Which.Requested.Should().BeFalse("yêu cầu cũ hơn 14 ngày không còn là yêu cầu, dù mã vừa được xem");
+    }
+
+    [Fact]
+    public async Task The_14_day_window_includes_exactly_14_days_old_and_excludes_one_minute_older()
+    {
+        FlowInterestPolicy.WindowDays.Should().Be(14);
+        var sut = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(),
+            new FlowInterest("EDGE", Now.AddDays(-14), null), new FlowInterest("OUT", Now.AddDays(-14).AddMinutes(-1), null),
+            new FlowInterest("REQEDGE", null, Now.AddDays(-14)), new FlowInterest("REQOUT", null, Now.AddDays(-14).AddMinutes(-1)));
+
+        var symbols = (await sut.GetAsync(60)).Select(s => s.Symbol).ToList();
+
+        symbols.Should().BeEquivalentTo(new[] { "EDGE", "REQEDGE" });
+    }
+
+    [Fact]
+    public async Task A_dead_interest_store_costs_only_tier_three_positions_and_watchlists_are_still_tracked()
+    {
+        var (sut, interest) = BuildWithInterest(new[] { Watch(false, "WWW") }, new[] { T("PPP", TradeType.BUY, 10) });
+        interest.Setup(i => i.GetRecentAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("db"));
+
+        var symbols = await sut.GetAsync(60);
+
+        symbols.Select(s => s.Symbol).Should().Equal("PPP", "WWW");
+        symbols.Should().OnlyContain(s => !s.Requested);
+    }
+
+    [Fact]
+    public async Task A_failing_trade_repository_is_not_swallowed_the_catch_covers_only_the_interest_store()
+    {
+        var w = new Mock<IWatchlistRepository>();
+        w.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<Watchlist>());
+        var t = new Mock<ITradeRepository>();
+        t.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("trades down"));
+        var i = new Mock<IFlowSymbolInterest>();
+        i.Setup(x => x.GetRecentAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<FlowInterest>());
+        var sut = new FlowTrackedSymbols(w.Object, t.Object, i.Object, new FixedClock(Now));
+
+        await FluentActions.Awaiting(() => sut.GetAsync(60)).Should().ThrowAsync<InvalidOperationException>().WithMessage("trades down");
+    }
+
+    [Fact]
+    public async Task A_cancelled_request_is_not_swallowed_by_the_interest_store_catch()
+    {
+        var (sut, interest) = BuildWithInterest(Array.Empty<Watchlist>(), Array.Empty<Trade>());
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        interest.Setup(i => i.GetRecentAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ThrowsAsync(new OperationCanceledException(cts.Token));
+
+        await FluentActions.Awaiting(() => sut.GetAsync(60, cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task Interest_rows_with_an_empty_symbol_are_dropped_and_padded_lowercase_ones_are_normalised()
+    {
+        var sut = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(),
+            new FlowInterest("", Now.AddDays(-1), null), new FlowInterest("   ", Now.AddDays(-1), Now.AddHours(-1)),
+            new FlowInterest(" req ", Now.AddDays(-1), Now.AddHours(-1)));
+
+        var symbols = await sut.GetAsync(60);
+
+        symbols.Should().ContainSingle();
+        symbols[0].Symbol.Should().Be("REQ");
+        symbols[0].Requested.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Positions_and_watchlist_symbols_are_normalised_and_blank_ones_are_ignored()
+    {
+        var sut = Build(new[] { Watch(false, " fpt ", "  ", "") }, new[] { T(" vcb ", TradeType.BUY, 10), T("  ", TradeType.BUY, 10) });
+
+        (await sut.GetAsync(60)).Select(s => s.Symbol).Should().Equal("VCB", "FPT");
+    }
+
+    [Fact]
+    public async Task Interest_with_the_same_timestamp_is_ordered_by_symbol()
+    {
+        var sut = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(),
+            new FlowInterest("CCC", Now.AddDays(-1), null), new FlowInterest("AAA", Now.AddDays(-1), null), new FlowInterest("BBB", Now.AddDays(-1), null));
+
+        (await sut.GetAsync(60)).Select(s => s.Symbol).Should().Equal("AAA", "BBB", "CCC");
+    }
+
+    // ---------------- chỗ dành riêng cho mã được yêu cầu (tầng ba), kể cả khi tầng một và hai đã đầy
+
+    private static string[] Many(string prefix, int n) => Enumerable.Range(0, n).Select(i => $"{prefix}{i:000}").ToArray();
+
+    [Fact]
+    public async Task A_requested_symbol_still_gets_a_slot_when_positions_and_watchlists_already_fill_the_cap()
+    {
+        var sut = Build(new[] { Watch(false, Many("W", 60)) }, Array.Empty<Trade>(), new FlowInterest("REQ", Now.AddHours(-1), Now.AddHours(-1)));
+
+        var symbols = await sut.GetAsync(60);
+
+        symbols.Should().HaveCount(60);
+        symbols.Should().Contain(s => s.Symbol == "REQ" && s.Tier == 3 && s.Requested);
+        symbols.Count(s => s.Tier == 2).Should().Be(59);
+    }
+
+    [Fact]
+    public async Task With_nothing_requested_positions_and_watchlists_keep_all_60_slots_even_if_symbols_were_only_viewed()
+    {
+        var sut = Build(new[] { Watch(false, Many("W", 60)) }, Array.Empty<Trade>(), new FlowInterest("VIEWED", Now.AddHours(-1), null));
+
+        var symbols = await sut.GetAsync(60);
+
+        symbols.Should().HaveCount(60);
+        symbols.Should().OnlyContain(s => s.Tier == 2, "không có yêu cầu thì không chừa chỗ");
+    }
+
+    [Fact]
+    public async Task The_reserve_is_at_most_five_slots_and_goes_to_the_most_recent_requests()
+    {
+        var requests = Enumerable.Range(0, 7).Select(i => new FlowInterest($"REQ{i}", Now.AddDays(-1), Now.AddHours(-(i + 1)))).ToArray();
+        var sut = Build(new[] { Watch(false, Many("W", 100)) }, Array.Empty<Trade>(), requests);
+
+        var symbols = await sut.GetAsync(60);
+
+        symbols.Should().HaveCount(60);
+        symbols.Count(s => s.Tier == 2).Should().Be(55, "tối đa 5 chỗ dành cho yêu cầu");
+        symbols.Where(s => s.Tier == 3).Select(s => s.Symbol).Should().Equal("REQ0", "REQ1", "REQ2", "REQ3", "REQ4");
+    }
+
+    [Fact]
+    public async Task The_reserve_equals_the_number_of_requests_when_fewer_than_five_and_requests_already_in_a_tier_do_not_count()
+    {
+        var requests = new[] { new FlowInterest("REQA", Now.AddDays(-1), Now.AddHours(-1)), new FlowInterest("REQB", Now.AddDays(-1), Now.AddHours(-2)),
+            new FlowInterest("W000", Now.AddDays(-1), Now.AddHours(-3)) };   // W000 đã nằm trong watchlist: không cần chỗ riêng
+        var sut = Build(new[] { Watch(false, Many("W", 100)) }, Array.Empty<Trade>(), requests);
+
+        var symbols = await sut.GetAsync(60);
+
+        symbols.Count(s => s.Tier == 2).Should().Be(58, "chỉ REQA và REQB cần chỗ: 60 − 2");
+        symbols.Where(s => s.Tier == 3).Select(s => s.Symbol).Should().Equal("REQA", "REQB");
+    }
+
+    [Fact]
+    public async Task Requested_tier_three_symbols_come_before_merely_viewed_ones_even_if_viewed_more_recently()
+    {
+        var sut = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(),
+            new FlowInterest("VIEW", Now.AddMinutes(-5), null), new FlowInterest("REQ", Now.AddDays(-2), Now.AddDays(-2)));
+
+        (await sut.GetAsync(60)).Select(s => s.Symbol).Should().Equal("REQ", "VIEW");
     }
 
     [Fact]

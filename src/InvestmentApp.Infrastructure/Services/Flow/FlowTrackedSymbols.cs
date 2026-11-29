@@ -23,6 +23,9 @@ public class FlowTrackedSymbols : IFlowTrackedSymbols
         _time = time;
     }
 
+    /// <summary>Số chỗ tối đa dành riêng cho mã được yêu cầu (tầng ba) khi tầng một và hai đã đầy.</summary>
+    public const int ReservedForRequests = 5;
+
     public async Task<IReadOnlyList<FlowTrackedSymbol>> GetAsync(int max, CancellationToken ct = default)
     {
         if (max <= 0) return Array.Empty<FlowTrackedSymbol>();
@@ -53,9 +56,20 @@ public class FlowTrackedSymbols : IFlowTrackedSymbols
             .OrderBy(s => s, StringComparer.Ordinal);
         foreach (var s in watch) Add(s!, 2);
 
-        foreach (var i in interest.OrderByDescending(i => Latest(i)).ThenBy(i => i.Symbol, StringComparer.Ordinal)) Add(i.Symbol, 3);
+        // Chỗ dành riêng: mã được yêu cầu mà chưa nằm ở tầng một hay hai luôn có chỗ dù hai tầng đó đã đầy, tối đa ReservedForRequests chỗ.
+        // Không có yêu cầu thì hai tầng giữ đủ `max`. Quá ReservedForRequests yêu cầu mới khi hai tầng đầy thì phần dư chờ (ADR-0023).
+        var waiting = interest.Count(i => requested.Contains(i.Symbol) && !seen.Contains(i.Symbol));
+        var head = result.Take(Math.Max(0, max - Math.Min(ReservedForRequests, waiting))).ToList();
+        var kept = new HashSet<string>(head.Select(h => h.Symbol), StringComparer.Ordinal);
 
-        return result.Take(max).ToList();
+        // Tầng ba: mã đã yêu cầu trước (đang chờ dữ liệu), rồi lần quan tâm gần nhất, rồi theo mã.
+        foreach (var i in interest.OrderByDescending(i => requested.Contains(i.Symbol)).ThenByDescending(i => Latest(i)).ThenBy(i => i.Symbol, StringComparer.Ordinal))
+        {
+            if (head.Count >= max) break;
+            if (kept.Add(i.Symbol)) head.Add(new FlowTrackedSymbol(i.Symbol, 3, requested.Contains(i.Symbol)));
+        }
+
+        return head;
     }
 
     /// <summary>Kho mối quan tâm hỏng thì vị thế và watchlist vẫn được theo dõi (chỉ mất tầng ba), không làm hỏng cả lượt.</summary>

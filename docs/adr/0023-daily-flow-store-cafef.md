@@ -68,6 +68,11 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - **Thứ tự làm mới**: mã đã yêu cầu mà chưa có dữ liệu đứng ĐẦU (kể cả tầng ba), rồi theo tầng, rồi mã chưa có bản lưu hoặc chưa lấy đủ, rồi cũ nhất.
 - **Ngoại lệ trước giờ đóng cửa**: người dùng đang chờ nên không đợi đến 15:30. Trong ngày giao dịch TRƯỚC 15:30, lượt làm mới VẪN chạy nhưng chỉ cho mã vừa là đã yêu cầu vừa ở phiên bản lấy ngược 0 (chưa có dữ liệu), ở chế độ lấy ngược, và bỏ mọi hàng có ngày là hôm nay (giờ VN) vì mới có nửa phiên. `refreshedAt` vì thế còn trước mốc đóng cửa của hôm nay, nên lượt làm mới thường sau 15:30 thêm hàng hôm nay. Mọi mã khác vẫn bị cổng "before-close" chặn. Ngân sách ngày, `BackfillSymbolsPerRun`, hạn bắt đầu 75 giây và `not-configured` áp dụng nguyên vẹn.
 
+### Vòng 1 của review (2026-11-29): mã lỗi không chặn cả lượt, chỗ dành riêng cho mã được yêu cầu
+
+- **Một mã lỗi không chặn cả lượt**: mã nào cũng có thể lỗi nguồn (mã mới, trang hỏng), và mã chưa có dữ liệu được xếp ĐẦU nên một mã hỏng sẽ đứng đầu mọi lượt và chặn tất cả. Nay lỗi nguồn của MỘT mã ghi dấu `daily-flow-fail:{ngày VN}:{mã}` vào `job_state` (cùng kho và cùng kiểu khoá với bộ đếm ngân sách `daily-flow:{ngày}`, không đổi schema, tự hết tác dụng khi sang ngày VN mới), lượt đi tiếp mã kế; mã bị đánh dấu bị bỏ qua tới hết ngày VN và ngày mai thử lại. Dấu được đọc MỘT lần mỗi lượt. Chỉ khi HAI mã lỗi LIÊN TIẾP (bộ đếm trong bộ nhớ, về 0 khi một mã thành công) lượt mới dừng với `source-failed`. GET đã gửi cho mã lỗi vẫn trừ ngân sách và vẫn nằm trong số GET báo cáo. Kho dấu hỏng thì lượt chạy như cũ (không dấu), không làm hỏng lượt.
+- **Chỗ dành riêng cho mã được yêu cầu**: `FlowTrackedSymbols.GetAsync` để tầng một và hai lấy tối đa `max − min(5, số mã được yêu cầu chưa nằm ở tầng một hay hai)`, rồi tầng ba (mã đã yêu cầu trước, rồi lần quan tâm gần nhất) lấp phần còn lại. Không có yêu cầu thì hai tầng vẫn giữ đủ 60 chỗ. **Giới hạn**: khi hai tầng đầy và có hơn 5 yêu cầu mới, phần dư phải chờ tới khi có chỗ (một mã được yêu cầu vẫn nhận `pending` nhưng chưa được theo dõi). Phương án "chỉ báo pending nếu đã được theo dõi" bị loại vì handler phải quét toàn bộ giao dịch và watchlist ở mỗi request và vẫn có đua.
+
 ## Consequences
 
 **Positive:** số GET có trần cứng; nguồn chết không làm hỏng job giá hay trang nào; dữ liệu thô có thể dùng lại cho nhiều tính năng.

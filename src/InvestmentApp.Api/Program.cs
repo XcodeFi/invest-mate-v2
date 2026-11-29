@@ -221,6 +221,7 @@ builder.Services.AddScoped<IAdjustedSeriesWarmer>(sp =>
 builder.Services.Configure<SignalWarmupOptions>(builder.Configuration.GetSection(SignalWarmupOptions.SectionName));
 builder.Services.AddScoped<IDailyFlowStore, DailyFlowStore>();   // dòng tiền khối ngoại/tự doanh/thoả thuận theo ngày (collection daily_flow_series, ADR-0023)
 builder.Services.AddScoped<IFlowCallBudget, FlowCallBudgetStore>();
+builder.Services.AddScoped<IFlowFailureMarks, FlowFailureMarkStore>();
 builder.Services.AddScoped<IFlowSymbolInterest, FlowSymbolInterestStore>();   // mối quan tâm tới mã (xem/yêu cầu) để theo dõi dòng tiền theo tầng, collection flow_symbol_interest
 builder.Services.AddScoped<IFlowTrackedSymbols, InvestmentApp.Infrastructure.Services.Flow.FlowTrackedSymbols>();
 builder.Services.Configure<InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions>(builder.Configuration.GetSection(InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions.SectionName));
@@ -230,7 +231,7 @@ builder.Services.AddHttpClient<IDailyFlowSource, InvestmentApp.Infrastructure.Se
     if (InvestmentApp.Infrastructure.Services.Flow.CafefSourceConfig.TryResolveBaseAddress(builder.Configuration["ExternalApis:Cafef:BaseUrl"], out var uri, out _)) client.BaseAddress = uri;
     client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("ExternalApis:Cafef:TimeoutSeconds", 15));
 });
-builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới sau 15:30 qua job dòng tiền riêng (/internal/jobs/daily-flow), tắt bằng DailyFlow__Enabled=false
+builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới qua job dòng tiền riêng (sau 15:30 mọi mã đến hạn; trước 15:30 chỉ lấy ngược mã được yêu cầu) (/internal/jobs/daily-flow), tắt bằng DailyFlow__Enabled=false
 builder.Services.AddScoped<ISignalSeriesWarmup, SignalSeriesWarmup>();   // lấy trước chuỗi giá VN30 qua job prices (S3), tắt bằng SignalWarmup__Enabled=false
 builder.Services.AddScoped<ISnapshotService, SnapshotService>();
 builder.Services.AddScoped<ICashFlowAdjustedReturnService, CashFlowAdjustedReturnService>();

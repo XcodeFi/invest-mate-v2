@@ -34,6 +34,8 @@ public class DailyFlowWarmupTests
         /// <summary>Gọi sau mỗi GET (để test đồng hồ giả trôi theo thời gian chờ nguồn).</summary>
         public Action? OnGet;
         public string? FailEndpoint;
+        /// <summary>Chỉ lỗi với các mã này (null = mọi mã).</summary>
+        public HashSet<string>? FailSymbols;
 
         private IEnumerable<DateTime> Page(string endpoint, int page, int size)
         {
@@ -67,7 +69,8 @@ public class DailyFlowWarmupTests
         {
             Gets.Add((ep, symbol, page, size));
             OnGet?.Invoke();
-            var ex = FailEndpoint == null || FailEndpoint == ep ? Fail?.Invoke() : null;
+            var applies = FailSymbols == null || FailSymbols.Contains(symbol);
+            var ex = applies && (FailEndpoint == null || FailEndpoint == ep) ? Fail?.Invoke() : null;
             if (ex != null) throw ex;
         }
     }
@@ -105,6 +108,26 @@ public class DailyFlowWarmupTests
         }
     }
 
+    private sealed class FakeMarks : IFlowFailureMarks
+    {
+        public HashSet<(DateTime Day, string Symbol)> Set = new();
+        public Func<Exception?>? ThrowOnRead;
+        public Func<Exception?>? ThrowOnWrite;
+        public int Reads;
+        public Task MarkFailedAsync(DateTime vnDay, string symbol, CancellationToken ct = default)
+        {
+            if (ThrowOnWrite?.Invoke() is { } ex) throw ex;
+            Set.Add((vnDay.Date, symbol));
+            return Task.CompletedTask;
+        }
+        public Task<IReadOnlySet<string>> GetFailedAsync(DateTime vnDay, IReadOnlyCollection<string> symbols, CancellationToken ct = default)
+        {
+            Reads++;
+            if (ThrowOnRead?.Invoke() is { } ex) throw ex;
+            return Task.FromResult<IReadOnlySet<string>>(Set.Where(m => m.Day == vnDay.Date && symbols.Contains(m.Symbol)).Select(m => m.Symbol).ToHashSet());
+        }
+    }
+
     private sealed class FakeTracked(params string[] symbols) : IFlowTrackedSymbols
     {
         public int? RequestedMax;
@@ -119,7 +142,7 @@ public class DailyFlowWarmupTests
     }
 
     private static (DailyFlowWarmup Sut, FakeSource Source, FakeStore Store, FakeBudget Budget, FakeTime Time, FakeTracked Tracked) Build(
-        DateTimeOffset now, string[] symbols, int budgetCap = 1000, Action<DailyFlowOptions>? tweak = null, ILogger<DailyFlowWarmup>? logger = null)
+        DateTimeOffset now, string[] symbols, int budgetCap = 1000, Action<DailyFlowOptions>? tweak = null, ILogger<DailyFlowWarmup>? logger = null, FakeMarks? marks = null)
     {
         var source = new FakeSource();
         var store = new FakeStore();
@@ -128,7 +151,7 @@ public class DailyFlowWarmupTests
         var tracked = new FakeTracked(symbols);
         var options = new DailyFlowOptions();
         tweak?.Invoke(options);
-        var sut = new DailyFlowWarmup(source, store, budget, tracked, time, Options.Create(options), logger ?? NullLogger<DailyFlowWarmup>.Instance);
+        var sut = new DailyFlowWarmup(source, store, budget, tracked, marks ?? new FakeMarks(), time, Options.Create(options), logger ?? NullLogger<DailyFlowWarmup>.Instance);
         return (sut, source, store, budget, time, tracked);
     }
 
@@ -349,7 +372,8 @@ public class DailyFlowWarmupTests
         var outcome = await sut.RunAsync();
 
         outcome.Note.Should().Be("source-failed");
-        source.Gets.Should().HaveCount(1, "dừng ngay ở GET lỗi đầu tiên, không thử lại, không sang mã kế");
+        source.Gets.Should().HaveCount(2, "mã đầu lỗi ở GET đầu tiên (không thử lại), mã kế cũng lỗi: hai lần liên tiếp thì dừng lượt");
+        source.Gets.Select(g => g.Symbol).Should().Equal("AAA", "BBB");
         store.Data.Should().BeEmpty();
     }
 
@@ -377,9 +401,9 @@ public class DailyFlowWarmupTests
         var outcome = await sut.RunAsync();
 
         outcome.Note.Should().Be("source-failed");
-        source.Gets.Should().HaveCount(getsMade, "dừng ở GET lỗi, không sang nguồn kế, không sang mã kế");
+        source.Gets.Should().HaveCount(getsMade * 2, "mỗi mã dừng ở GET lỗi (không sang nguồn kế); hai mã lỗi liên tiếp thì dừng lượt");
         store.Data.Should().BeEmpty("không ghi một phần dù hai nguồn đầu đã xong");
-        budget.Used.Should().Be(getsMade);
+        budget.Used.Should().Be(getsMade * 2);
     }
 
     [Fact]
@@ -1008,6 +1032,207 @@ public class DailyFlowWarmupTests
         tr.Meta["REQ"] = (3, true);
         src.IsConfigured = false;
         (await early.RunAsync()).Note.Should().Be("before-close");
+    }
+
+    // ---------------- một mã lỗi không chặn cả lượt (đánh dấu theo ngày VN), hai mã lỗi liên tiếp mới dừng lượt
+
+    private static readonly DateTime MonDay = new(2026, 11, 30);
+
+    [Fact]
+    public async Task one_bad_symbol_does_not_block_the_others_and_is_marked_failed_for_the_day()
+    {
+        var marks = new FakeMarks();
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "BAD", "OK1", "OK2" }, marks: marks);
+        source.FailSymbols = new() { "BAD" };
+        source.Fail = () => new HttpRequestException("chết");
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        outcome.Symbols.Should().Be(2);
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "OK1", "OK2" });
+        marks.Set.Should().BeEquivalentTo(new[] { (MonDay, "BAD") });
+    }
+
+    [Fact]
+    public async Task two_consecutive_symbol_failures_stop_the_run_with_source_failed_and_both_are_marked()
+    {
+        var marks = new FakeMarks();
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB", "CCC" }, marks: marks);
+        source.FailSymbols = new() { "AAA", "BBB" };
+        source.Fail = () => new HttpRequestException("chết");
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("source-failed");
+        source.Gets.Select(g => g.Symbol).Distinct().Should().Equal("AAA", "BBB");
+        store.Data.Should().BeEmpty();
+        marks.Set.Select(m => m.Symbol).Should().BeEquivalentTo(new[] { "AAA", "BBB" });
+    }
+
+    [Fact]
+    public async Task the_consecutive_failure_counter_resets_on_success()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "AAA", "OK1", "BBB", "OK2" });
+        source.FailSymbols = new() { "AAA", "BBB" };
+        source.Fail = () => new HttpRequestException("chết");
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok", "hai lỗi nhưng không liền nhau");
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "OK1", "OK2" });
+    }
+
+    [Fact]
+    public async Task a_failed_symbol_is_skipped_for_the_rest_of_the_vn_day_and_retried_the_next_vn_day()
+    {
+        var marks = new FakeMarks();
+        var (sut, source, store, _, time, _) = Build(Mon1600, new[] { "BAD", "OK1" }, marks: marks);
+        source.FailSymbols = new() { "BAD" };
+        source.Fail = () => new HttpRequestException("chết");
+        await sut.RunAsync();
+        source.Gets.Clear();
+        source.Fail = null;                              // nguồn hồi phục, nhưng mã vẫn bị bỏ qua tới hết ngày
+
+        time.Advance(TimeSpan.FromHours(2));             // 18:00 cùng ngày
+        var sameDay = await sut.RunAsync();
+
+        sameDay.Note.Should().Be("all-fresh");
+        source.Gets.Should().BeEmpty("mã lỗi hôm nay không được thử lại trong ngày");
+        store.Data.Should().NotContainKey("BAD");
+
+        time.Advance(TimeSpan.FromDays(1));              // thứ Ba 18:00
+        var nextDay = await sut.RunAsync();
+
+        source.Gets.Should().Contain(g => g.Symbol == "BAD", "sang ngày VN mới thì thử lại");
+        store.Data.Should().ContainKey("BAD");
+        nextDay.Note.Should().Be("ok");
+    }
+
+    [Fact]
+    public async Task a_failed_attempt_still_counts_against_the_budget_and_in_the_reported_calls()
+    {
+        var (sut, source, _, budget, _, _) = Build(Mon1600, new[] { "BAD", "OK1" });
+        source.Total = 40;                               // một trang mỗi nguồn
+        source.FailSymbols = new() { "BAD" };
+        source.FailEndpoint = "prop";                    // BAD: GET foreign rồi GET prop lỗi (2 GET); OK1: 3 GET
+        source.Fail = () => new HttpRequestException("chết");
+
+        var outcome = await sut.RunAsync();
+
+        budget.Used.Should().Be(5);
+        outcome.Calls.Should().Be(5, "số GET của mã lỗi không bị mất khỏi báo cáo");
+    }
+
+    [Fact]
+    public async Task a_single_failing_symbol_with_nothing_else_to_do_still_reports_source_failed()
+    {
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "BAD" });
+        source.Fail = () => new HttpRequestException("chết");
+
+        (await sut.RunAsync()).Note.Should().Be("source-failed");
+    }
+
+    [Fact]
+    public async Task an_unreadable_or_unwritable_mark_store_degrades_to_the_old_behaviour_instead_of_breaking_the_run()
+    {
+        var marks = new FakeMarks { ThrowOnRead = () => new InvalidOperationException("db"), ThrowOnWrite = () => new InvalidOperationException("db") };
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "BAD", "OK1" }, marks: marks);
+        source.FailSymbols = new() { "BAD" };
+        source.Fail = () => new HttpRequestException("chết");
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "OK1" });
+    }
+
+    [Fact]
+    public async Task the_marks_are_read_once_per_run_in_one_batch()
+    {
+        var marks = new FakeMarks();
+        var (sut, _, _, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB", "CCC" }, marks: marks);
+
+        await sut.RunAsync();
+
+        marks.Reads.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task a_failed_requested_never_stored_symbol_does_not_block_the_run_before_close_either()
+    {
+        var (sut, source, store, _, _, tracked) = Build(Mon1000, new[] { "REQBAD", "REQOK" });
+        tracked.Meta["REQBAD"] = (3, true);
+        tracked.Meta["REQOK"] = (3, true);
+        source.FailSymbols = new() { "REQBAD" };
+        source.Fail = () => new HttpRequestException("chết");
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "REQOK" });
+    }
+
+    // ---------------- trước giờ đóng cửa vẫn tôn trọng hạn bắt đầu 75 giây và số mã mỗi lượt
+
+    [Fact]
+    public async Task before_close_no_symbol_is_started_after_the_start_deadline()
+    {
+        var symbols = new[] { "AAA", "BBB", "CCC", "DDD" };
+        var (sut, source, store, _, time, tracked) = Build(Mon1000, symbols);
+        foreach (var s in symbols) tracked.Meta[s] = (3, true);
+        source.OnGet = () => time.Advance(TimeSpan.FromSeconds(5));     // 30 giây mỗi mã
+
+        var outcome = await sut.RunAsync();
+
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "AAA", "BBB", "CCC" }, "mã bốn sẽ bắt đầu ở giây 90 >= 75");
+        outcome.Note.Should().Be("ok");
+    }
+
+    [Fact]
+    public async Task before_close_the_symbols_per_run_limit_applies()
+    {
+        var symbols = new[] { "AAA", "BBB", "CCC", "DDD" };
+        var (sut, _, store, _, _, tracked) = Build(Mon1000, symbols, tweak: o => o.SymbolsPerRun = 2);
+        foreach (var s in symbols) tracked.Meta[s] = (3, true);
+
+        await sut.RunAsync();
+
+        store.Data.Should().HaveCount(2);
+    }
+
+    // ---------------- thứ tự "yêu cầu trước" cần CẢ đã yêu cầu VÀ phiên bản 0
+
+    private static DailyFlowSeries StoredStale(string symbol)
+        => Stored(symbol, Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+
+    [Fact]
+    public async Task a_requested_symbol_that_already_has_complete_data_does_not_jump_the_tier_order()
+    {
+        var (sut, _, store, _, _, tracked) = Build(Mon1600, new[] { "REQ", "POS" }, tweak: o => o.SymbolsPerRun = 1);
+        tracked.Meta["POS"] = (1, false);
+        tracked.Meta["REQ"] = (3, true);
+        store.Data["POS"] = StoredStale("POS");
+        store.Data["REQ"] = StoredStale("REQ");
+
+        await sut.RunAsync();
+
+        store.Data["POS"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        store.Data["REQ"].RefreshedAtUtc.Should().Be(Vn(2026, 11, 26, 16).UtcDateTime, "đã có dữ liệu đủ nên không được ưu tiên vì cờ yêu cầu");
+    }
+
+    [Fact]
+    public async Task a_never_stored_symbol_that_nobody_requested_does_not_jump_the_tier_order()
+    {
+        var (sut, _, store, _, _, tracked) = Build(Mon1600, new[] { "NEW", "POS" }, tweak: o => o.SymbolsPerRun = 1);
+        tracked.Meta["POS"] = (1, false);
+        tracked.Meta["NEW"] = (3, false);
+        store.Data["POS"] = StoredStale("POS");
+
+        await sut.RunAsync();
+
+        store.Data["POS"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        store.Data.Should().NotContainKey("NEW", "chưa ai yêu cầu nên tầng một vẫn đứng trước");
     }
 
     [Fact]

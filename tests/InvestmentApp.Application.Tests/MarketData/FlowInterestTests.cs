@@ -107,6 +107,28 @@ public class FlowInterestTests
     }
 
     [Fact]
+    public async Task the_pending_note_has_exactly_the_agreed_wording()
+    {
+        var (h, _, _) = Setup(Prices(), null);
+
+        var r = await h.Handle(new GetTechnicalSeriesQuery { Symbol = "FPT" }, default);
+
+        r.FlowNote.Should().Be("Đang lấy dữ liệu dòng tiền, có sau lượt làm mới kế tiếp (tối đa ~15 phút trong giờ làm việc).");
+    }
+
+    [Fact]
+    public async Task when_the_request_could_not_be_recorded_the_status_stays_none_and_no_pending_note_is_shown()
+    {
+        var (h, _, interest) = Setup(Prices(), null);
+        interest.Setup(i => i.RequestAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var r = await h.Handle(new GetTechnicalSeriesQuery { Symbol = "FPT" }, default);
+
+        r.FlowStatus.Should().Be("none");
+        (r.FlowNote ?? string.Empty).Should().NotContain("Đang lấy");
+    }
+
+    [Fact]
     public async Task a_symbol_that_already_has_flow_data_is_never_requested()
     {
         var (h, _, interest) = Setup(Prices(), Stored());

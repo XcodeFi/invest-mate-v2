@@ -72,23 +72,31 @@ public class DailyFlowWarmup : IDailyFlowWarmup
     private readonly IDailyFlowStore _store;
     private readonly IFlowCallBudget _budget;
     private readonly IFlowTrackedSymbols _tracked;
+    private readonly IFlowFailureMarks _marks;
     private readonly TimeProvider _time;
     private readonly DailyFlowOptions _options;
     private readonly ILogger<DailyFlowWarmup> _logger;
 
-    public DailyFlowWarmup(IDailyFlowSource source, IDailyFlowStore store, IFlowCallBudget budget, IFlowTrackedSymbols tracked,
+    public DailyFlowWarmup(IDailyFlowSource source, IDailyFlowStore store, IFlowCallBudget budget, IFlowTrackedSymbols tracked, IFlowFailureMarks marks,
         TimeProvider time, IOptions<DailyFlowOptions> options, ILogger<DailyFlowWarmup> logger)
     {
         _source = source;
         _store = store;
         _budget = budget;
         _tracked = tracked;
+        _marks = marks;
         _time = time;
         _options = options.Value;
         _logger = logger;
     }
 
     private sealed class StopRun(string note) : Exception(note) { }
+
+    /// <summary>Số GET đã gửi trong lượt; đếm tại chỗ để một mã ném lỗi giữa chừng không làm mất số đã gửi.</summary>
+    private sealed class Tally { public int Calls; }
+
+    /// <summary>Sau chừng này mã lỗi LIÊN TIẾP thì dừng lượt (nguồn coi như chết); một mã lỗi đơn lẻ chỉ bị bỏ qua tới hết ngày.</summary>
+    private const int MaxConsecutiveFailures = 2;
 
     public async Task<DailyFlowWarmupOutcome> RunAsync(CancellationToken ct = default)
     {
@@ -111,6 +119,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         var refreshedAt = await _store.GetRefreshedAtAsync(symbols, ct);
         var versions = await _store.GetBackfillVersionsAsync(symbols, ct);
         var threshold = ScreenerSession.LastCloseAtOrBefore(now, _options.RefreshAfter);
+        var failedToday = await ReadFailedMarksAsync(VnDay(now), symbols, ct);
 
         // Chuỗi chưa có dấu "đã lấy đủ" (kể cả bản ghi cũ thiếu trường) được coi như CHƯA TỪNG LƯU: đến hạn ngay bất kể làm mới lúc nào, xếp cùng nhóm mã mới.
         var due = tracked
@@ -120,6 +129,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
                 return (Symbol: t.Symbol, Index: i, Tier: t.Tier, Requested: t.Requested, Version: version, Backfill: version < CurrentBackfillVersion,
                     At: version >= PartialBackfillVersion && refreshedAt.TryGetValue(t.Symbol, out var at) ? (DateTime?)at : null);
             })
+            .Where(c => !failedToday.Contains(c.Symbol))            // mã đã lỗi nguồn hôm nay: bỏ qua tới hết ngày VN, ngày mai thử lại
             .Where(c => c.At == null || new DateTimeOffset(DateTime.SpecifyKind(c.At.Value, DateTimeKind.Utc)) < threshold)
             // Trước giờ đóng cửa chỉ lấy ngược mã ĐÃ YÊU CẦU mà CHƯA CÓ dữ liệu (phiên bản 0): người dùng đang chờ, và hàng của hôm nay sẽ bị bỏ (mới có nửa phiên).
             .Where(c => !beforeClose || (c.Version == 0 && c.Requested))
@@ -133,7 +143,9 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         if (beforeClose && due.Count == 0) return new DailyFlowWarmupOutcome(0, 0, "before-close");
 
         var done = 0;
-        var calls = 0;
+        var tally = new Tally();
+        var consecutiveFailures = 0;
+        var anyFailed = false;
         var backfillsStarted = 0;
         var budgetLow = false;
         var timeLow = false;
@@ -162,38 +174,66 @@ public class DailyFlowWarmup : IDailyFlowWarmup
             }
             try
             {
-                calls += await RefreshOneAsync(symbol, now, candidate.Backfill, dropToday: beforeClose, ct);
+                await RefreshOneAsync(symbol, now, candidate.Backfill, dropToday: beforeClose, tally, ct);
                 done++;
+                consecutiveFailures = 0;
             }
             catch (StopRun stop)
             {
                 _logger.LogInformation("Daily flow warm-up stopped at {Symbol}: {Note}", symbol, stop.Message);
-                return new DailyFlowWarmupOutcome(done, calls, stop.Message);
+                return new DailyFlowWarmupOutcome(done, tally.Calls, stop.Message);
             }
             catch (FlowSourceNotConfiguredException)
             {
                 // Cấu hình địa chỉ gốc thiếu hoặc hỏng: dừng ngay (mã nào cũng sẽ thất bại như nhau), lý do cụ thể đã nằm ở dòng log khởi động.
                 _logger.LogWarning("Daily flow warm-up: the CafeF source has no base address (see the startup log line); nothing was fetched");
-                return new DailyFlowWarmupOutcome(done, calls, "not-configured");
+                return new DailyFlowWarmupOutcome(done, tally.Calls, "not-configured");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) when (ex is HttpRequestException or FormatException or System.Text.Json.JsonException
                                           or TaskCanceledException or InvalidOperationException)
             {
-                // Nguồn chết hay đổi dạng: dừng lượt, ghi cảnh báo, không ném (job giá không được hỏng vì việc này).
-                _logger.LogWarning(ex, "Daily flow warm-up: source failed at {Symbol}; stopping this run", symbol);
-                return new DailyFlowWarmupOutcome(done, calls, "source-failed");
+                // Một mã lỗi: đánh dấu tới hết ngày VN và đi tiếp mã kế (không để một mã hỏng chặn cả lượt). Hai mã lỗi liên tiếp thì nguồn coi như chết: dừng lượt.
+                // Các GET đã gửi cho mã lỗi vẫn tính vào ngân sách (đã trừ lúc gửi) và vào số báo cáo (tally).
+                anyFailed = true;
+                consecutiveFailures++;
+                _logger.LogWarning(ex, "Daily flow warm-up: source failed at {Symbol} ({Consecutive} in a row)", symbol, consecutiveFailures);
+                await MarkFailedAsync(VnDay(now), symbol, ct);
+                if (consecutiveFailures >= MaxConsecutiveFailures)
+                    return new DailyFlowWarmupOutcome(done, tally.Calls, "source-failed");
             }
         }
 
-        return new DailyFlowWarmupOutcome(done, calls, done == 0 && budgetLow ? "budget-low" : done == 0 && timeLow ? "time-low" : due.Count == 0 ? "all-fresh" : "ok");
+        var note = done == 0 && anyFailed ? "source-failed"
+            : done == 0 && budgetLow ? "budget-low"
+            : done == 0 && timeLow ? "time-low"
+            : due.Count == 0 ? "all-fresh" : "ok";
+        return new DailyFlowWarmupOutcome(done, tally.Calls, note);
     }
 
-    private async Task<int> RefreshOneAsync(string symbol, DateTimeOffset now, bool backfill, bool dropToday, CancellationToken ct)
+    /// <summary>Đọc các mã đã đánh dấu lỗi hôm nay trong MỘT lần. Kho đánh dấu hỏng thì coi như không có dấu (không chặn lượt).</summary>
+    private async Task<IReadOnlySet<string>> ReadFailedMarksAsync(DateTime vnDay, IReadOnlyCollection<string> symbols, CancellationToken ct)
+    {
+        try { return await _marks.GetFailedAsync(vnDay, symbols, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Daily flow warm-up: could not read the failure marks; continuing without them");
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+    }
+
+    private async Task MarkFailedAsync(DateTime vnDay, string symbol, CancellationToken ct)
+    {
+        try { await _marks.MarkFailedAsync(vnDay, symbol, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { _logger.LogWarning(ex, "Daily flow warm-up: could not write the failure mark for {Symbol}", symbol); }
+    }
+
+    private async Task RefreshOneAsync(string symbol, DateTimeOffset now, bool backfill, bool dropToday, Tally tally, CancellationToken ct)
     {
         var existing = await _store.GetAsync(symbol, ct);
         var latestStored = existing?.DataAsOf;
-        var calls = 0;
 
         // Lấy ngược: một nguồn chỉ tính là "đủ" khi số dòng nhận được phủ hết min(TotalCount, mục tiêu); trần số trang chạm trước thì là một phần.
         string? partial = null;
@@ -207,7 +247,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
             for (var page = 1; page <= maxPages; page++)
             {
                 if (!await _budget.TryConsumeAsync(VnDay(now), _options.DailyCallCap, ct)) throw new StopRun("budget-exhausted");
-                calls++;
+                tally.Calls++;
                 var result = await get(page, size);
                 rows.AddRange(result.Rows);
                 total = result.TotalCount;
@@ -250,7 +290,6 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         {
             BackfillVersion = backfill ? (partial == null ? CurrentBackfillVersion : PartialBackfillVersion) : existing?.BackfillVersion ?? CurrentBackfillVersion
         }, ct);
-        return calls;
     }
 
     private static DateTime VnDay(DateTimeOffset now) => now.ToOffset(ScreenerSession.VietnamOffset).Date;
