@@ -45,17 +45,18 @@ public class MarketScreenerServiceTests
         public PersistedHose? Hose;
         public int UniverseSaves, HoseSaves, UniverseReads;
         public bool ThrowOnRead, ThrowOnWrite;
+        public Func<Exception> Failure = () => new InvalidOperationException("mongo lỗi");
 
         public Task<PersistedUniverse?> GetUniverseAsync(CancellationToken ct = default)
         {
             UniverseReads++;
-            if (ThrowOnRead) throw new InvalidOperationException("mongo đọc lỗi");
+            if (ThrowOnRead) throw Failure();
             return Task.FromResult(Universe);
         }
 
         public Task SaveUniverseAsync(PersistedUniverse universe, CancellationToken ct = default)
         {
-            if (ThrowOnWrite) throw new InvalidOperationException("mongo ghi lỗi");
+            if (ThrowOnWrite) throw Failure();
             UniverseSaves++;
             Universe = universe;
             return Task.CompletedTask;
@@ -63,13 +64,13 @@ public class MarketScreenerServiceTests
 
         public Task<PersistedHose?> GetHoseAsync(CancellationToken ct = default)
         {
-            if (ThrowOnRead) throw new InvalidOperationException("mongo đọc lỗi");
+            if (ThrowOnRead) throw Failure();
             return Task.FromResult(Hose);
         }
 
         public Task SaveHoseAsync(PersistedHose hose, CancellationToken ct = default)
         {
-            if (ThrowOnWrite) throw new InvalidOperationException("mongo ghi lỗi");
+            if (ThrowOnWrite) throw Failure();
             HoseSaves++;
             Hose = hose;
             return Task.CompletedTask;
@@ -462,6 +463,111 @@ public class MarketScreenerServiceTests
         back.Lists.Statuses.Should().Equal(lists.Statuses);
         back.Lists.Delistings.Should().Equal(lists.Delistings);
         back.AsOf.Should().Be(Mon10);
+    }
+
+    public static IEnumerable<object[]> MongoFailures() => new[]
+    {
+        new object[] { (Func<Exception>)(() => new InvalidOperationException("x")) },
+        new object[] { (Func<Exception>)(() => new MongoDB.Driver.MongoException("x")) },
+        new object[] { (Func<Exception>)(() => new TimeoutException("x")) },
+    };
+
+    [Theory]
+    [MemberData(nameof(MongoFailures))]
+    public async Task any_mongo_failure_on_read_and_write_still_serves_from_the_source(Func<Exception> failure)
+    {
+        var (sut, source, _, store, _) = BuildAt(Mon10);
+        store.ThrowOnRead = true;
+        store.ThrowOnWrite = true;
+        store.Failure = failure;
+
+        var snapshot = await sut.GetSnapshotAsync();
+
+        snapshot.Rows.Should().HaveCount(100);
+        snapshot.UnavailableReason.Should().BeNull();
+        snapshot.Hose.Should().NotBeNull();
+        source.UniverseCalls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task in_session_ttl_boundary_exactly_60_minutes_is_stale_59m59s_is_fresh()
+    {
+        var (sut, source, time, _, _) = BuildAt(Mon10);
+        await sut.GetSnapshotAsync();
+
+        time.Advance(TimeSpan.FromSeconds(3599));
+        await sut.GetSnapshotAsync();
+        source.UniverseCalls.Should().Be(1);
+
+        time.Advance(TimeSpan.FromSeconds(1));      // đúng 60 phút
+        await sut.GetSnapshotAsync();
+        source.UniverseCalls.Should().Be(2);
+    }
+
+    [Fact]
+    public void defaults_are_60_minutes_in_session_and_a_15_30_close_snapshot()
+    {
+        var o = new ScreenerOptions();
+        o.InSessionTtlMinutes.Should().Be(60);
+        o.CloseSnapshotTime.Should().Be(new TimeOnly(15, 30));
+        o.MaxStaleHours.Should().Be(48);
+    }
+
+    [Theory]
+    [InlineData(0, true)]     // đúng cận: còn phục vụ
+    [InlineData(-1, false)]   // sớm hơn cận một giây: không
+    public async Task stale_cutoff_boundary_after_a_weekend_is_fridays_open(int secondsFromCutoff, bool served)
+    {
+        var cutoff = Vn(2026, 11, 20, 9);     // thứ Hai 23/11 10:00: cận = 09:00 thứ Sáu
+        var (sut, source, _, store, _) = BuildAt(Mon10);
+        store.Universe = new PersistedUniverse(Ok(100).Rows, cutoff.AddSeconds(secondsFromCutoff));
+        source.Universe = () => throw new HttpRequestException("chặn");
+
+        var snapshot = await sut.GetSnapshotAsync();
+
+        (snapshot.Rows.Count > 0).Should().Be(served);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-1, false)]
+    public async Task stale_cutoff_boundary_midweek_is_48_hours(int secondsFromCutoff, bool served)
+    {
+        var now = Vn(2026, 11, 24, 10);       // thứ Ba: cận ngày giao dịch trước (thứ Hai 09:00) hẹp hơn, nên 48 giờ
+        var (sut, source, _, store, _) = BuildAt(now);
+        store.Universe = new PersistedUniverse(Ok(100).Rows, now.AddHours(-48).AddSeconds(secondsFromCutoff));
+        source.Universe = () => throw new HttpRequestException("chặn");
+
+        var snapshot = await sut.GetSnapshotAsync();
+
+        (snapshot.Rows.Count > 0).Should().Be(served);
+    }
+
+    [Fact]
+    public void the_document_is_stored_with_decimals_as_decimal128_and_survives_a_bson_round_trip()
+    {
+        var row = new ScreenerRow("FPT", "HOSE", "8000", 12_345.67m, 123_456m, 1_234_567.89m, 123_456.78m, 12.34m, 1.23m, 15.5m, 5.5m, 1_234.56m, 60, 61, 62, 1.1m);
+        var doc = ScreenerSnapshotStore.ToDocument(new PersistedUniverse(new[] { row }, Mon10));
+
+        var bson = MongoDB.Bson.BsonExtensionMethods.ToBsonDocument(doc);
+        var r = bson["Rows"].AsBsonArray[0].AsBsonDocument;
+        foreach (var name in new[] { "MarketCapBn", "PriceVnd", "AvgVolume10", "Price10Vnd", "Pe4Q", "Pb4Q", "Roe", "Roa", "ProfitAfterTaxBn", "Beta" })
+            r[name].BsonType.Should().Be(MongoDB.Bson.BsonType.Decimal128, name);
+        bson["AsOf"].BsonType.Should().Be(MongoDB.Bson.BsonType.DateTime);
+
+        var back = MongoDB.Bson.Serialization.BsonSerializer.Deserialize<ScreenerSnapshotDocument>(bson);
+        ScreenerSnapshotStore.ToUniverse(back).Rows.Should().Equal(row);
+    }
+
+    [Fact]
+    public void null_decimals_stay_null_through_bson()
+    {
+        var row = new ScreenerRow("XYZ", "UPCOM", null, 1m, 2m, null, null, null, null, null, null, null, null, null, null, null);
+        var bson = MongoDB.Bson.BsonExtensionMethods.ToBsonDocument(ScreenerSnapshotStore.ToDocument(new PersistedUniverse(new[] { row }, Mon10)));
+
+        var back = MongoDB.Bson.Serialization.BsonSerializer.Deserialize<ScreenerSnapshotDocument>(bson);
+
+        ScreenerSnapshotStore.ToUniverse(back).Rows.Should().Equal(row);
     }
 
     [Fact]

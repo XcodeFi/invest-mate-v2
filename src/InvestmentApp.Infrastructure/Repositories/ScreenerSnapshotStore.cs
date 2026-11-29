@@ -1,5 +1,6 @@
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.MarketData.Screener;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
 
@@ -29,18 +30,28 @@ public class ScreenerRowDocument
     public string Symbol { get; set; } = null!;
     public string Floor { get; set; } = null!;
     public string? IcbGroup { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal MarketCapBn { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal PriceVnd { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? AvgVolume10 { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? Price10Vnd { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? Pe4Q { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? Pb4Q { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? Roe { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? Roa { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? ProfitAfterTaxBn { get; set; }
     public int? Rs1m { get; set; }
     public int? Rs3m { get; set; }
     public int? Rs52w { get; set; }
+    [BsonRepresentation(BsonType.Decimal128)]
     public decimal? Beta { get; set; }
 }
 
