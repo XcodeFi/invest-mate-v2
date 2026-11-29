@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.129.1] — 2026-11-29 · Sàng lọc: cột Ngành hiện tên ngành kèm mã
+
+### Sửa lỗi
+
+- Trang **Sàng lọc cổ phiếu**: cột **Ngành (mã ICB)** và mục **Theo ngành** hiện dạng **"Tên ngành (mã)"**, ví dụ "Ngân hàng (8301)", thay vì chỉ một con số. Tên chỉ có cho các mã đã đối chiếu với nguồn dữ liệu của 24hmoney (10 mã hiện thấy trong sàng lọc, đủ ngành cấp một cùng "Ngân hàng"); mã chưa có tên (hiện là "0001") chỉ hiện "(mã)" kèm chú thích "chưa có tên ngành" khi rê chuột, không đoán theo chuẩn ICB. Tiêu đề cột có thể xuống hai dòng trên màn hình hẹp mà không vỡ bố cục.
+- **MCP**: `screen_stocks` trả thêm `sectorName` cạnh `sector` ở mỗi mã đạt và `name` ở mỗi mục `sectorCounts` (vắng khi chưa có tên). Danh sách trường có test khoá chính xác.
+
+---
+
 ## [v2.129.0] — 2026-11-28 · Tần suất lịch sử khi giá vượt đỉnh 20 / 55 phiên
 
 ### Tính năng mới
