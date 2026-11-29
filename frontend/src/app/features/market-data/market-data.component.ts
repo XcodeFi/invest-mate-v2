@@ -26,6 +26,7 @@ import { IndicatorGuideComponent } from '../../shared/components/indicator-guide
 import { TrendTemplateCardComponent } from '../../shared/components/trend-template-card/trend-template-card.component';
 import { PatternCardComponent } from '../../shared/patterns/pattern-card.component';
 import { PatternStatsCardComponent } from '../../shared/patterns/pattern-stats-card.component';
+import { CurrentScenarioCardComponent } from '../../shared/patterns/current-scenario-card.component';
 import { withPattern } from '../../shared/patterns/pattern-layers';
 import { buildTrapMarkers } from '../../shared/patterns/trap-markers';
 import { SeriesAdjustedNotesComponent } from '../../shared/components/series-adjusted-notes/series-adjusted-notes.component';
@@ -49,7 +50,7 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
   selector: 'app-market-data',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, VndCurrencyPipe, UppercaseDirective, AiChatPanelComponent, IndicatorChartComponent,
-    SignalSetupsPanelComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, TrendTemplateCardComponent],
+    SignalSetupsPanelComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
@@ -253,7 +254,7 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
           } @else if (chartError) {
             <div role="alert" class="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2" data-testid="ta-chart-error">{{ chartError }}</div>
           } @else if (currentSeries) {
-            <app-indicator-chart [dates]="currentSeries.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="trapMarkers"></app-indicator-chart>
+            <app-indicator-chart [dates]="currentSeries.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="trapMarkers" [focusDate]="chartFocusDate"></app-indicator-chart>
           } @else {
             <p class="text-xs text-gray-500" data-testid="ta-chart-hint">Chọn nhóm để xem biểu đồ</p>
           }
@@ -261,6 +262,7 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
 
         <!-- Ghi chú chất lượng giá và khối Cách đọc: nằm NGOÀI khối dính để không làm khối dính cao thêm -->
         <app-series-adjusted-notes [series]="selectedGroup ? currentSeries : null"></app-series-adjusted-notes>
+        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop'" [scenario]="analysis?.currentScenario" (dateSelected)="chartFocusDate = $event"></app-current-scenario-card>
         @if (currentSeries && trapMarkers.length > 0) {
           <p class="mb-4 text-xs text-gray-600" data-testid="trap-legend">
             Mốc bẫy trên biểu đồ (xác nhận sau 5 phiên, không phải dự báo): <strong>▼ Bẫy tăng</strong> = giá vượt đỉnh 20 phiên rồi đóng cửa trở lại dưới pivot trong 5 phiên;
@@ -884,6 +886,8 @@ export class MarketDataComponent implements OnInit {
   showPattern = true;
   /** Mốc bẫy đã xác nhận (t+5) của mã đang xem, vẽ trên biểu đồ. Tính một lần mỗi lần dựng lớp để biểu đồ không bị vẽ lại vô ích. */
   trapMarkers: IndicatorChartMarker[] = [];
+  /** Ngày (ISO) đưa biểu đồ tới khi bấm một lần trước của chính mã ở thẻ kịch bản. */
+  chartFocusDate: string | null = null;
   get patternCandidate(): PatternCandidate | null { return this.analysis?.patternCandidates?.[0] ?? null; }
   setShowPattern(on: boolean): void {
     this.showPattern = on;
