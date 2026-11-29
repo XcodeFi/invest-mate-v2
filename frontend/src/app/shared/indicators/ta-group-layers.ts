@@ -67,6 +67,7 @@ const toBillions = (values: (number | null)[]): (number | null)[] =>
 /** Các tầng dòng tiền khối ngoại, tự doanh, thoả thuận (chỉ khi backend báo flowStatus = ok); trạng thái khác thì một ghi chú êm, không bao giờ là lỗi. */
 function flowPanes(s: TechnicalSeries, out: GroupLayers): void {
   if (s.flowStatus === 'unavailable') { out.notes.push('Nguồn dòng tiền khối ngoại và tự doanh tạm không có.'); return; }
+  if (s.flowStatus === 'pending') { out.notes.push('Đang lấy dữ liệu dòng tiền khối ngoại và tự doanh, có sau lượt làm mới kế tiếp (tối đa ~15 phút trong giờ làm việc).'); return; }
   if (s.flowStatus === 'none') { out.notes.push('Chưa có dữ liệu dòng tiền khối ngoại và tự doanh cho mã này.'); return; }
   if (s.flowStatus !== 'ok') return;   // backend cũ: không đổi gì
 

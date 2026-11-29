@@ -363,8 +363,8 @@ export interface TechnicalSeries {
   foreignNetVal?: (number | null)[];
   propNetVal?: (number | null)[];
   putThroughVal?: (number | null)[];
-  /** ok | none (mã chưa có dữ liệu dòng tiền) | unavailable (kho lỗi). Vắng ở backend cũ. */
-  flowStatus?: 'ok' | 'none' | 'unavailable';
+  /** ok | none (mã chưa có dữ liệu dòng tiền) | pending (đã ghi yêu cầu lấy, có sau lượt làm mới kế tiếp) | unavailable (kho lỗi). Vắng ở backend cũ. */
+  flowStatus?: 'ok' | 'none' | 'pending' | 'unavailable';
   /** Ngày cuối của dữ liệu dòng tiền đã lưu (ISO). */
   flowAsOf?: string | null;
   flowNote?: string | null;

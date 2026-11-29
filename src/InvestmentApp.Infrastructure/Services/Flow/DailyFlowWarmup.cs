@@ -95,8 +95,8 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         if (!_options.Enabled || _options.SymbolsPerRun <= 0) return new DailyFlowWarmupOutcome(0, 0, "disabled");
 
         var now = _time.GetUtcNow();
-        if (ScreenerSession.IsTradingDayBeforeClose(now, _options.RefreshAfter))
-            return new DailyFlowWarmupOutcome(0, 0, "before-close");
+        var beforeClose = ScreenerSession.IsTradingDayBeforeClose(now, _options.RefreshAfter);
+        if (beforeClose && !_source.IsConfigured) return new DailyFlowWarmupOutcome(0, 0, "before-close");
 
         // Nguồn chưa có địa chỉ gốc thì không có gì để làm: dừng TRƯỚC khi đọc mã theo dõi hay kho, và không đụng tới ngân sách.
         if (!_source.IsConfigured)
@@ -106,24 +106,31 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         }
 
         // Mã không hợp lệ với nguồn (ví dụ watchlist có mã 2 ký tự) bị bỏ qua, không được làm dừng cả lượt.
-        var symbols = (await _tracked.GetAsync(_options.MaxTrackedSymbols, ct)).Where(CafefDailyFlowSource.IsValidSymbol).ToList();
+        var tracked = (await _tracked.GetAsync(_options.MaxTrackedSymbols, ct)).Where(t => CafefDailyFlowSource.IsValidSymbol(t.Symbol)).ToList();
+        var symbols = tracked.Select(t => t.Symbol).ToList();
         var refreshedAt = await _store.GetRefreshedAtAsync(symbols, ct);
         var versions = await _store.GetBackfillVersionsAsync(symbols, ct);
         var threshold = ScreenerSession.LastCloseAtOrBefore(now, _options.RefreshAfter);
 
         // Chuỗi chưa có dấu "đã lấy đủ" (kể cả bản ghi cũ thiếu trường) được coi như CHƯA TỪNG LƯU: đến hạn ngay bất kể làm mới lúc nào, xếp cùng nhóm mã mới.
-        var due = symbols
-            .Select((s, i) =>
+        var due = tracked
+            .Select((t, i) =>
             {
-                var version = versions.GetValueOrDefault(s);
-                return (Symbol: s, Index: i, Backfill: version < CurrentBackfillVersion,
-                    At: version >= PartialBackfillVersion && refreshedAt.TryGetValue(s, out var at) ? (DateTime?)at : null);
+                var version = versions.GetValueOrDefault(t.Symbol);
+                return (Symbol: t.Symbol, Index: i, Tier: t.Tier, Requested: t.Requested, Version: version, Backfill: version < CurrentBackfillVersion,
+                    At: version >= PartialBackfillVersion && refreshedAt.TryGetValue(t.Symbol, out var at) ? (DateTime?)at : null);
             })
             .Where(c => c.At == null || new DateTimeOffset(DateTime.SpecifyKind(c.At.Value, DateTimeKind.Utc)) < threshold)
-            .OrderBy(c => c.At.HasValue)                 // chưa có bản lưu (hoặc chưa lấy đủ) trước
-            .ThenBy(c => c.At ?? DateTime.MinValue)      // rồi cũ nhất
+            // Trước giờ đóng cửa chỉ lấy ngược mã ĐÃ YÊU CẦU mà CHƯA CÓ dữ liệu (phiên bản 0): người dùng đang chờ, và hàng của hôm nay sẽ bị bỏ (mới có nửa phiên).
+            .Where(c => !beforeClose || (c.Version == 0 && c.Requested))
+            .OrderBy(c => c.Requested && c.Version == 0 ? 0 : 1)   // mã được yêu cầu mà chưa có dữ liệu đứng ĐẦU
+            .ThenBy(c => c.Tier)                                    // rồi theo tầng
+            .ThenBy(c => c.At.HasValue)                             // rồi chưa có bản lưu (hoặc chưa lấy đủ) trước
+            .ThenBy(c => c.At ?? DateTime.MinValue)                 // rồi cũ nhất
             .ThenBy(c => c.Index)
             .ToList();
+
+        if (beforeClose && due.Count == 0) return new DailyFlowWarmupOutcome(0, 0, "before-close");
 
         var done = 0;
         var calls = 0;
@@ -155,7 +162,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
             }
             try
             {
-                calls += await RefreshOneAsync(symbol, now, candidate.Backfill, ct);
+                calls += await RefreshOneAsync(symbol, now, candidate.Backfill, dropToday: beforeClose, ct);
                 done++;
             }
             catch (StopRun stop)
@@ -182,7 +189,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         return new DailyFlowWarmupOutcome(done, calls, done == 0 && budgetLow ? "budget-low" : done == 0 && timeLow ? "time-low" : due.Count == 0 ? "all-fresh" : "ok");
     }
 
-    private async Task<int> RefreshOneAsync(string symbol, DateTimeOffset now, bool backfill, CancellationToken ct)
+    private async Task<int> RefreshOneAsync(string symbol, DateTimeOffset now, bool backfill, bool dropToday, CancellationToken ct)
     {
         var existing = await _store.GetAsync(symbol, ct);
         var latestStored = existing?.DataAsOf;
@@ -236,6 +243,8 @@ public class DailyFlowWarmup : IDailyFlowWarmup
             _logger.LogWarning("partial backfill {Symbol}: {Coverage}", symbol, partial);
 
         var incoming = DailyFlowMerger.Join(foreign, prop, market);
+        // Trước giờ đóng cửa hàng của hôm nay (giờ VN) mới có nửa phiên: bỏ đi, lượt sau 15:30 sẽ thêm vào bằng làm mới thường.
+        if (dropToday) incoming = incoming.Where(b => b.Date.Date < VnDay(now)).ToList();
         var merged = DailyFlowMerger.MergeInto(existing?.Bars ?? Array.Empty<DailyFlowBar>(), incoming, Repositories.DailyFlowStore.MaxBars);
         await _store.SaveAsync(new DailyFlowSeries(symbol, now.UtcDateTime, merged)
         {

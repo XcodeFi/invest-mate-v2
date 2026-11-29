@@ -2,6 +2,17 @@
 
 ---
 
+## [v2.137.0] — 2026-11-29 · Dòng tiền: chỉ theo dõi mã bạn quan tâm, mã khác lấy khi bạn mở
+
+### Tính năng mới
+
+- Dòng tiền khối ngoại, tự doanh và thoả thuận nay được lấy sẵn cho **mã bạn đang giữ, mã trong watchlist và mã bạn vừa xem trong 14 ngày** (thay cho cả rổ VN30). Mở một mã chưa có dữ liệu thì biểu đồ ghi "Đang lấy dữ liệu dòng tiền…" và dữ liệu có sau lượt làm mới kế tiếp (tối đa khoảng 15 phút trong giờ làm việc); mã đó được lấy trước các mã khác, kể cả khi thị trường chưa đóng cửa (phần lịch sử đến hôm qua; sau 15:30 phiên hôm nay được thêm vào).
+- MCP `get_technical_series` có thêm trạng thái `flowStatus = "pending"`.
+
+### Thay đổi
+
+- Rổ VN30 không còn được theo dõi dòng tiền mặc định: mã không nằm trong ba nhóm trên sẽ không có dữ liệu cho tới khi có người mở xem.
+
 ## [v2.136.2] — 2026-11-29 · Dòng tiền: lấy đủ lịch sử khối ngoại và thoả thuận
 
 ### Sửa lỗi

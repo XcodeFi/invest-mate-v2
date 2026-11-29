@@ -108,7 +108,14 @@ public class DailyFlowWarmupTests
     private sealed class FakeTracked(params string[] symbols) : IFlowTrackedSymbols
     {
         public int? RequestedMax;
-        public Task<IReadOnlyList<string>> GetAsync(int max, CancellationToken ct = default) { RequestedMax = max; return Task.FromResult<IReadOnlyList<string>>(symbols); }
+        /// <summary>Tầng và cờ "đã yêu cầu" theo mã; mã không có ở đây là tầng 1, chưa yêu cầu.</summary>
+        public Dictionary<string, (int Tier, bool Requested)> Meta = new();
+        public Task<IReadOnlyList<FlowTrackedSymbol>> GetAsync(int max, CancellationToken ct = default)
+        {
+            RequestedMax = max;
+            return Task.FromResult<IReadOnlyList<FlowTrackedSymbol>>(symbols
+                .Select(s => Meta.TryGetValue(s, out var m) ? new FlowTrackedSymbol(s, m.Tier, m.Requested) : new FlowTrackedSymbol(s, 1, false)).ToList());
+        }
     }
 
     private static (DailyFlowWarmup Sut, FakeSource Source, FakeStore Store, FakeBudget Budget, FakeTime Time, FakeTracked Tracked) Build(
@@ -824,6 +831,183 @@ public class DailyFlowWarmupTests
         outcome.Note.Should().Be("budget-low");
         source.Gets.Should().BeEmpty();
         store.Data.Should().BeEmpty();
+    }
+
+
+    // ---------------- theo dõi theo tầng và yêu cầu theo mã (ADR-0023, FIFO #18 F2)
+
+    [Fact]
+    public async Task due_symbols_are_ordered_by_tier_then_staleness()
+    {
+        var (sut, _, store, _, _, tracked) = Build(Mon1600, new[] { "VIE", "WAT", "POS" }, tweak: o => o.SymbolsPerRun = 2);   // thứ tự danh sách ngược với tầng
+        tracked.Meta["POS"] = (1, false);
+        tracked.Meta["WAT"] = (2, false);
+        tracked.Meta["VIE"] = (3, false);
+        foreach (var s in new[] { "WAT", "POS", "VIE" })
+            store.Data[s] = Stored(s, Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+
+        await sut.RunAsync();
+
+        store.Data["POS"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        store.Data["WAT"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        store.Data["VIE"].RefreshedAtUtc.Should().Be(Vn(2026, 11, 26, 16).UtcDateTime, "tầng ba đứng sau khi chỉ có hai chỗ");
+    }
+
+    [Fact]
+    public async Task a_requested_symbol_with_no_data_goes_first_even_from_the_lowest_tier()
+    {
+        var (sut, source, store, _, _, tracked) = Build(Mon1600, new[] { "POS", "REQ" }, tweak: o => { o.SymbolsPerRun = 1; o.BackfillSymbolsPerRun = 1; });
+        tracked.Meta["POS"] = (1, false);
+        tracked.Meta["REQ"] = (3, true);
+
+        await sut.RunAsync();
+
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "REQ" });
+        source.Gets.Should().OnlyContain(g => g.Symbol == "REQ");
+    }
+
+    [Fact]
+    public async Task within_the_same_tier_staleness_still_decides()
+    {
+        var (sut, _, store, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" }, tweak: o => o.SymbolsPerRun = 1);
+        store.Data["AAA"] = Stored("AAA", Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+        store.Data["BBB"] = Stored("BBB", Vn(2026, 11, 20, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 19) } });
+
+        await sut.RunAsync();
+
+        store.Data["BBB"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        store.Data["AAA"].RefreshedAtUtc.Should().Be(Vn(2026, 11, 26, 16).UtcDateTime);
+    }
+
+    // ---------------- ngoại lệ trước giờ đóng cửa: chỉ lấy ngược mã ĐÃ YÊU CẦU và CHƯA TỪNG LƯU, bỏ hàng của hôm nay (mới có nửa phiên)
+
+    private static readonly DateTimeOffset Mon1000 = Vn(2026, 11, 30, 10);
+
+    [Fact]
+    public async Task before_close_a_requested_never_stored_symbol_is_backfilled_without_todays_row()
+    {
+        var (sut, source, store, budget, _, tracked) = Build(Mon1000, new[] { "REQ" });
+        tracked.Meta["REQ"] = (3, true);
+        source.LastDay = new DateTime(2026, 11, 30);      // nguồn đã có hàng nửa phiên của hôm nay
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        var bars = store.Data["REQ"].Bars;
+        bars.Should().NotBeEmpty();
+        bars.Max(b => b.Date).Should().Be(new DateTime(2026, 11, 29), "hàng ngày 30/11 (hôm nay giờ VN) bị bỏ");
+        bars.Should().NotContain(b => b.Date == new DateTime(2026, 11, 30));
+        store.Data["REQ"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+        budget.Used.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task before_close_a_symbol_that_was_not_requested_is_still_gated()
+    {
+        var (sut, source, store, budget, _, _) = Build(Mon1000, new[] { "NOT" });
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("before-close");
+        source.Gets.Should().BeEmpty();
+        store.Data.Should().BeEmpty();
+        budget.Used.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task before_close_a_requested_symbol_that_already_has_data_is_still_gated()
+    {
+        var (sut, source, store, _, _, tracked) = Build(Mon1000, new[] { "REQ" });
+        tracked.Meta["REQ"] = (3, true);
+        store.Data["REQ"] = Stored("REQ", Vn(2026, 11, 27, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 27) } });
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("before-close");
+        source.Gets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task before_close_an_unversioned_stored_requested_symbol_is_eligible_because_it_is_a_version_zero_backfill()
+    {
+        var (sut, source, store, _, _, tracked) = Build(Mon1000, new[] { "REQ" });
+        tracked.Meta["REQ"] = (3, true);
+        store.Data["REQ"] = new DailyFlowSeries("REQ", Vn(2026, 11, 27, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 27) } });
+        source.LastDay = new DateTime(2026, 11, 30);
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        store.Data["REQ"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+        store.Data["REQ"].Bars.Should().NotContain(b => b.Date == new DateTime(2026, 11, 30));
+    }
+
+    [Fact]
+    public async Task before_close_a_partial_version_one_requested_symbol_is_still_gated()
+    {
+        var (sut, source, store, _, _, tracked) = Build(Mon1000, new[] { "REQ" });
+        tracked.Meta["REQ"] = (3, true);
+        store.Data["REQ"] = new DailyFlowSeries("REQ", Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 26) } }) { BackfillVersion = 1 };
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("before-close");
+        source.Gets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task before_close_only_the_requested_ones_run_among_a_mix()
+    {
+        var (sut, _, store, _, _, tracked) = Build(Mon1000, new[] { "NOT", "REQ" });
+        tracked.Meta["REQ"] = (3, true);
+
+        await sut.RunAsync();
+
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "REQ" });
+    }
+
+    [Fact]
+    public async Task after_close_the_same_symbol_refreshes_and_gets_todays_row()
+    {
+        var (sut, source, store, _, time, tracked) = Build(Mon1000, new[] { "REQ" });
+        tracked.Meta["REQ"] = (3, true);
+        source.LastDay = new DateTime(2026, 11, 30);
+        await sut.RunAsync();
+        source.Gets.Clear();
+
+        time.Advance(TimeSpan.FromHours(6));              // 16:00
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        source.Gets.Should().HaveCount(3, "làm mới thường: một trang nhỏ mỗi nguồn");
+        store.Data["REQ"].Bars.Should().Contain(b => b.Date == new DateTime(2026, 11, 30));
+        store.Data["REQ"].DataAsOf.Should().Be(new DateTime(2026, 11, 30));
+    }
+
+    [Fact]
+    public async Task before_close_the_backfill_exception_obeys_the_budget_check_and_the_per_run_limit()
+    {
+        var symbols = new[] { "AAA", "BBB", "CCC", "DDD", "EEE", "FFF" };
+        var (sut, _, store, _, _, tracked) = Build(Mon1000, symbols);
+        foreach (var s in symbols) tracked.Meta[s] = (3, true);
+
+        await sut.RunAsync();
+
+        store.Data.Should().HaveCount(4, "BackfillSymbolsPerRun vẫn áp dụng");
+
+        var (low, lowSource, _, _, _, lowTracked) = Build(Mon1000, new[] { "AAA" }, tweak: o => o.DailyCallCap = 15);
+        lowTracked.Meta["AAA"] = (3, true);
+        (await low.RunAsync()).Note.Should().Be("budget-low");
+        lowSource.Gets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task before_close_an_unconfigured_source_still_reports_before_close_even_for_a_requested_symbol()
+    {
+        var (early, src, _, _, _, tr) = Build(Mon1000, new[] { "REQ" });
+        tr.Meta["REQ"] = (3, true);
+        src.IsConfigured = false;
+        (await early.RunAsync()).Note.Should().Be("before-close");
     }
 
     [Fact]

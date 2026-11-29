@@ -221,6 +221,7 @@ builder.Services.AddScoped<IAdjustedSeriesWarmer>(sp =>
 builder.Services.Configure<SignalWarmupOptions>(builder.Configuration.GetSection(SignalWarmupOptions.SectionName));
 builder.Services.AddScoped<IDailyFlowStore, DailyFlowStore>();   // dòng tiền khối ngoại/tự doanh/thoả thuận theo ngày (collection daily_flow_series, ADR-0023)
 builder.Services.AddScoped<IFlowCallBudget, FlowCallBudgetStore>();
+builder.Services.AddScoped<IFlowSymbolInterest, FlowSymbolInterestStore>();   // mối quan tâm tới mã (xem/yêu cầu) để theo dõi dòng tiền theo tầng, collection flow_symbol_interest
 builder.Services.AddScoped<IFlowTrackedSymbols, InvestmentApp.Infrastructure.Services.Flow.FlowTrackedSymbols>();
 builder.Services.Configure<InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions>(builder.Configuration.GetSection(InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions.SectionName));
 builder.Services.AddHttpClient<IDailyFlowSource, InvestmentApp.Infrastructure.Services.Flow.CafefDailyFlowSource>(client =>

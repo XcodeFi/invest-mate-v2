@@ -91,10 +91,35 @@ public interface IFlowCallBudget
     Task<int> GetUsedAsync(DateTime vnDay, CancellationToken ct = default);
 }
 
-/// <summary>Các mã cần theo dõi dòng tiền: VN30 cộng mã trong mọi watchlist và vị thế đang mở, tối đa <paramref name="max"/>.</summary>
+/// <summary>
+/// Một mã được theo dõi dòng tiền. <paramref name="Tier"/>: 1 = vị thế đang mở, 2 = nằm trong watchlist, 3 = có người xem hoặc yêu cầu trong 14 ngày gần đây.
+/// <paramref name="Requested"/>: có người xem mã này khi chưa có dữ liệu dòng tiền (trong cửa sổ 14 ngày).
+/// </summary>
+public sealed record FlowTrackedSymbol(string Symbol, int Tier, bool Requested = false);
+
+/// <summary>Các mã cần theo dõi dòng tiền theo tầng (vị thế mở, rồi mọi watchlist, rồi mã có người xem/yêu cầu 14 ngày qua), tối đa <paramref name="max"/>, tầng thấp được giữ trước. Không có rổ mặc định.</summary>
 public interface IFlowTrackedSymbols
 {
-    Task<IReadOnlyList<string>> GetAsync(int max, CancellationToken ct = default);
+    Task<IReadOnlyList<FlowTrackedSymbol>> GetAsync(int max, CancellationToken ct = default);
+}
+
+/// <summary>Mối quan tâm tới một mã: lần xem gần nhất và lần yêu cầu dữ liệu gần nhất (mã được xem khi chưa có dữ liệu dòng tiền).</summary>
+public sealed record FlowInterest(string Symbol, DateTime? LastViewedAt, DateTime? RequestedAt);
+
+/// <summary>
+/// Kho nhỏ ghi mối quan tâm tới từng mã (dùng chung, kho dòng tiền cũng chia sẻ theo mã nên không cần trường theo người dùng).
+/// Ghi có điều kiện để không có một lần ghi cho mỗi request (xem <c>FlowInterestPolicy</c>). KHÔNG gọi nguồn: lượt làm mới kế tiếp mới lấy dữ liệu.
+/// </summary>
+public interface IFlowSymbolInterest
+{
+    /// <summary>Ghi "đã xem" chỉ khi giá trị đang lưu cũ hơn một ngày.</summary>
+    Task TouchViewedAsync(string symbol, DateTime nowUtc, CancellationToken ct = default);
+
+    /// <summary>Ghi "yêu cầu" tối đa một lần mỗi ngày Việt Nam. Trả true khi yêu cầu đã nằm trong kho (vừa ghi hoặc đã ghi hôm nay).</summary>
+    Task<bool> RequestAsync(string symbol, DateTime nowUtc, CancellationToken ct = default);
+
+    /// <summary>Các mã có xem hoặc yêu cầu từ <paramref name="sinceUtc"/> trở lại đây.</summary>
+    Task<IReadOnlyList<FlowInterest>> GetRecentAsync(DateTime sinceUtc, CancellationToken ct = default);
 }
 
 public sealed record DailyFlowWarmupOutcome(int Symbols, int Calls, string Note);

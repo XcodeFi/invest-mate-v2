@@ -60,6 +60,14 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - **Hạn bắt đầu** `BackfillStartDeadlineSeconds` 75: job có hạn 120 giây (ngắt trong thì trả 200 với ghi chú `timed-out`), mà một lần lấy ngược có thể mất hàng chục giây. Khi một lượt đã chạy từ 75 giây trở lên thì không bắt đầu thêm mã nào nữa (cả lấy ngược lẫn làm mới thường, vì làm mới cũng có thể chờ nguồn cả chục giây); mã đang làm dở vẫn làm xong. Ghi chú kết quả: `ok` nếu đã làm được ít nhất một mã, `time-low` nếu chưa làm được mã nào (cùng `budget-low`, `not-configured` cho các lý do dừng khác).
 - Hệ quả: lấp đầy 60 mã mất khoảng 6 ngày giao dịch (60 mã x 20 GET trong trần 200 mỗi ngày). Bài học: nguồn không tài liệu có thể lặng lẽ chặn cỡ trang, luôn đối chiếu số dòng với `TotalCount`.
 
+## Cập nhật lần bốn (2026-11-29): theo dõi theo mối quan tâm, lấy theo yêu cầu
+
+- **Tập theo dõi theo tầng** (tối đa 60, tầng cao bị cắt trước): (1) vị thế đang mở, (2) mọi watchlist chưa xoá, (3) mã có người xem hoặc yêu cầu trong 14 ngày gần đây (mới nhất trước). **Rổ VN30 bị bỏ** khỏi `FlowTrackedSymbols`: một người dùng không cần dòng tiền của cả rổ. Hệ quả: bằng chứng cho F3 (phát hiện phân kỳ, thẻ) sẽ cần dựng lại một rổ riêng để hiệu chỉnh, không dựa vào tập theo dõi này.
+- **Mối quan tâm** lưu ở một kho nhỏ `flow_symbol_interest` (`_id` = mã, `lastViewedAt`, `requestedAt`; không có trường theo người dùng vì kho dòng tiền cũng chia sẻ theo mã). `GetTechnicalSeriesQueryHandler` ghi `lastViewedAt` chỉ khi giá trị đang lưu cũ hơn một ngày (không có một lần ghi cho mỗi request) cho mã có chuỗi giá và có dạng mã hợp lệ. Nếu mã CHƯA CÓ dữ liệu dòng tiền thì ghi thêm `requestedAt` (một lần mỗi ngày lịch VN) và trả `flowStatus = "pending"` kèm lời nhắn; không ghi nhận được thì giữ `none`. Lỗi kho này không bao giờ làm hỏng chuỗi giá.
+- **Không lấy trong request**: Cloud Run hạn chế CPU sau khi trả lời nên một lượt lấy nền sẽ bị đói; yêu cầu chỉ được GHI, lượt làm mới kế tiếp (tối đa ~15 phút trong giờ làm việc) mới lấy.
+- **Thứ tự làm mới**: mã đã yêu cầu mà chưa có dữ liệu đứng ĐẦU (kể cả tầng ba), rồi theo tầng, rồi mã chưa có bản lưu hoặc chưa lấy đủ, rồi cũ nhất.
+- **Ngoại lệ trước giờ đóng cửa**: người dùng đang chờ nên không đợi đến 15:30. Trong ngày giao dịch TRƯỚC 15:30, lượt làm mới VẪN chạy nhưng chỉ cho mã vừa là đã yêu cầu vừa ở phiên bản lấy ngược 0 (chưa có dữ liệu), ở chế độ lấy ngược, và bỏ mọi hàng có ngày là hôm nay (giờ VN) vì mới có nửa phiên. `refreshedAt` vì thế còn trước mốc đóng cửa của hôm nay, nên lượt làm mới thường sau 15:30 thêm hàng hôm nay. Mọi mã khác vẫn bị cổng "before-close" chặn. Ngân sách ngày, `BackfillSymbolsPerRun`, hạn bắt đầu 75 giây và `not-configured` áp dụng nguyên vẹn.
+
 ## Consequences
 
 **Positive:** số GET có trần cứng; nguồn chết không làm hỏng job giá hay trang nào; dữ liệu thô có thể dùng lại cho nhiều tính năng.
