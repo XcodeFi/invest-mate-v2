@@ -2,6 +2,24 @@
 
 ---
 
+## [v2.136.0] — 2026-11-29 · Nhiệm vụ hàng ngày: mẫu mới, ngày không có lệnh vẫn đủ, tự xác nhận tâm trạng
+
+### Thêm mới
+
+- **Mẫu mới và mẫu làm lại**: **Giao dịch viên — ngày** (thay Swing Trading), **Cuối tuần — review** (thay Research, theo bảng kiểm cuối tuần: đọc theo R, đối chiếu luận điểm, độ khớp ước lượng chỉ khi đủ 15 chiến dịch, MỘT điều chỉnh cho tuần tới), **Nhà đầu tư — tuần** và **Giao dịch viên văn phòng** (ba lần chạm: trước 08:00, nghỉ trưa, sau 17:30; lệnh đặt ở công ty chứng khoán, app không đặt lệnh và không dựa vào cảnh báo giá). DCA, Onboarding, Crisis giữ nguyên.
+- **Lý do ngắn dưới mỗi bước** và **tự xác nhận tâm trạng**: bước "Ghi tâm trạng hôm nay" hiện "Đã tự xác nhận lúc …" khi hôm nay đã ghi tâm trạng; chỉ hiển thị, không tự tick.
+- **Ghi chú từng bước** (nút ✎, tối đa 500 ký tự).
+- **MCP `get_daily_routine`** (chỉ đọc): routine hôm nay kèm trạng thái từng bước; chưa mở routine thì trả bản xem trước của mẫu được gợi ý và không tạo gì.
+
+### Thay đổi
+
+- **Ngày không có lệnh là một ngày đủ**: ngày hoàn thành khi xong mọi bước bắt buộc; tiến độ, thời gian còn lại và chuỗi 🔥 chỉ tính bước bắt buộc (trước đây phải tick cả bước tuỳ chọn mới giữ được chuỗi).
+- **Gợi ý một mẫu duy nhất theo thứ**: thứ Hai → Nhà đầu tư — tuần, thứ Ba đến thứ Sáu → Giao dịch viên — ngày, cuối tuần → Cuối tuần — review (lần đầu → Onboarding, VN-Index giảm mạnh → Crisis như cũ).
+- **Mẫu DCA không còn được gợi ý vào thứ Hai** (thứ Hai nay gợi ý Nhà đầu tư — tuần); vẫn chọn tay được ở danh sách mẫu. Gợi ý theo hồ sơ người dùng sẽ đến ở đợt sau.
+- **Seed làm mới mẫu có sẵn khi khởi động** (trước đây bộ sưu tập đã có dữ liệu thì bỏ qua nên nội dung mới không bao giờ tới cơ sở dữ liệu đã seed). Không đụng mẫu tuỳ chỉnh và các ngày đã tạo.
+
+---
+
 ## [v2.135.0] — 2026-11-29 · Thống kê R tách theo cổng kỳ vọng
 
 ### Tính năng mới
