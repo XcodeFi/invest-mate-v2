@@ -26,6 +26,47 @@ public class ScreenStocksToolTests
         q.MinAdtv.Should().BeNull();
         q.MaxPe.Should().BeNull("trần P/E mặc định TẮT");
         q.IncludeExcluded.Should().BeNull();
+        q.Preset.Should().BeNull("không đặt preset thì tiêu chí mặc định");
+    }
+
+    [Theory]
+    [InlineData("downturn-value")]
+    [InlineData("default")]
+    public async Task screen_stocks_forwards_the_preset_unchanged_and_the_handler_validates_it(string preset)
+    {
+        McpTestContext.Capture<ScreenerResult, ScreenStocksQuery>(_mediator, out var sent, new ScreenerResult());
+
+        await MarketDataTools.ScreenStocks(_mediator.Object, _http, CancellationToken.None, preset: preset);
+
+        sent()!.Preset.Should().Be(preset);
+    }
+
+    [Fact]
+    public void a_preset_result_serialises_the_preset_name_the_note_the_sector_pe_and_a_null_tradeoff_is_omitted()
+    {
+        var result = new ScreenerResult
+        {
+            Preset = "downturn-value", PresetNote = ScreenerResult.DownturnValueNote, TradeoffCount = null,
+            Passed = { new ScreenerPassedRow { Symbol = "AAA", Floor = "HOSE", Pe = 8m, SectorMedianPe = 12m, SectorPeN = 40 } }
+        };
+
+        var json = JsonSerializer.SerializeToElement(result, McpJsonUtilities.DefaultOptions);
+
+        json.GetProperty("preset").GetString().Should().Be("downturn-value");
+        json.GetProperty("presetNote").GetString().Should().Be("Rẻ có thể rẻ hơn nữa. Đây là danh sách theo dõi, không phải tín hiệu mua.");
+        json.TryGetProperty("tradeoffCount", out _).Should().BeFalse("chế độ bỏ tầng xu hướng không tính tradeoff: vắng mặt, không phải 0");
+        json.GetProperty("passed")[0].GetProperty("sectorMedianPe").GetDecimal().Should().Be(12m);
+        json.GetProperty("passed")[0].GetProperty("sectorPeN").GetInt32().Should().Be(40);
+    }
+
+    [Fact]
+    public void the_default_result_has_no_preset_keys_and_still_has_a_numeric_tradeoff()
+    {
+        var json = JsonSerializer.SerializeToElement(new ScreenerResult { TradeoffCount = 3 }, McpJsonUtilities.DefaultOptions);
+
+        json.TryGetProperty("preset", out _).Should().BeFalse();
+        json.TryGetProperty("presetNote", out _).Should().BeFalse();
+        json.GetProperty("tradeoffCount").GetInt32().Should().Be(3);
     }
 
     [Fact]
@@ -45,12 +86,12 @@ public class ScreenStocksToolTests
 
         await MarketDataTools.ScreenStocks(_mediator.Object, _http, CancellationToken.None,
             floors: "HOSE", includeUpcom: true, minAdtv: 10m, minPrice: 7000m, minCap: 2000m, minRoe: 15m, maxPe: 25m,
-            minRs3m: 60, skipQualityLayer: true, includeExcluded: true, excludedSkip: 5, excludedTake: 20, lookupSymbol: "fpt", characterTags: "defensive");
+            minRs3m: 60, skipQualityLayer: true, includeExcluded: true, excludedSkip: 5, excludedTake: 20, lookupSymbol: "fpt", characterTags: "defensive", preset: "downturn-value");
 
         var q = sent()!;
         (q.Floors, q.IncludeUpcom, q.MinAdtv, q.MinPrice, q.MinCap, q.MinRoe, q.MaxPe, q.MinRs3m, q.SkipQualityLayer,
-            q.IncludeExcluded, q.ExcludedSkip, q.ExcludedTake, q.LookupSymbol, q.CharacterTags)
-            .Should().Be(("HOSE", true, 10m, 7000m, 2000m, 15m, 25m, 60, true, true, 5, 20, "fpt", "defensive"));
+            q.IncludeExcluded, q.ExcludedSkip, q.ExcludedTake, q.LookupSymbol, q.CharacterTags, q.Preset)
+            .Should().Be(("HOSE", true, 10m, 7000m, 2000m, 15m, 25m, 60, true, true, 5, 20, "fpt", "defensive", "downturn-value"));
     }
 
     [Fact]

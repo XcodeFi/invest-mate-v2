@@ -1,3 +1,9 @@
+/** Dòng "Trung vị P/E ngành 12 (40 mã)" dưới P/E của một mã ở chế độ giảm; không có trung vị thì null (không in con số nào). */
+export function peMedianText(median: number | null | undefined, n: number | null | undefined): string | null {
+  if (median == null || n == null) return null;
+  return `Trung vị P/E ngành ${vnNumber(median, 1)} (${n} mã)`;
+}
+
 /** Nhãn ngành "Tên ngành (mã)"; chưa có tên thì chỉ "(mã)"; không có mã thì dấu gạch. */
 export function sectorLabel(code: string | null | undefined, name: string | null | undefined): string {
   const c = (code ?? '').trim();

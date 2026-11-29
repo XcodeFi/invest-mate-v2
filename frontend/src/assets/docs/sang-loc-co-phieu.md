@@ -91,6 +91,19 @@ Phía trên danh sách có một **biểu ngữ VN-Index** (tính từ nến ng�
 - Beta không dương, hoặc mã có thanh khoản trung bình dưới 1 tỷ, không có nhãn beta (beta của mã mỏng không đáng tin); phần ghi chú nói rõ vì sao.
 - Tham số **`characterTags`** lọc danh sách theo nhãn (cách nhau bởi dấu phẩy); mã phải có **mọi** nhãn đã chọn, nên các nhãn mâu thuẫn (ví dụ chu kỳ và phòng thủ) cho danh sách rỗng.
 
+## Chế độ "Thị trường giảm: chất lượng, P/E thấp hơn trung vị ngành"
+
+Khi thị trường giảm, tầng xu hướng gần như loại hết mã rẻ. Nút **Thị trường giảm** (và dòng gợi ý trên biểu ngữ khi thị trường nghịch) đổi sang một bộ tiêu chí khác, **chỉ khi bạn bấm**:
+
+- **Giữ** tầng loại trừ (thanh khoản, giá, vốn hoá, danh sách HOSE) và tầng chất lượng (lãi ròng dương, ROE tối thiểu).
+- **Bỏ** tầng xu hướng (ô xếp hạng sức mạnh 3 tháng bị bỏ qua).
+- **Thêm** điều kiện **P/E thấp hơn trung vị ngành**: so với trung vị P/E 4 quý của các mã có P/E dương trong cùng ngành (toàn thị trường, không đổi theo ô lọc). Ngành có ít hơn 15 mã như vậy thì không so được ("Chưa đủ mã để so P/E") và không mã nào của ngành được coi là rẻ; P/E âm, bằng 0 hoặc thiếu cũng không được coi là rẻ; P/E bằng đúng trung vị là không đạt.
+- Mỗi dòng ghi **trung vị P/E ngành** và số mã, kèm nút **Lập kế hoạch** (kế hoạch luôn buộc đặt mức cắt lỗ). Cờ "Mạnh khi thị trường nghịch" vẫn gắn như thường.
+
+**Rẻ có thể rẻ hơn nữa.** Đây là danh sách theo dõi, không phải tín hiệu mua. Chế độ này không có số "mã bị loại vì định giá nhưng xu hướng tốt" vì không còn tầng xu hướng. Bấm **Về tiêu chí mặc định** để quay lại.
+
+**Hai thước đo "rẻ" khác nhau.** Nhãn **Giá trị so ngành** (P/E và P/B, P/B chỉ áp cho nhóm tài chính, đều từ P30 của nhóm trở xuống, nhóm từ 5 mã) và điều kiện **P/E thấp hơn trung vị ngành** của chế độ Thị trường giảm (trung vị trên tập cố định, ngành từ 15 mã, chỉ P/E) là hai phép đo riêng, nên một mã có thể khớp phép này mà không khớp phép kia.
+
 ## Giới hạn cần biết
 
 - **Nguồn không chính thức**: dữ liệu lấy từ 24hmoney và danh sách công khai của HOSE, có thể trễ hoặc đổi dạng. Dữ liệu được lưu tạm theo phiên giao dịch (giờ Việt Nam): trong phiên 09:00–15:30 làm mới tối đa mỗi 60 phút; sau 15:30 dùng một bản chốt đến 09:00 phiên giao dịch sau; cuối tuần dùng bản chiều thứ Sáu. Bản lưu được giữ cả khi máy chủ khởi động lại.

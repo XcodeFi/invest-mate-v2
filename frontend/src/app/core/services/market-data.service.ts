@@ -197,6 +197,10 @@ export interface ScreenerPassedRow {
   pe?: number | null;
   /** Xếp hạng sức mạnh 3 tháng P1–P99 trong toàn bộ mã niêm yết (không phải tỉ suất sinh lời). */
   rs3m?: number | null;
+  /** Trung vị P/E 4 quý của ngành (tập cố định, chỉ P/E dương); chỉ có ở chế độ "P/E thấp hơn trung vị ngành". */
+  sectorMedianPe?: number | null;
+  /** Số mã có P/E dương trong ngành (mẫu số của trung vị P/E). */
+  sectorPeN?: number | null;
   /** Trung vị RS3T của ngành của mã (tập cố định); vắng khi ngành ít mã hoặc chưa có bối cảnh. */
   sectorMedianRs3m?: number | null;
   /** Số mã có RS3T trong ngành của mã; vắng khi chưa có bối cảnh (backend cũ). */
@@ -332,7 +336,12 @@ export interface ScreenerResult {
   industryNote?: string;
   excludedCounts: Record<string, number>;
   sectorCounts: Record<string, { name?: string | null; passed: number; excluded: number }>;
-  tradeoffCount: number;
+  /** Vắng mặt ở chế độ bỏ tầng xu hướng (không có nghĩa); đừng coi vắng mặt là 0. */
+  tradeoffCount?: number | null;
+  /** Chế độ đã áp dụng ('downturn-value'); vắng với tiêu chí mặc định. */
+  preset?: string | null;
+  /** Lời nhắc cố định của chế độ: danh sách theo dõi, không phải tín hiệu mua. */
+  presetNote?: string | null;
   excludedTotal?: number | null;
   excluded?: { symbol: string; floor: string; reason: string }[] | null;
   lookup?: ScreenerLookup | null;
@@ -358,6 +367,8 @@ export interface ScreenerQuery {
   excludedSkip?: number;
   excludedTake?: number;
   lookupSymbol?: string;
+  /** Chế độ tiêu chí: bỏ trống = mặc định. 'downturn-value' bỏ tầng xu hướng và thêm P/E thấp hơn trung vị ngành (máy chủ tự áp, không đổi minRs3m). */
+  preset?: 'downturn-value';
 }
 
 /** Chuỗi chỉ báo theo từng phiên (GET analysis/series). Mọi mảng dài bằng dates; null = chưa đủ warm-up. */

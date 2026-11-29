@@ -46,11 +46,17 @@ public static class SectorStrengthCalculator
     public const int MinSectorN = 15;
     public const string Note = "Trung vị xếp hạng sức mạnh 3 tháng (P1–P99) của các mã đủ thanh khoản, giá và vốn hoá theo ngưỡng mặc định, trên mọi sàn. Là so sánh tương đối với mặt bằng toàn thị trường, không phải tăng hay giảm tuyệt đối.";
 
-    public static SectorStrengthSummary Compute(IReadOnlyList<ScreenerRow> rows)
+    /// <summary>Tập cố định dùng chung cho mọi thống kê ngành: mọi sàn, chỉ áp thanh khoản/giá/vốn hoá mặc định (không đổi theo tiêu chí người dùng).</summary>
+    public static List<ScreenerRow> Population(IReadOnlyList<ScreenerRow> rows)
     {
         var d = new ScreenerCriteria();
-        var population = rows.Where(r =>
+        return rows.Where(r =>
             r.AdtvBn is { } adtv && adtv >= d.MinAdtvBn && r.PriceVnd >= d.MinPriceVnd && r.MarketCapBn >= d.MinMarketCapBn).ToList();
+    }
+
+    public static SectorStrengthSummary Compute(IReadOnlyList<ScreenerRow> rows)
+    {
+        var population = Population(rows);
 
         var sectors = population
             .Where(r => !string.IsNullOrWhiteSpace(r.IcbGroup))
@@ -79,6 +85,35 @@ public static class SectorStrengthCalculator
 
     /// <summary>Trung vị; số phần tử chẵn thì trung bình hai giá trị giữa (ví dụ 50 và 51 là 50,5).</summary>
     public static decimal Median(IReadOnlyList<int> values)
+    {
+        var sorted = values.OrderBy(v => v).ToList();
+        var mid = sorted.Count / 2;
+        return sorted.Count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2m;
+    }
+}
+
+/// <summary>Trung vị P/E 4 quý của một ngành trên tập cố định (chỉ mã có P/E dương); <see cref="Conclusive"/> khi có từ <see cref="SectorStrengthCalculator.MinSectorN"/> mã.</summary>
+public sealed record SectorPe(decimal? Median, int N, bool Conclusive);
+
+/// <summary>
+/// Trung vị P/E theo ngành cho chế độ "P/E thấp hơn trung vị ngành". Cùng tập cố định với bảng sức mạnh ngành (<see cref="SectorStrengthCalculator.Population"/>), chỉ lấy mã có
+/// P/E &gt; 0 (âm là lỗ, 0 hoặc vắng là chưa có số: không vào tập). Đơn vị pe4Q là số lần giá / EPS bốn quý, đã ghim bằng bản chụp thật của nguồn. Ngành dưới 15 mã thì không kết luận.
+/// </summary>
+public static class SectorPeCalculator
+{
+    public static Dictionary<string, SectorPe> Compute(IReadOnlyList<ScreenerRow> rows)
+        => SectorStrengthCalculator.Population(rows)
+            .Where(r => !string.IsNullOrWhiteSpace(r.IcbGroup) && r.Pe4Q is > 0)
+            .GroupBy(r => r.IcbGroup!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g =>
+            {
+                var pes = g.Select(r => r.Pe4Q!.Value).ToList();
+                var conclusive = pes.Count >= SectorStrengthCalculator.MinSectorN;
+                return new SectorPe(conclusive ? Median(pes) : null, pes.Count, conclusive);
+            }, StringComparer.Ordinal);
+
+    /// <summary>Trung vị; số phần tử chẵn thì trung bình hai giá trị giữa.</summary>
+    public static decimal Median(IReadOnlyList<decimal> values)
     {
         var sorted = values.OrderBy(v => v).ToList();
         var mid = sorted.Count / 2;

@@ -79,6 +79,19 @@ public sealed class ScreenerCriteria
     public int MinRs3m { get; init; } = 50;
 
     public bool SkipQualityLayer { get; init; }
+
+    /// <summary>Bỏ tầng 3 (xu hướng) bằng cờ tường minh, KHÔNG bằng MinRs3m = 0 (ngưỡng vẫn kẹp ở 1–99). Chỉ chế độ <see cref="PresetDownturnValue"/> đặt cờ này.</summary>
+    public bool SkipTrendLayer { get; init; }
+
+    /// <summary>Thêm điều kiện "P/E thấp hơn trung vị ngành" (trung vị trên tập cố định, P/E &gt; 0, từ 15 mã). Chỉ chế độ <see cref="PresetDownturnValue"/> đặt cờ này.</summary>
+    public bool BelowSectorPe { get; init; }
+
+    /// <summary>Tên chế độ đang dùng (<see cref="PresetDownturnValue"/>) hoặc null cho tiêu chí mặc định; chỉ để phản hồi lại cho người gọi.</summary>
+    public string? Preset { get; init; }
+
+    public const string PresetDefault = "default";
+    public const string PresetDownturnValue = "downturn-value";
+
     public bool IncludeExcluded { get; init; }
     public int ExcludedSkip { get; init; }
     public int ExcludedTake { get; init; } = DefaultExcludedTake;
@@ -135,6 +148,9 @@ public sealed class ScreenerCriteria
         MaxPe = MaxPe is { } pe ? Math.Clamp(pe, 0m, 1_000m) : null,
         MinRs3m = Math.Clamp(MinRs3m, 1, 99),
         SkipQualityLayer = SkipQualityLayer,
+        SkipTrendLayer = SkipTrendLayer,
+        BelowSectorPe = BelowSectorPe,
+        Preset = Preset,
         IncludeExcluded = IncludeExcluded,
         ExcludedSkip = Math.Max(0, ExcludedSkip),
         ExcludedTake = Math.Clamp(ExcludedTake, 1, MaxExcludedTake),
@@ -163,6 +179,12 @@ public sealed class ScreenerPassedRow
 
     /// <summary>Số mã có RS3T trong ngành của mã (mẫu số của trung vị); null khi chưa có bối cảnh.</summary>
     public int? SectorN { get; init; }
+
+    /// <summary>Trung vị P/E 4 quý của ngành (tập cố định, chỉ P/E &gt; 0); chỉ có ở chế độ "P/E thấp hơn trung vị ngành", không thì null.</summary>
+    public decimal? SectorMedianPe { get; init; }
+
+    /// <summary>Số mã có P/E dương trong ngành (mẫu số của trung vị P/E); chỉ có ở chế độ "P/E thấp hơn trung vị ngành".</summary>
+    public int? SectorPeN { get; init; }
 
     /// <summary>Lý do đạt (vượt từng tầng nào).</summary>
     public List<string> Reasons { get; init; } = new();
@@ -229,8 +251,16 @@ public sealed class ScreenerResult
     public Dictionary<string, int> ExcludedCounts { get; init; } = new();
     public Dictionary<string, ScreenerSectorCount> SectorCounts { get; init; } = new();
 
-    /// <summary>Số mã chỉ bị loại bởi tầng chất lượng/trần P/E trong khi xu hướng và thanh khoản đạt ("loại vì định giá/chất lượng nhưng xu hướng tốt").</summary>
-    public int TradeoffCount { get; init; }
+    /// <summary>Số mã chỉ bị loại bởi tầng chất lượng/trần P/E trong khi xu hướng và thanh khoản đạt ("loại vì định giá/chất lượng nhưng xu hướng tốt"). Null ở chế độ bỏ tầng xu hướng (không có nghĩa).</summary>
+    public int? TradeoffCount { get; init; }
+
+    /// <summary>Chế độ đã áp dụng (<c>downturn-value</c>); null với tiêu chí mặc định.</summary>
+    public string? Preset { get; init; }
+
+    /// <summary>Lời nhắc cố định của chế độ (danh sách theo dõi, không phải tín hiệu mua); null với tiêu chí mặc định.</summary>
+    public string? PresetNote { get; init; }
+
+    public const string DownturnValueNote = "Rẻ có thể rẻ hơn nữa. Đây là danh sách theo dõi, không phải tín hiệu mua.";
 
     /// <summary>Bối cảnh VN-Index (chỉ hiển thị, không loại mã); null khi kho dữ liệu không dùng được.</summary>
     public MarketContext? MarketContext { get; init; }

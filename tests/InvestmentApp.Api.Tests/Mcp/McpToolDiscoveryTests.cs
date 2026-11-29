@@ -349,7 +349,7 @@ public class McpToolDiscoveryTests
         Required(schema["set_today_mood"]).Should().BeEquivalentTo(new[] { "mood" });
         Required(schema["screen_stocks"]).Should().BeEmpty("mọi tham số của screen_stocks đều tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");
         schema["screen_stocks"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should()
-            .Contain(new[] { "floors", "includeUpcom", "minAdtv", "minPrice", "minCap", "minRoe", "maxPe", "minRs3m", "skipQualityLayer", "includeExcluded", "excludedSkip", "excludedTake", "lookupSymbol", "characterTags" });
+            .Contain(new[] { "floors", "includeUpcom", "minAdtv", "minPrice", "minCap", "minRoe", "maxPe", "minRs3m", "skipQualityLayer", "includeExcluded", "excludedSkip", "excludedTake", "lookupSymbol", "characterTags", "preset" });
 
         // Đợt 3: kế hoạch / lãi-lỗ / cảnh báo
         Required(schema["get_scenario_suggestion"]).Should().BeEquivalentTo(new[] { "symbol", "entryPrice" });

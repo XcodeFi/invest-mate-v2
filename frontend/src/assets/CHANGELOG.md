@@ -2,6 +2,19 @@
 
 ---
 
+## [v2.141.0] — 2026-11-29 · Sàng lọc: chế độ "Thị trường giảm: chất lượng, P/E thấp hơn trung vị ngành"
+
+### Thêm mới
+
+- Nút **Thị trường giảm** trên trang Sàng lọc (và dòng gợi ý trên biểu ngữ khi thị trường nghịch, chỉ gợi ý, không tự áp): giữ tầng loại trừ và tầng chất lượng, **bỏ tầng xu hướng**, thêm điều kiện **P/E thấp hơn trung vị ngành**. Mỗi dòng ghi trung vị P/E ngành và có nút **Lập kế hoạch**.
+- **MCP `screen_stocks`** có tham số `preset` (`default` | `downturn-value`); kết quả có `preset`, `presetNote`, `sectorMedianPe`, `sectorPeN`.
+
+### Lưu ý
+
+- Ngành dưới 15 mã có P/E dương thì không so được và không mã nào được coi là rẻ. Đây là danh sách theo dõi, không phải tín hiệu mua.
+
+---
+
 ## [v2.140.0] — 2026-11-29 · Sàng lọc: tính chất cổ phiếu và bộ lọc theo tính chất
 
 ### Thêm mới
