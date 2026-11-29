@@ -101,7 +101,8 @@ import { catchError } from 'rxjs/operators';
           <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm font-medium text-gray-700">
-                {{ routine.completedCount }}/{{ routine.totalCount }} bước hoàn thành
+                <ng-container *ngIf="routine.requiredCount; else allSteps"><span data-testid="routine-progress">{{ routine.requiredCompletedCount }}/{{ routine.requiredCount }} bước bắt buộc</span></ng-container>
+                <ng-template #allSteps><span data-testid="routine-progress">{{ routine.completedCount }}/{{ routine.totalCount }} bước hoàn thành</span></ng-template>
               </span>
               <span class="text-sm text-gray-500">~{{ cachedEstimatedTimeLeft }} phút còn lại</span>
             </div>
@@ -163,10 +164,26 @@ import { catchError } from 'rxjs/operators';
                   </span>
                   <span *ngIf="item.isRequired && !item.isCompleted"
                     class="text-red-400 text-xs ml-1">*</span>
+                  <div *ngIf="item.hint" class="text-xs text-gray-500 mt-0.5" data-testid="routine-hint">{{ item.hint }}</div>
+                  <div *ngIf="item.autoChecked && !item.isCompleted && item.autoCheckedAt" class="text-xs text-emerald-700 mt-0.5" data-testid="routine-autocheck">
+                    ✓ Đã tự xác nhận lúc {{ formatTime(item.autoCheckedAt) }} (tâm trạng hôm nay đã ghi). Vẫn bấm vào vòng tròn để đánh dấu hoàn thành.
+                  </div>
                   <div *ngIf="item.isCompleted && item.completedAt" class="text-[10px] text-gray-400 mt-0.5">
                     Hoàn thành lúc {{ formatTime(item.completedAt) }}
                   </div>
+                  <div *ngIf="item.note && noteOpen !== item.index" class="text-xs text-gray-700 mt-1 break-words" data-testid="routine-note">📝 {{ item.note }}</div>
+                  <div *ngIf="noteOpen === item.index" class="mt-1 flex flex-col gap-1">
+                    <textarea [(ngModel)]="noteDraft" maxlength="500" rows="2" data-testid="routine-note-input"
+                      class="w-full border border-gray-300 rounded-lg px-2 py-1 text-sm" placeholder="Ghi chú cho bước này"></textarea>
+                    <div class="flex gap-2">
+                      <button type="button" (click)="saveNote(item)" data-testid="routine-note-save" class="text-xs bg-blue-600 text-white px-3 py-1 rounded-lg">Lưu</button>
+                      <button type="button" (click)="noteOpen = null" class="text-xs text-gray-600 px-2 py-1">Hủy</button>
+                    </div>
+                  </div>
                 </div>
+                <!-- Note button -->
+                <button type="button" (click)="openNote(item)" [attr.aria-label]="'Ghi chú cho bước: ' + item.label" data-testid="routine-note-open"
+                  class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="Ghi chú">✎</button>
                 <!-- Deep link button -->
                 <a *ngIf="item.link" [routerLink]="item.link"
                   class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
@@ -420,6 +437,22 @@ export class DailyRoutineComponent implements OnInit {
     }
   }
 
+  noteOpen: number | null = null;
+  noteDraft = '';
+
+  openNote(item: RoutineItem): void {
+    this.noteOpen = item.index;
+    this.noteDraft = item.note ?? '';
+  }
+
+  saveNote(item: RoutineItem): void {
+    if (!this.routine) return;
+    this.routineService.setItemNote(this.routine.id, item.index, this.noteDraft).subscribe({
+      next: (r) => { this.routine = r; this.noteOpen = null; this.refreshCachedValues(); },
+      error: () => this.notificationService.error('Lỗi', 'Không thể lưu ghi chú')
+    });
+  }
+
   toggleItem(item: any): void {
     if (!this.routine) return;
     const newState = !item.isCompleted;
@@ -456,8 +489,11 @@ export class DailyRoutineComponent implements OnInit {
     if (!this.routine) return 0;
     const template = this.templates.find(t => t.id === this.routine?.templateId);
     const totalMinutes = template?.estimatedMinutes ?? 30;
-    const remaining = this.routine.totalCount - this.routine.completedCount;
-    return Math.max(0, Math.round(totalMinutes * remaining / this.routine.totalCount));
+    // Còn lại tính theo mục bắt buộc (ngày không có lệnh là ngày đủ); backend cũ chưa trả số này thì theo tất cả.
+    const total = this.routine.requiredCount || this.routine.totalCount;
+    const done = this.routine.requiredCount ? (this.routine.requiredCompletedCount ?? 0) : this.routine.completedCount;
+    if (total <= 0) return 0;
+    return Math.max(0, Math.round(totalMinutes * (total - done) / total));
   }
 
   getStreakMessage(): string | null {

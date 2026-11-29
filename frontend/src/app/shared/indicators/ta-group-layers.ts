@@ -46,6 +46,53 @@ const COLOR = {
   exitLow20: '#14b8a6',
 };
 
+/**
+ * Màu cột dòng tiền: mua ròng xanh, bán ròng đỏ, thoả thuận trung tính (không có hướng). Là đồ hoạ nên cần >= 3:1 với nền biểu đồ ở cả sáng (#ffffff) và tối (#111827);
+ * test ghim điều này. Nghĩa luôn có chữ trong chú giải ("xanh = mua ròng"), không chỉ màu.
+ */
+export const FLOW_COLORS = { buy: '#16a34a', sell: '#dc2626', neutral: '#64748b' } as const;
+
+const BILLION = 1_000_000_000;
+
+/** "19/11/2026" từ ngày ISO; không đọc được thì chuỗi gốc (không bao giờ ném lỗi). */
+function dayText(iso: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso ?? '');
+}
+
+/** Đồng đầy đủ → tỷ đồng, hai chữ số lẻ; null giữ nguyên (ngày thiếu dữ liệu, không phải 0). */
+const toBillions = (values: (number | null)[]): (number | null)[] =>
+  values.map(v => (v === null || v === undefined ? null : Math.round(v / BILLION * 100) / 100));
+
+/** Các tầng dòng tiền khối ngoại, tự doanh, thoả thuận (chỉ khi backend báo flowStatus = ok); trạng thái khác thì một ghi chú êm, không bao giờ là lỗi. */
+function flowPanes(s: TechnicalSeries, out: GroupLayers): void {
+  if (s.flowStatus === 'unavailable') { out.notes.push('Nguồn dòng tiền khối ngoại và tự doanh tạm không có.'); return; }
+  if (s.flowStatus === 'none') { out.notes.push('Chưa có dữ liệu dòng tiền khối ngoại và tự doanh cho mã này.'); return; }
+  if (s.flowStatus !== 'ok') return;   // backend cũ: không đổi gì
+
+  const signed = (title: string, label: string, raw: (number | null)[] | undefined) => {
+    const values = toBillions(raw ?? []);
+    if (!hasData(values)) { out.notes.push(`${title}: ${NO_DATA}`); return; }
+    out.panes.push({
+      title,
+      lines: [{
+        label: `${label} (xanh = mua ròng, đỏ = bán ròng)`, values, color: FLOW_COLORS.buy, kind: 'histogram',
+        colors: values.map(v => (v === null ? null : v >= 0 ? FLOW_COLORS.buy : FLOW_COLORS.sell))
+      }]
+    });
+  };
+  signed('Khối ngoại ròng (tỷ đồng)', 'Khối ngoại ròng', s.foreignNetVal);
+  signed('Tự doanh ròng (tỷ đồng)', 'Tự doanh ròng', s.propNetVal);
+
+  const put = toBillions(s.putThroughVal ?? []);
+  if (hasData(put)) {
+    out.panes.push({ title: 'Thoả thuận (tỷ đồng)', lines: [{ label: 'Giá trị thoả thuận (không có hướng mua bán)', values: put, color: FLOW_COLORS.neutral, kind: 'histogram' }] });
+  } else {
+    out.notes.push(`Thoả thuận (tỷ đồng): ${NO_DATA}`);
+  }
+  out.notes.push(`Khối ngoại và tự doanh: SỰ THẬT đã công bố (không phải suy luận), dữ liệu đến ngày ${dayText(s.flowAsOf)}. Cho biết ai đã giao dịch, không cho biết ai đúng.`);
+}
+
 /** Vạch tham chiếu dùng chung: trên ngưỡng trên là quá mua, dưới ngưỡng dưới là quá bán. */
 const overboughtOversold = (high: number, low: number): GuideLine[] => [
   { value: high, label: 'Quá mua' },
@@ -143,6 +190,7 @@ export function buildGroupLayers(group: TaGroup | null, s: TechnicalSeries, a: T
       ], out.notes));
       addPane(pane('OBV (dòng tiền tích luỹ)', [{ label: 'OBV', values: s.obv, color: COLOR.obv }], out.notes));
       addPane(pane('MFI 14 (dòng tiền)', [{ label: 'MFI 14', values: s.mfi14, color: COLOR.mfi }], out.notes, overboughtOversold(80, 20)));
+      flowPanes(s, out);
       break;
     }
 

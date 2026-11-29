@@ -2,19 +2,19 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MarketDataService, ScreenerLookup, ScreenerPassedRow, ScreenerQuery, ScreenerResult } from '../../core/services/market-data.service';
+import { MarketContext, MarketDataService, ScreenerLookup, ScreenerPassedRow, ScreenerQuery, ScreenerResult } from '../../core/services/market-data.service';
 import { UppercaseDirective } from '../../shared/directives/uppercase.directive';
 import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directive';
 import { WatchlistService, WatchlistSummary } from '../../core/services/watchlist.service';
 import { saveQuickBoardSymbols } from '../market-data/quick-board-storage';
 import { ValuationCardComponent } from '../../shared/components/valuation-card/valuation-card.component';
 import { INDUSTRY_NOTE, capRankTag, industryTag, metric } from '../../shared/valuation/valuation-text';
-import { sectorLabel, sectorTooltip } from './screener-sector';
+import { sectorLabel, sectorStrengthText, sectorTooltip, signedPercent, vnNumber } from './screener-sector';
 
 /** Cột sắp xếp được. Mặc định (sortKey = null) giữ nguyên thứ tự server trả về: bảng chữ cái, không ngầm xếp hạng. */
 type SortKey = 'symbol' | 'floor' | 'sector' | 'adtvBn' | 'marketCapBn' | 'roe' | 'pe' | 'rs3m';
 
-const DISCLAIMER = 'Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro.';
+const DISCLAIMER = 'Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro. Bối cảnh và cờ bối cảnh dựa trên quy tắc cố định và xếp hạng tương đối, không phải dự báo.';
 const MAX_SELECTION = 30;
 
 /**
@@ -85,6 +85,26 @@ const MAX_SELECTION = 30;
       </ul>
 
       <ng-container *ngIf="result && result.status !== 'unavailable'">
+        <!-- Bối cảnh VN-Index: chỉ hiển thị, không loại mã -->
+        <div *ngIf="result.marketContext as mc" class="rounded-lg border px-4 py-3 mb-4 text-sm" data-testid="screener-market"
+          [ngClass]="marketBoxClass(mc)">
+          <ng-container *ngIf="mc.available; else noIndex">
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <span class="font-semibold" data-testid="screener-market-label">{{ mc.stateLabel }}</span>
+              <span data-testid="screener-market-banner">{{ mc.banner }}</span>
+            </div>
+            <p class="text-xs mt-1" data-testid="screener-market-metrics">{{ marketMetrics(mc) }}</p>
+            <details class="text-xs mt-1">
+              <summary class="cursor-pointer">Quy tắc và số liệu</summary>
+              <p class="mt-1" data-testid="screener-market-rule">{{ mc.rule }}</p>
+            </details>
+          </ng-container>
+          <ng-template #noIndex>
+            <span class="font-semibold" data-testid="screener-market-unavailable">{{ mc.unavailableReason || 'Chưa có dữ liệu VN-Index' }}</span>
+            <span class="text-xs ml-1">Danh sách bên dưới không bị ảnh hưởng; chưa có bối cảnh thị trường để so.</span>
+          </ng-template>
+        </div>
+
         <p class="text-xs text-gray-500 mb-2" data-testid="screener-asof">
           {{ result.passed.length }} mã đạt trên {{ result.universeCount }} mã đã quét · dữ liệu lúc {{ result.asOf | date:'dd/MM/yyyy HH:mm' }}
         </p>
@@ -138,7 +158,7 @@ const MAX_SELECTION = 30;
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-roe" (click)="sortBy('roe')">ROE %{{ arrow('roe') }}</button></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-pe" (click)="sortBy('pe')">P/E 4 quý{{ arrow('pe') }}</button></th>
                   <th class="py-2 pr-3 text-right" data-testid="screener-th"><button type="button" data-testid="screener-sort-rs3m" (click)="sortBy('rs3m')">Sức mạnh 3T (P){{ arrow('rs3m') }}</button></th>
-                  <th class="py-2" data-testid="screener-th">Cờ biến động và ghi chú</th>
+                  <th class="py-2" data-testid="screener-th">Cờ và ghi chú</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,7 +170,9 @@ const MAX_SELECTION = 30;
                   </td>
                   <td class="py-2 pr-3 font-semibold"><span data-testid="screener-symbol" [appSymbolLink]="r.symbol">{{ r.symbol }}</span><span *ngIf="r.inWatchlist" data-testid="screener-in-watchlist" [attr.data-symbol]="r.symbol" class="ml-1" title="Đã có trong watchlist" aria-label="Đã có trong watchlist">⭐</span></td>
                   <td class="py-2 pr-3">{{ r.floor }}</td>
-                  <td class="py-2 pr-3 max-w-[11rem]" data-testid="screener-sector" [attr.title]="sectorTip(r)">{{ sectorText(r) }}</td>
+                  <td class="py-2 pr-3 max-w-[11rem]" data-testid="screener-sector" [attr.title]="sectorTip(r)">{{ sectorText(r) }}
+                    <div *ngIf="strengthText(r) as st" class="text-xs text-gray-500" data-testid="screener-sector-strength">{{ st }}</div>
+                  </td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.adtvBn != null ? (r.adtvBn | number:'1.0-1') : '—' }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.marketCapBn | number:'1.0-0' }}<div *ngIf="capTag(r)" data-testid="screener-tag-cap" class="font-sans text-xs text-gray-600">{{ capTag(r) }}</div></td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.roe != null ? (r.roe | number:'1.0-1') : '—' }}<div *ngIf="tag(r, 'roe')" data-testid="screener-tag-roe" class="font-sans text-xs text-gray-600">{{ tag(r, 'roe') }}</div></td>
@@ -199,6 +221,27 @@ const MAX_SELECTION = 30;
           <ul class="text-sm text-gray-700 grid grid-cols-1 md:grid-cols-2 gap-x-6">
             <li *ngFor="let c of excludedCountList" data-testid="screener-excluded-count">{{ c.reason }}: {{ c.count }}</li>
           </ul>
+          <div *ngIf="result.sectors as sec" class="mt-3 text-sm text-gray-700" data-testid="screener-sector-strength-table">
+            <h3 class="font-semibold text-gray-700">Sức mạnh nhóm ngành so với mặt bằng toàn thị trường</h3>
+            <p class="text-xs text-gray-600 mb-1" data-testid="screener-sector-population">
+              Trung vị toàn thị trường: {{ sec.populationMedianRs3m != null ? 'P' + vn(sec.populationMedianRs3m) : '—' }} ({{ sec.populationN }} mã đủ thanh khoản, giá, vốn hoá theo ngưỡng mặc định;
+              thiếu xu hướng: {{ sec.populationMissingTrend }}). Không phụ thuộc tiêu chí bạn đặt; xếp theo mã ngành, không xếp hạng các ngành.
+            </p>
+            <div class="overflow-x-auto">
+              <table class="min-w-full text-sm" data-testid="screener-sector-strength-rows">
+                <thead><tr class="text-left text-gray-500 border-b">
+                  <th class="py-1 pr-3">Ngành (mã)</th><th class="py-1 pr-3 text-right">Số mã</th><th class="py-1 text-right">Trung vị RS3T</th>
+                </tr></thead>
+                <tbody>
+                  <tr *ngFor="let s of sec.sectors" class="border-b" data-testid="screener-sector-strength-row">
+                    <td class="py-1 pr-3 max-w-[11rem]">{{ sectorLabelOf(s.code, s.name) }}</td>
+                    <td class="py-1 pr-3 text-right font-mono">{{ s.n }}<span *ngIf="s.missingTrend > 0" class="text-xs text-gray-500"> (+{{ s.missingTrend }} thiếu)</span></td>
+                    <td class="py-1 text-right font-mono">{{ s.conclusive && s.medianRs3m != null ? 'P' + vn(s.medianRs3m) : 'ít mã, không kết luận' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
           <details class="mt-3 text-sm text-gray-600" data-testid="screener-sectors">
             <summary class="cursor-pointer">Theo ngành (ICB): để thấy tiêu chí nghiêng về ngành nào</summary>
             <ul class="mt-1">
@@ -390,6 +433,27 @@ export class ScreenerComponent implements OnInit {
   }
 
   sectorText(r: ScreenerPassedRow): string { return sectorLabel(r.sector, r.sectorName); }
+  vn(v: number): string { return vnNumber(v, 1); }
+  sectorLabelOf(code: string, name: string | null | undefined): string { return sectorLabel(code, name); }
+  strengthText(r: ScreenerPassedRow): string | null { return sectorStrengthText(r.sectorMedianRs3m, r.sectorN); }
+
+  marketBoxClass(mc: MarketContext): string {
+    if (!mc.available) return 'bg-gray-50 border-gray-200 text-gray-700';
+    if (mc.state === 'nghich') return 'bg-red-50 border-red-200 text-red-800';
+    if (mc.state === 'thuan') return 'bg-green-50 border-green-200 text-green-800';
+    return 'bg-gray-50 border-gray-200 text-gray-700';
+  }
+
+  /** Các số của biểu ngữ theo kiểu Việt Nam; số nào vắng thì bỏ cả cụm, không in 0. */
+  marketMetrics(mc: MarketContext): string {
+    const parts: string[] = [];
+    if (mc.close != null) parts.push(`VN-Index ${vnNumber(mc.close, 2)} điểm`);
+    if (mc.vsSma50Pct != null) parts.push(`so MA50 ${signedPercent(mc.vsSma50Pct)}`);
+    if (mc.return20Pct != null) parts.push(`20 phiên ${signedPercent(mc.return20Pct)}`);
+    if (mc.drawdownFrom50HighPct != null) parts.push(`cách đỉnh 50 phiên ${signedPercent(mc.drawdownFrom50HighPct)}`);
+    return parts.join(' · ');
+  }
+
   sectorTip(r: ScreenerPassedRow): string | null { return sectorTooltip(r.sector, r.sectorName); }
 
   // --- Chọn mã rồi gửi sang Bảng giá nhanh (không tự điền gì) ---

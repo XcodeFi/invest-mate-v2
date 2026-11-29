@@ -25,16 +25,24 @@ const TOTAL_HEIGHT = 500;
 const TITLE_HEIGHT = 20;
 const MAX_PRICE_ONLY_HEIGHT = 300;
 const MIN_PANE_HEIGHT = 60;
+/** Từ tầng thứ 5 trở đi (nhóm Dòng tiền có dòng tiền khối ngoại có tới 6 tầng) mỗi tầng được co xuống 40px để khối dính vẫn vừa màn hình. */
+const MIN_PANE_HEIGHT_MANY = 40;
+const MANY_PANES = 4;
 const MIN_PRICE_HEIGHT = 120;
 const MAX_PANE_HEIGHT = 120;
 const PRICE_SHARE = 0.45;
+
+/** Chiều cao tối thiểu mỗi tầng dưới: 60px, hoặc 40px khi có hơn 4 tầng. */
+function minPaneHeight(paneCount: number): number {
+  return paneCount > MANY_PANES ? MIN_PANE_HEIGHT_MANY : MIN_PANE_HEIGHT;
+}
 
 /** Chia chiều cao canvas: các tầng dưới tối đa 120px mỗi tầng, tầng giá lấy phần còn lại nhưng không dưới 45% vùng vẽ. */
 export function computeHeights(paneCount: number): { price: number; pane: number } {
   const canvas = TOTAL_HEIGHT - TITLE_HEIGHT * (paneCount + 1);
   if (paneCount === 0) return { price: Math.min(canvas, MAX_PRICE_ONLY_HEIGHT), pane: 0 };
   const price = Math.max(Math.round(canvas * PRICE_SHARE), canvas - paneCount * MAX_PANE_HEIGHT);
-  const pane = Math.max(MIN_PANE_HEIGHT, Math.min(MAX_PANE_HEIGHT, Math.floor((canvas - price) / paneCount)));
+  const pane = Math.max(minPaneHeight(paneCount), Math.min(MAX_PANE_HEIGHT, Math.floor((canvas - price) / paneCount)));
   return { price, pane };
 }
 
@@ -266,7 +274,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     layers.panes.forEach((pane, i) => {
       const block = this.createBlock(host, pane.title, paneHeight);
       const chart = this.createChart(block.host, paneHeight, i === paneCount - 1);
-      this.canvases.push({ chart, container: block.host, min: MIN_PANE_HEIGHT, height: paneHeight, isPrice: false });
+      this.canvases.push({ chart, container: block.host, min: minPaneHeight(paneCount), height: paneHeight, isPrice: false });
       const items: ReadoutItem[] = [];
       let firstSeries: ISeriesApi<'Line' | 'Histogram'> | null = null;
 

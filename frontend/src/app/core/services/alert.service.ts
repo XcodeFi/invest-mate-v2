@@ -17,6 +17,12 @@ export interface AlertRule {
   isActive: boolean;
   lastTriggeredAt: string | null;
   createdAt: string;
+  /** Còn lên đạn: false = đã bắn một lần, cần "Theo dõi lại" mới bắn tiếp. Vắng ở bản máy chủ cũ (coi là true). */
+  isArmed?: boolean;
+  /** Lần job giá kiểm tra gần nhất; vắng = chưa kiểm tra lần nào. */
+  lastCheckedAt?: string | null;
+  /** ok | stale (chưa có giá mới) | no_price (chưa có giá) | not_applicable. */
+  lastCheckNote?: string | null;
 }
 
 export interface CreateAlertRuleRequest {
@@ -38,6 +44,8 @@ export interface UpdateAlertRuleRequest {
   portfolioId?: string;
   channel?: string;
   isActive?: boolean;
+  /** true = lên đạn lại một cảnh báo đã bắn. */
+  rearm?: boolean;
 }
 
 export interface AlertHistoryItem {

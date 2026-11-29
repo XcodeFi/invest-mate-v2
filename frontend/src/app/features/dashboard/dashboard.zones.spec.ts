@@ -100,6 +100,26 @@ describe('DashboardComponent — các vùng Hôm nay / Tài sản / Theo dõi', 
   const root = () => fixture.nativeElement as HTMLElement;
   const q = (id: string) => root().querySelector(`[data-test="${id}"]`) as HTMLElement | null;
 
+  it('the routine card counts the required steps and lists required steps before optional ones', () => {
+    const item = (index: number, label: string, isRequired: boolean) => ({ index, label, group: 'Sáng', isRequired, isCompleted: false });
+    const r: any = { id: 'r', templateId: 'swing-trading', templateName: 'Giao dịch viên — ngày', items: [item(0, 'Tuỳ chọn', false), item(1, 'Bắt buộc', true)],
+      completedCount: 0, totalCount: 2, requiredCount: 1, requiredCompletedCount: 1, progressPercent: 100, isFullyCompleted: true, currentStreak: 1, longestStreak: 1 };
+    (component as any).todayRoutine = r;
+    (component as any).nextRoutineItems = (component as any).computeNextRoutineItems(r);
+    fixture.detectChanges();
+
+    expect(q('routine-progress-text')!.textContent!.trim()).toBe('1/1 bước bắt buộc');
+    expect((component as any).nextRoutineItems.map((i: any) => i.label)).toEqual(['Bắt buộc', 'Tuỳ chọn']);
+  });
+
+  it('the routine card falls back to all steps for an old backend', () => {
+    const r: any = { id: 'r', templateId: 'x', templateName: 'x', items: [], completedCount: 1, totalCount: 3, progressPercent: 33, isFullyCompleted: false, currentStreak: 0, longestStreak: 0 };
+    (component as any).todayRoutine = r;
+    fixture.detectChanges();
+
+    expect(q('routine-progress-text')!.textContent!.trim()).toBe('1/3 bước');
+  });
+
   it('the zones appear in the order Hôm nay, Tài sản, Theo dõi', () => {
     const order = Array.from(root().querySelectorAll('section[data-test^="zone-"]')).map(e => e.getAttribute('data-test'));
 

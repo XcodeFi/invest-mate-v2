@@ -19,6 +19,9 @@ public class UpdateAlertRuleCommand : IRequest<Unit>
     public bool? IsActive { get; set; }
     public string? Symbol { get; set; }
     public string? PortfolioId { get; set; }
+
+    /// <summary>true = lên đạn lại một cảnh báo đã bắn ("Theo dõi lại"). Gửi false hoặc bỏ trống thì không làm gì.</summary>
+    public bool? Rearm { get; set; }
 }
 
 public class UpdateAlertRuleCommandHandler : IRequestHandler<UpdateAlertRuleCommand, Unit>
@@ -45,6 +48,7 @@ public class UpdateAlertRuleCommandHandler : IRequestHandler<UpdateAlertRuleComm
         rule.Update(request.Name, request.AlertType, request.Condition,
             request.Threshold, request.Channel, request.IsActive,
             request.Symbol, request.PortfolioId);
+        if (request.Rearm == true) rule.Rearm();
 
         await _alertRuleRepository.UpdateAsync(rule, cancellationToken);
         return Unit.Value;

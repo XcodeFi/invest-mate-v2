@@ -61,6 +61,31 @@ describe('INDICATOR_GUIDES', () => {
     expect(all).not.toContain('squeeze');
   });
 
+  it('the flow item says it is a published fact, names who traded versus who is right, the ETF and market-making caveats, and is not a buy signal', () => {
+    const item = INDICATOR_GUIDES['dong-tien'].items.find(i => i.name.startsWith('Khối ngoại'))!;
+    const text = JSON.stringify(item);
+
+    expect(item.name).toBe('Khối ngoại, tự doanh và thoả thuận');
+    expect(item.what).toContain('SỰ THẬT đã công bố');
+    expect(item.what).toContain('tỷ đồng');
+    expect(item.onChart).toContain('xanh = mua ròng');
+    expect(item.onChart).toContain('đỏ = bán ròng');
+    expect(text).toContain('không cho biết họ có đúng');
+    expect(item.pitfall).toContain('ETF');
+    expect(item.pitfall).toContain('tạo lập thị trường');
+    expect(item.pitfall).toContain('không phải tín hiệu mua');
+    expect(item.howToRead.length).toBeGreaterThanOrEqual(2);
+    expect(item.howToRead.length).toBeLessThanOrEqual(4);
+  });
+
+  it('the flow item claims no investor and says so plainly', () => {
+    const item = INDICATOR_GUIDES['dong-tien'].items.find(i => i.name.startsWith('Khối ngoại'))!;
+
+    expect(item.usedBy).toEqual([]);
+    expect(item.noUsers).toContain('chưa có nhà đầu tư nào có thành tích kiểm chứng');
+    expect(item.noUsers).not.toContain('ứng dụng tự tính');
+  });
+
   it('covers the indicators the chart actually draws', () => {
     const names = (g: TaGroup) => INDICATOR_GUIDES[g].items.map(i => i.name).join(' | ');
     expect(names('xu-huong')).toContain('EMA');
@@ -73,6 +98,7 @@ describe('INDICATOR_GUIDES', () => {
     expect(names('dong-tien')).toContain('Khối lượng');
     expect(names('dong-tien')).toContain('OBV');
     expect(names('dong-tien')).toContain('MFI');
+    expect(names('dong-tien')).toContain('Khối ngoại');
     expect(names('moc-gia')).toContain('Hỗ trợ');
     expect(names('moc-gia')).toContain('Fibonacci');
   });

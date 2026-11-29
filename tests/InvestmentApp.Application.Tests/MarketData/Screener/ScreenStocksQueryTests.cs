@@ -11,6 +11,13 @@ public class ScreenStocksQueryTests
     private static ScreenerRow Row(string symbol, string floor = "HOSE", decimal roe = 18m)
         => new(symbol, floor, "8000", 20_000m, 50_000m, 1_000_000m, 50_000m, 12m, 1.5m, roe, 8m, 500m, 60, 70, 55, 1.1m);
 
+    private static IMarketContextService UnavailableContext()
+    {
+        var m = new Mock<IMarketContextService>();
+        m.Setup(x => x.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(MarketContext.Unavailable("no-data"));
+        return m.Object;
+    }
+
     private static (ScreenStocksQueryHandler Handler, Mock<IMarketScreenerService> Service) Build(params ScreenerRow[] rows)
     {
         var service = new Mock<IMarketScreenerService>();
@@ -20,7 +27,7 @@ public class ScreenStocksQueryTests
             AsOf = DateTimeOffset.UtcNow,
             Hose = new HoseLists(Array.Empty<HoseStatusEntry>(), Array.Empty<HoseDelisting>())
         });
-        return (new ScreenStocksQueryHandler(service.Object, new Mock<IWatchlistRepository>().Object), service);
+        return (new ScreenStocksQueryHandler(service.Object, new Mock<IWatchlistRepository>().Object, UnavailableContext()), service);
     }
 
     [Fact]

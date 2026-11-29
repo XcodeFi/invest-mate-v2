@@ -19,11 +19,15 @@ public static class ScreenerRules
     private const int FadedRs1mRank = 20;
     private const decimal HighBeta = 1.8m;
 
+    private const int AgainstSectorRank = 70;
+    private const decimal AgainstSectorGap = 10m;
+    private const int HoldingUpRank = 70;
+
     private enum Category { Exclusion, Quality, Trend, Character }
 
     private sealed record Failure(Category Category, string Key, string Detail);
 
-    public static ScreenerResult Evaluate(ScreenerSnapshot snapshot, ScreenerCriteria criteria)
+    public static ScreenerResult Evaluate(ScreenerSnapshot snapshot, ScreenerCriteria criteria, ScreenerContext? context = null)
     {
         if (snapshot.UnavailableReason != null)
         {
@@ -62,7 +66,7 @@ public static class ScreenerRules
             ScreenerPassedRow? candidate = null;
             if (failures.Count == 0)
             {
-                candidate = ToPassed(row, criteria, industry);
+                candidate = ToPassed(row, criteria, context, industry);
                 var missing = criteria.CharacterTags.Where(t => !candidate.Character!.Tags.Any(x => x.Key == t)).ToList();
                 if (missing.Count > 0)
                     failures.Add(new Failure(Category.Character, "character_filter",
@@ -127,7 +131,9 @@ public static class ScreenerRules
             SectorCounts = sectors.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => kv.Value),
             TradeoffCount = tradeoff,
             Lookup = lookup,
-            Notes = notes
+            Notes = notes,
+            MarketContext = context?.Market,
+            Sectors = context?.Sectors
         };
 
         if (!criteria.IncludeExcluded) return result;
@@ -139,6 +145,7 @@ public static class ScreenerRules
             HoseListsStale = result.HoseListsStale, UniverseCount = result.UniverseCount, Passed = result.Passed,
             UnverifiedHose = result.UnverifiedHose, ExcludedCounts = result.ExcludedCounts, SectorCounts = result.SectorCounts,
             TradeoffCount = result.TradeoffCount, Lookup = result.Lookup, Notes = result.Notes,
+            MarketContext = result.MarketContext, Sectors = result.Sectors,
             ExcludedTotal = ordered.Count,
             Excluded = ordered.Skip(criteria.ExcludedSkip).Take(criteria.ExcludedTake).ToList()
         };
@@ -208,7 +215,7 @@ public static class ScreenerRules
         return failures;
     }
 
-    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c, IReadOnlyDictionary<string, IndustryComparison> industry)
+    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c, ScreenerContext? context, IReadOnlyDictionary<string, IndustryComparison> industry)
     {
         var reasons = new List<string>
         {
@@ -229,6 +236,14 @@ public static class ScreenerRules
         if (row.Rs52w >= Rs52wHotRank && row.Rs1m <= FadedRs1mRank)
             flags.Add($"tăng nóng rồi gãy (RS52T {row.Rs52w}/99, RS1T {row.Rs1m}/99)");
 
+        // Cờ lệch bối cảnh (chỉ gắn nhãn, không loại): so với CÙNG tập cố định của bảng ngành, ghi kèm số. Chưa có bối cảnh hoặc ngành ít mã thì không gắn.
+        var sector = context?.Sectors?.Find(row.IcbGroup);
+        var popMedian = context?.Sectors?.PopulationMedianRs3m;
+        if (row.Rs3m is { } rs && rs >= AgainstSectorRank && sector is { Conclusive: true, MedianRs3m: { } secMedian } && popMedian is { } pop && secMedian <= pop - AgainstSectorGap)
+            flags.Add($"Ngược ngành: RS3T {rs}/99, trung vị ngành {Fmt(secMedian)}, trung vị toàn thị trường {Fmt(pop)}");
+        if (context?.Market is { Available: true, State: MarketContext.StateAdverse } && row.Rs3m is { } rsAdverse && rsAdverse >= HoldingUpRank)
+            flags.Add($"Mạnh khi thị trường nghịch: RS3T {rsAdverse}/99");
+
         var notes = new List<string>();
         if (row.Floor == "HNX") notes.Add(HnxNote);
         if (row.Floor == "UPCOM") notes.Add(UpcomNote);
@@ -237,6 +252,7 @@ public static class ScreenerRules
         {
             Symbol = row.Symbol, Floor = row.Floor, Sector = row.IcbGroup, SectorName = IcbNames.NameOf(row.IcbGroup), AdtvBn = row.AdtvBn, MarketCapBn = row.MarketCapBn,
             PriceVnd = row.PriceVnd, Roe = row.Roe, Pe = row.Pe4Q, Rs3m = row.Rs3m,
+            SectorMedianRs3m = sector?.MedianRs3m, SectorN = sector?.N,
             Reasons = reasons, Flags = flags, Notes = notes,
             Industry = industry.GetValueOrDefault(row.Symbol),
             Character = StockCharacterRules.ForSnapshot(row, industry.GetValueOrDefault(row.Symbol))

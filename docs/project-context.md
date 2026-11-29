@@ -238,8 +238,51 @@ Tóm tắt 3 trụ:
 - Nguồn trả 0 cho "chưa có số": pe4Q = 0 ở 592 mã, pb4Q = 0 ở 639, roe = 0 ở 399 (so với 202 mã P/E 4 quý âm thật). Coi 0 là giá trị làm lệch trung vị và phân vị; 0 phải bị loại khỏi tập so và hiển thị là vắng mặt. Không lấp bằng P/E TTM (`pe`, phủ rộng hơn) vì trộn hai định nghĩa trong một phân vị là sai.
 - Số liệu quý của nguồn có thể chậm: mã FPT ngày 29/11 mới đến Q2/2026 dù Q3 đã đến hạn công bố. Chính sách làm mới theo "quý mong đợi" phải kiểm tối đa mỗi 7 ngày, nếu không sẽ lặp lại việc lấy mỗi lần xem. Khoá hàng khác nhau theo loại báo cáo (đo 29/11 trên FPT, VCB, SSI): LNST là isa20 (doanh nghiệp) hoặc isa22 (ngân hàng, chứng khoán), doanh thu là isa3 hoặc total_revenue "Tổng doanh thu" (ngân hàng); chọn hàng theo khoá VÀ tên ("lợi nhuận sau thuế"), nhãn doanh thu lấy đúng tên nguồn (không gọi tổng thu nhập ngân hàng là "doanh thu thuần"). Bảo hiểm và nhóm 8000 còn lại chưa kiểm chứng: hàng vắng cho null, "chưa có dữ liệu".
 - Câu tóm tắt chỉ ghép sự kiện đo được; có test grep cấm từ lời khuyên, phán xét và từ nối nguyên nhân (nên, dù, đi kèm, đổi lại...) trên MỌI chữ sinh ra.
+### Nguồn không tài liệu có thể lặng lẽ chặn cỡ trang: luôn đối chiếu số dòng với TotalCount (ADR-0023, 2026-11-29)
+
+- CafeF chặn `PageSize` ở 30 cho GDKhoiNgoai và PriceHistory mà không báo lỗi (xin 150, nhận 30, `TotalCount` vẫn 246). Lấy ngược 2 trang × 150 vì thế chỉ có 60 phiên; test với nguồn giả trả đúng cỡ xin thì xanh. Mọi chỗ phân trang một nguồn không tài liệu phải đo cỡ thật ở trang đầu (số dòng < cỡ xin và < TotalCount) và đi theo nó, kèm trần cứng số trang; test phải có nguồn giả biết chặn cỡ.
+- Dữ liệu đã lưu thiếu do lỗi kiểu này không tự lành: cần dấu phiên bản trên bản ghi để tự lấy lại, thay vì ghi tay vào DB.
+
 ### Nguồn dòng tiền CafeF: ajax không tài liệu, đơn vị lẫn lộn (F1, 2026-11-29, ADR-0023)
 
 - Ba điểm cuối cho ba đơn vị khác nhau: GDKhoiNgoai và GDTuDoanh trả ĐỒNG ĐẦY ĐỦ, PriceHistory trả giá trị khớp lệnh và thoả thuận bằng TỶ đồng (và giá bằng nghìn đồng). Nhân tỷ ở đúng một nơi (parser) và khoá bằng bản chụp thật + kiểm chéo giá × khối lượng. `TotalCount` của PriceHistory (244) khác hai nguồn kia (246): không giả định ba nguồn cùng độ dài, gộp theo ngày và để trường thiếu là null.
 - Dòng tiền là số CHƯA điều chỉnh: không bao giờ chia cho giá điều chỉnh. Gộp theo ngày bỏ qua (không điền 0) ngày thiếu ở một phía; ghi một ngày lại không được xoá trường mà nguồn tạm thiếu.
 - Nguồn không tài liệu có thể đổi dạng hoặc chặn bất kỳ lúc nào: mỗi GET đếm ngân sách ngày (bền, cho cả lần khởi động lại), gặp lỗi là dừng lượt và không thử lại trong lượt, ghi mã chỉ khi cả ba nguồn đã xong, không đổi StartDate để đào sâu. Chưa có địa chỉ gốc trong cấu hình thì nguồn tắt êm (không phải lỗi khởi động).
+
+### Ảnh chụp lúc khoá phải được chụp TRƯỚC khi khoá, từ nơi domain không với tới (FIFO #23 P1a, ADR-0025)
+
+- `LockEstimateAndRecordGate` chạy bên trong domain (ở `MarkInProgress` và `ExecuteLot` đầu tiên) nên không tự đọc được MoodCheckIn hay lịch sử Kelly. Handler phải đưa bối cảnh vào (`CaptureMoodAtReady`, `CaptureKellyAtLock`) TRƯỚC mọi đường có thể khớp lệnh đầu tiên; thiếu một đường là ảnh chụp khoá với null mà không ai hay. Có test cho từng đường: Ready tường minh, inprogress/executed tự chuỗi từ Nháp, tạo thẳng ở Executed, ExecuteLot lô đầu.
+- Tâm trạng chụp lúc chốt Sẵn sàng, KHÔNG ghi đè bằng tâm trạng lúc khớp (kế hoạch đã Sẵn sàng giữ giá trị cũ); kế hoạch đi thẳng Nháp → khớp thì chụp lúc khớp. Kelly luôn chụp lúc khoá và không bao giờ tính lại theo hậu kiến.
+- Form gửi lại toàn bộ trường mỗi lần lưu: gửi lại đúng `purpose`/`hypothesis` của kế hoạch đã khoá phải là no-op, không phải 400; chỉ giá trị KHÁC mới bị từ chối.
+- Nguồn bối cảnh lỗi (Mongo, truy vấn Kelly) không được chặn việc ghi lại một lệnh đã khớp: ảnh chụp để null, không ném. `[BsonIgnore]` cho thuộc tính tính ra (`IsExcludedFromKellyInput`) để không ghi xuống Mongo.
+
+### Tách thống kê theo trạng thái cổng: nhóm "bỏ qua" và "vượt cổng" loại trừ nhau theo cách cờ được đặt (FIFO #23 P1b, 2026-11-29)
+
+- `EvGateSkipped` chỉ được đặt khi KHÔNG có `EvGateReason` (xem `LockEstimateAndRecordGate`), nên hai nhóm không giao nhau trên dữ liệu thật; thứ tự trong `EvStatusClassifier` vẫn được ghim bằng test đặt cờ trực tiếp để một thay đổi cách đặt cờ sau này không làm đổi lặng lẽ nhóm của kế hoạch cũ. Tương tự biên EV = 0: kế hoạch đã khoá với EV = 0 và không lý do luôn là Skipped, nên Passed (EV > 0) chỉ test được bằng cách dựng Estimate trực tiếp.
+- Kế hoạch cũ không có Estimate lẫn cờ không được tính vào "qua cổng" (sẽ làm đẹp số): chúng vào nhóm riêng "không có dữ liệu cổng" để bốn nhóm cộng lại bằng `total.n`.
+- Nhóm rỗng trả `n = 0` và các số vắng mặt, không phải 0: tránh đọc "0% thắng" cho một nhóm chưa có lệnh nào.
+
+### Nhiệm vụ hàng ngày: seed không tự làm mới, và ngày đủ phải tính theo mục bắt buộc (FIFO #24 PR-1, 2026-11-29)
+
+- **Seed cũ bỏ qua khi bộ sưu tập không rỗng** nên nội dung mẫu mới không bao giờ tới cơ sở dữ liệu đã seed; nay upsert theo Id của từng mẫu có sẵn (`RoutineSeedPlanner`, hàm thuần). Chỉ chạm `UserId == null`; Id trùng với mẫu của người dùng thì bỏ qua và ghi log. Các `DailyRoutine` đã tạo sao chép mục lúc tạo nên KHÔNG đổi theo seed, và không được gọi `ResetFromTemplate` từ seed. Id của mẫu được mã gọi cứng (`swing-trading`, `research`, `dca`, `onboarding`, `crisis`), nên đổi tên chứ không đổi Id.
+- **Ngày không có lệnh phá chuỗi**: luật cũ đòi `CompletedCount == TotalCount` nên bỏ trống một mục "Trong phiên" tuỳ chọn là mất chuỗi. Nay ngày đủ khi mọi mục bắt buộc xong; mẫu không có mục bắt buộc nào thì cần xong hết. Tiến độ và thời gian còn lại cũng tính theo mục bắt buộc (cả trang riêng lẫn thẻ Dashboard), nếu không thanh 100% đứng cạnh chữ "2/9 bước".
+- **Tự xác nhận suy ra lúc đọc, không ghi**: `AutoCheck` là tập khoá khép kín (hiện chỉ `MoodLoggedToday`), kết quả nằm ở DTO (`AutoChecked`, `AutoCheckedAt`) chứ không phải `IsCompleted`. "Bình tĩnh" do agent ghi không tính (cùng luật `GetTodayMood`). Nhật ký/giao dịch hoãn vì phải đổi UTC sang khoảng ngày VN.
+- **Giữ ba nhóm `Sáng` / `Trong phiên` / `Cuối ngày`** thay vì Trước phiên / Trong phiên / Sau đóng cửa như thiết kế: giao diện (màu, biểu tượng, đếm) và form mẫu tuỳ chỉnh cứng ba giá trị này; đổi tên nhóm kéo theo đổi cả hai và các ngày cũ.
+- **Mẫu không hứa điều chưa có**: bước "sụt giảm lớn nhất theo R" không có trên master nên không xuất hiện; bước định giá so ngành chờ FIFO #20; mẫu văn phòng không dựa vào cảnh báo giá của app (chưa có đường bắn thật) và nói rõ app không đặt lệnh. Một test quét mọi liên kết seed so với `app.routes.ts`.
+
+### Cảnh báo "Active" mà không bao giờ bắn: không có người gọi bộ đánh giá (FIFO #25 PR-A, 2026-11-29)
+
+- `IAlertEvaluationService.EvaluateRulesAsync` có đủ logic và test nhưng KHÔNG có nơi nào trong sản phẩm gọi nó, nên mọi quy tắc người dùng tạo đều im lặng suốt thời gian dài. Một dịch vụ có test xanh chưa chứng minh nó chạy: khi thêm tính năng "có điều kiện kích hoạt", kiểm tra luôn có caller thật (job, handler) và có test cho điểm nối đó.
+- Giá lưu là một dòng mỗi ngày (`StockPrice` upsert theo mã + ngày) và truy vấn "mới nhất" không kiểm tuổi: dùng thẳng thì giá của vài ngày trước kích hoạt cảnh báo như thể "bây giờ". Cần cận tuổi theo phiên (phiên gần nhất đã kết thúc, 15:30 giờ VN) và ghi "chưa có giá mới" thay vì im lặng.
+- Job giá chỉ lấy mã từ giao dịch: quy tắc cho mã chưa mua và kế hoạch chưa khớp không bao giờ có giá. Mã bổ sung đọc lỗi thì không được làm mất việc chụp giá của mã có giao dịch.
+- Ngưỡng là giá tuyệt đối lúc đặt: qua ngày GDKHQ giá thị trường đã điều chỉnh nên phải điều chỉnh ngưỡng (mốc `ThresholdSetAt`, KHÔNG phải `UpdatedAt` vì đổi tên hay bật/tắt cũng làm nó nhảy), chỉ bằng sự kiện của danh mục của chính chủ quy tắc và bỏ trùng giữa các danh mục.
+- Bắn một lần: không có trạng thái "đã bắn" thì mỗi lần job lại bắn lại. Ghi lịch sử TRƯỚC khi tắt đạn: lỗi ghi lịch sử thì quy tắc còn lên đạn để thử lại; ngược lại sẽ mất cảnh báo.
+### Sàng lọc: bối cảnh VN-Index, chỉ số bị nhân 1000 và bảng ngành tính trên tập cố định (FIFO #26 PR-A, 2026-11-29)
+
+- **Thăm dò thật trước khi xây**: `VNINDEX_LIVE=1 dotnet test --filter VnIndexLiveSmoke` (một GET trơn, chỉ đọc) cho 744 nến ngày đủ OHLC và khối lượng, đã điều chỉnh, nến cuối cách 2 ngày; đường UDF của provider dùng được cho chỉ số. Ngưỡng dùng: ≥ 55 nến và nến cuối ≤ 4 ngày lịch.
+- **Bẫy đơn vị**: provider nhân MỌI giá với 1000 (giá cổ phiếu tính bằng nghìn đồng), nên VN-Index 1.653,9 điểm về là 1.653.900. Không đổi hệ số của provider (beta và các chỗ khác dựa vào tỉ lệ); mã bối cảnh chia lại bằng hằng số có tên và CHỐT khoảng [200, 5000] điểm: lệch thì "Chưa có dữ liệu VN-Index" kèm log Warning (đóng khi hệ số đổi, không in mức chỉ số sai). Tỉ số, SMA, độ dốc, lợi suất, sụt giảm không bị ảnh hưởng; chỉ mức hiển thị phải chia.
+- **Không đoán**: thiếu dữ liệu, dưới 55 phiên, nến cũ hơn 4 ngày, hay hệ số lạ đều ra "Chưa có dữ liệu VN-Index"; không bao giờ mặc định "thuận". Bất đẳng thức chặt: bằng đúng biên 1% là đi ngang. Bối cảnh chỉ HIỂN THỊ và gắn cờ, không loại mã (loại theo chế độ thị trường sẽ làm danh sách rỗng đúng lúc cần thấy mã giữ sức).
+- **Bảng ngành tính trên tập CỐ ĐỊNH**, độc lập tiêu chí người dùng: mọi sàn, chỉ áp thanh khoản/giá/vốn hoá với ngưỡng mặc định ADR-0020 (không áp danh sách HOSE, sàn đã chọn, chất lượng, xu hướng). Chỉ trung vị RS3T (tỉ lệ mã trên P50 mang cùng thông tin nên bỏ); mã thiếu RS3T không vào trung vị nhưng được đếm; dưới 15 mã là "ít mã, không kết luận". "Ngược ngành" so với trung vị toàn thị trường của CÙNG tập đó (− 10), không so với số 50 cố định, vì khi thị trường nóng một ngành P60 vẫn là ngành yếu tương đối.
+- **Hiểu thiết kế**: Revision 2 viết "Ngược thị trường = nghịch và mã qua tầng 3", nghĩa đen là gắn cờ MỌI mã đạt; thay vào đó cờ "Mạnh khi thị trường nghịch" chỉ gắn khi RS3T ≥ 70 (cùng ngưỡng với "Ngược ngành" và "Giữ sức" của PR-B), nếu không cờ chẳng còn phân biệt mã nào.
+- **Chưa làm (PR-B)**: chế độ "Thị trường giảm: săn hàng chất lượng giá rẻ", tham số MCP `preset`, so P/E với trung vị ngành (cần ghim đơn vị `pe4Q` bằng fixture trước).
+
