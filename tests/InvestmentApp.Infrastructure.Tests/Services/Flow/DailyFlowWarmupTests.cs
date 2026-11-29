@@ -25,6 +25,7 @@ public class DailyFlowWarmupTests
         public DateTime LastDay = new(2026, 11, 27);
         public List<(string Endpoint, string Symbol, int Page, int Size)> Gets = new();
         public Func<Exception?>? Fail;
+        public string? FailEndpoint;
 
         private IEnumerable<DateTime> Page(int page, int size)
             => Enumerable.Range((page - 1) * size, size).Where(i => i < Total).Select(i => LastDay.AddDays(-i));
@@ -53,7 +54,7 @@ public class DailyFlowWarmupTests
         private void Record(string ep, string symbol, int page, int size)
         {
             Gets.Add((ep, symbol, page, size));
-            var ex = Fail?.Invoke();
+            var ex = FailEndpoint == null || FailEndpoint == ep ? Fail?.Invoke() : null;
             if (ex != null) throw ex;
         }
     }
@@ -256,20 +257,20 @@ public class DailyFlowWarmupTests
     [Fact]
     public async Task the_global_daily_cap_stops_the_run_and_saves_no_half_finished_symbol()
     {
-        var (sut, source, store, budget, _, _) = Build(Mon1600, new[] { "A", "B", "C" }, budgetCap: 8);
+        var (sut, source, store, budget, _, _) = Build(Mon1600, new[] { "AAA", "BBB", "CCC" }, budgetCap: 8);
 
         var outcome = await sut.RunAsync();
 
         budget.Used.Should().Be(8);
         source.Gets.Should().HaveCount(8);
         outcome.Note.Should().Be("budget-exhausted");
-        store.Data.Keys.Should().BeEquivalentTo(new[] { "A" }, "A dùng 6, B dừng giữa chừng ở lượt thứ 9 nên không ghi B");
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "AAA" }, "A dùng 6, B dừng giữa chừng ở lượt thứ 9 nên không ghi B");
     }
 
     [Fact]
     public async Task the_options_cap_is_passed_to_the_budget()
     {
-        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "A", "B" }, tweak: o => o.DailyCallCap = 6);
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" }, tweak: o => o.DailyCallCap = 6);
 
         await sut.RunAsync();
 
@@ -306,7 +307,7 @@ public class DailyFlowWarmupTests
     [InlineData(typeof(InvalidOperationException))]
     public async Task a_dead_or_changed_source_stops_the_run_without_throwing_and_saves_nothing(Type exceptionType)
     {
-        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "A", "B" });
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" });
         source.Fail = () => (Exception)Activator.CreateInstance(exceptionType, "chết")!;
 
         var outcome = await sut.RunAsync();
@@ -319,7 +320,7 @@ public class DailyFlowWarmupTests
     [Fact]
     public async Task a_cancelled_request_is_not_swallowed()
     {
-        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "A" });
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "AAA" });
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         source.Fail = () => new OperationCanceledException(cts.Token);
@@ -327,10 +328,61 @@ public class DailyFlowWarmupTests
         await FluentActions.Awaiting(() => sut.RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
     }
 
+    [Theory]
+    [InlineData("prop", 2)]
+    [InlineData("market", 3)]
+    public async Task all_or_nothing_if_the_second_or_third_endpoint_fails_nothing_is_saved_for_that_symbol(string failing, int getsMade)
+    {
+        var (sut, source, store, budget, _, _) = Build(Mon1600, new[] { "FPT", "VCB" });
+        source.Total = 40;                  // một trang mỗi nguồn: GET thứ n là nguồn thứ n
+        source.FailEndpoint = failing;
+        source.Fail = () => new HttpRequestException("chết giữa chừng");
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("source-failed");
+        source.Gets.Should().HaveCount(getsMade, "dừng ở GET lỗi, không sang nguồn kế, không sang mã kế");
+        store.Data.Should().BeEmpty("không ghi một phần dù hai nguồn đầu đã xong");
+        budget.Used.Should().Be(getsMade);
+    }
+
+    [Fact]
+    public async Task an_unexpected_exception_type_surfaces_instead_of_being_swallowed()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "FPT" });
+        source.Fail = () => new NullReferenceException("lỗi lập trình");
+
+        await FluentActions.Awaiting(() => sut.RunAsync()).Should().ThrowAsync<NullReferenceException>();
+        store.Data.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task an_http_client_timeout_is_a_source_failure_not_a_cancellation()
+    {
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "FPT" });
+        source.Fail = () => new TaskCanceledException("hết giờ", new TimeoutException());
+
+        var outcome = await sut.RunAsync();       // token của người gọi KHÔNG bị huỷ
+
+        outcome.Note.Should().Be("source-failed");
+    }
+
+    [Fact]
+    public async Task symbols_the_source_cannot_take_are_skipped_not_fatal()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "AB", "TOOLONGSYMBOL1", "F-T", "FPT" });
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "FPT" });
+        source.Gets.Select(g => g.Symbol).Distinct().Should().BeEquivalentTo(new[] { "FPT" });
+    }
+
     [Fact]
     public async Task the_disabled_switch_calls_nothing()
     {
-        var (sut, source, _, _, _, tracked) = Build(Mon1600, new[] { "A" }, tweak: o => o.Enabled = false);
+        var (sut, source, _, _, _, tracked) = Build(Mon1600, new[] { "AAA" }, tweak: o => o.Enabled = false);
 
         var outcome = await sut.RunAsync();
 
@@ -342,7 +394,7 @@ public class DailyFlowWarmupTests
     [Fact]
     public async Task the_tracked_cap_of_60_is_requested()
     {
-        var (sut, _, _, _, _, tracked) = Build(Mon1600, new[] { "A" });
+        var (sut, _, _, _, _, tracked) = Build(Mon1600, new[] { "AAA" });
 
         await sut.RunAsync();
 

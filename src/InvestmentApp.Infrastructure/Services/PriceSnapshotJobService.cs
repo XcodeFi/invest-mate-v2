@@ -16,6 +16,7 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
     private readonly ICorporateActionRepository _corporateActionRepo;
     private readonly ISignalSeriesWarmup _warmup;
     private readonly IDailyFlowWarmup? _flowWarmup;
+    private readonly TimeSpan _flowTimeout;
     private readonly ILogger<PriceSnapshotJobService> _logger;
     private readonly TimeSpan _warmupTimeout;
 
@@ -34,9 +35,11 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
         ISignalSeriesWarmup warmup,
         ILogger<PriceSnapshotJobService> logger,
         TimeSpan? warmupTimeout = null,
-        IDailyFlowWarmup? flowWarmup = null)
+        IDailyFlowWarmup? flowWarmup = null,
+        TimeSpan? flowTimeout = null)
     {
         _flowWarmup = flowWarmup;
+        _flowTimeout = flowTimeout ?? DefaultFlowTimeout;
         _tradeRepo = tradeRepo;
         _priceRepo = priceRepo;
         _indexRepo = indexRepo;
@@ -88,14 +91,14 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
     {
         if (_flowWarmup == null) return;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        cts.CancelAfter(DefaultFlowTimeout);
+        cts.CancelAfter(_flowTimeout);
         try
         {
             var outcome = await _flowWarmup.RunAsync(cts.Token);
             _logger.LogInformation("Daily flow warm-up: {Symbols} symbols, {Calls} calls ({Note})", outcome.Symbols, outcome.Calls, outcome.Note);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (OperationCanceledException) { _logger.LogWarning("Daily flow warm-up exceeded {Seconds}s and was cut off", DefaultFlowTimeout.TotalSeconds); }
+        catch (OperationCanceledException) { _logger.LogWarning("Daily flow warm-up exceeded {Seconds}s and was cut off", _flowTimeout.TotalSeconds); }
         catch (Exception ex) { _logger.LogWarning(ex, "Daily flow warm-up failed; the prices job result is unaffected"); }
     }
 

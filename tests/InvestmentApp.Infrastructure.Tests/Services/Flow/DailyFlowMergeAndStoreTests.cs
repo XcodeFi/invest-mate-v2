@@ -134,6 +134,69 @@ public class DailyFlowMergeAndStoreTests
         doc.Bars.Last().Date.Should().Be(bars.Last().Date);
     }
 
+    private static readonly string[] AllFields =
+    {
+        "ForeignBuyVal", "ForeignSellVal", "ForeignNetVal", "ForeignNetQty", "ForeignOwnPct", "PropBuyVal", "PropSellVal", "PropNetVal",
+        "PutThroughQty", "PutThroughVal", "MatchedQty", "MatchedVal"
+    };
+
+    private static DailyFlowBar With(string field, decimal? value)
+    {
+        object boxed = new DailyFlowBar { Date = D1 };
+        typeof(DailyFlowBar).GetProperty(field)!.SetValue(boxed, value);
+        return (DailyFlowBar)boxed;
+    }
+
+    private static decimal? Get(DailyFlowBar b, string field) => (decimal?)typeof(DailyFlowBar).GetProperty(field)!.GetValue(b);
+
+    [Fact]
+    public void The_field_list_covers_every_decimal_property_of_the_bar()
+        => typeof(DailyFlowBar).GetProperties().Where(p => p.PropertyType == typeof(decimal?)).Select(p => p.Name).Should().BeEquivalentTo(AllFields);
+
+    [Theory]
+    [MemberData(nameof(FieldNames))]
+    public void MergeInto_per_field_a_new_null_never_overwrites_a_stored_value(string field)
+    {
+        var merged = DailyFlowMerger.MergeInto(new[] { With(field, 7m) }, new[] { With(field, null) }, 100);
+
+        Get(merged.Single(), field).Should().Be(7m);
+    }
+
+    [Theory]
+    [MemberData(nameof(FieldNames))]
+    public void MergeInto_per_field_a_new_value_wins_over_a_stored_one(string field)
+    {
+        var merged = DailyFlowMerger.MergeInto(new[] { With(field, 7m) }, new[] { With(field, 9m) }, 100);
+
+        Get(merged.Single(), field).Should().Be(9m);
+    }
+
+    [Theory]
+    [MemberData(nameof(FieldNames))]
+    public void MergeInto_per_field_a_new_value_fills_a_stored_null_and_a_zero_is_a_real_value(string field)
+    {
+        Get(DailyFlowMerger.MergeInto(new[] { With(field, null) }, new[] { With(field, 9m) }, 100).Single(), field).Should().Be(9m);
+        Get(DailyFlowMerger.MergeInto(new[] { With(field, 7m) }, new[] { With(field, 0m) }, 100).Single(), field).Should().Be(0m, "0 thật của nguồn ghi đè");
+    }
+
+    public static IEnumerable<object[]> FieldNames() => AllFields.Select(f => new object[] { f });
+
+    [Fact]
+    public void Document_is_capped_at_exactly_max_bars_one_more_is_trimmed_and_the_exact_count_is_kept()
+    {
+        DailyFlowStore.MaxBars.Should().Be(600);
+        var over = Enumerable.Range(0, 601).Select(i => new DailyFlowBar { Date = D1.AddDays(i) }).ToList();
+        var exact = over.Take(600).ToList();
+
+        var a = DailyFlowStore.ToDocument(new DailyFlowSeries("FPT", DateTime.UtcNow, over));
+        var b = DailyFlowStore.ToDocument(new DailyFlowSeries("FPT", DateTime.UtcNow, exact));
+
+        a.Bars.Should().HaveCount(600);
+        a.Bars.First().Date.Should().Be(over[1].Date, "ngày cũ nhất bị cắt");
+        b.Bars.Should().HaveCount(600);
+        DailyFlowMerger.MergeInto(Array.Empty<DailyFlowBar>(), over, 600).Should().HaveCount(600);
+    }
+
     [Fact]
     public void A_year_of_full_bars_is_far_below_4mb()
     {

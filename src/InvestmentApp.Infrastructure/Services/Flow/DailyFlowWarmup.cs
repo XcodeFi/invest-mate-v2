@@ -71,7 +71,8 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         if (ScreenerSession.IsTradingDayBeforeClose(now, _options.RefreshAfter))
             return new DailyFlowWarmupOutcome(0, 0, "before-close");
 
-        var symbols = await _tracked.GetAsync(_options.MaxTrackedSymbols, ct);
+        // Mã không hợp lệ với nguồn (ví dụ watchlist có mã 2 ký tự) bị bỏ qua, không được làm dừng cả lượt.
+        var symbols = (await _tracked.GetAsync(_options.MaxTrackedSymbols, ct)).Where(CafefDailyFlowSource.IsValidSymbol).ToList();
         var refreshedAt = await _store.GetRefreshedAtAsync(symbols, ct);
         var threshold = ScreenerSession.LastCloseAtOrBefore(now, _options.RefreshAfter);
 
@@ -101,7 +102,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) when (ex is HttpRequestException or FormatException or System.Text.Json.JsonException
-                                          or TaskCanceledException or InvalidOperationException or ArgumentException)
+                                          or TaskCanceledException or InvalidOperationException)
             {
                 // Nguồn chết hay đổi dạng: dừng lượt, ghi cảnh báo, không ném (job giá không được hỏng vì việc này).
                 _logger.LogWarning(ex, "Daily flow warm-up: source failed at {Symbol}; stopping this run", symbol);

@@ -311,9 +311,40 @@ public class PriceSnapshotJobServiceTests
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
-    private PriceSnapshotJobService WithFlow(IDailyFlowWarmup flow) => new(
+    private PriceSnapshotJobService WithFlow(IDailyFlowWarmup flow, TimeSpan? timeout = null) => new(
         _tradeRepo.Object, _priceRepo.Object, _indexRepo.Object, _marketData.Object, _slRepo.Object, _corporateActionRepo.Object,
-        _warmup.Object, NullLogger<PriceSnapshotJobService>.Instance, flowWarmup: flow);
+        _warmup.Object, NullLogger<PriceSnapshotJobService>.Instance, flowWarmup: flow, flowTimeout: timeout);
+
+    [Fact]
+    public void The_daily_flow_cutoff_defaults_to_120_seconds()
+        => PriceSnapshotJobService.DefaultFlowTimeout.Should().Be(TimeSpan.FromSeconds(120));
+
+    [Fact]
+    public async Task A_daily_flow_run_that_overruns_its_deadline_is_cut_off_without_failing_the_job()
+    {
+        OneTradeOneSymbol();
+        var flow = new Mock<IDailyFlowWarmup>();
+        CancellationToken seen = default;
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>()))
+            .Returns(async (CancellationToken ct) => { seen = ct; await Task.Delay(Timeout.Infinite, ct); return new DailyFlowWarmupOutcome(0, 0, "x"); });
+
+        var result = await WithFlow(flow.Object, TimeSpan.FromMilliseconds(50)).RunAsync(CancellationToken.None);
+
+        result.PricesPersisted.Should().Be(1);
+        seen.IsCancellationRequested.Should().BeTrue("hạn đã cắt lượt");
+    }
+
+    [Fact]
+    public async Task A_cancelled_request_still_surfaces_through_the_daily_flow_step()
+    {
+        OneTradeOneSymbol();
+        using var cts = new CancellationTokenSource();
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>()))
+            .Returns((CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.FromResult(new DailyFlowWarmupOutcome(0, 0, "x")); });
+
+        await FluentActions.Awaiting(() => WithFlow(flow.Object).RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
 
     [Fact]
     public async Task the_daily_flow_warmup_runs_after_the_prices_work_and_the_signal_warmup()

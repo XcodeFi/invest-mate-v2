@@ -11,7 +11,7 @@ namespace InvestmentApp.Infrastructure.Services.Flow;
 /// </summary>
 public class CafefDailyFlowSource : IDailyFlowSource
 {
-    private static readonly Regex SymbolPattern = new("^[A-Z0-9]{1,12}$", RegexOptions.Compiled);
+    private static readonly Regex SymbolPattern = new("^[A-Z0-9]{3,10}$", RegexOptions.Compiled);
 
     private readonly HttpClient _http;
 
@@ -26,11 +26,14 @@ public class CafefDailyFlowSource : IDailyFlowSource
     public async Task<FlowPage<MarketDayRow>> GetMarketDayPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default)
         => CafefFlowParser.ParseMarketDay(await GetAsync("PriceHistory", symbol, pageIndex, pageSize, ct));
 
+    /// <summary>Mã hợp lệ để gọi nguồn: 3 đến 10 ký tự chữ hoa hoặc số (sau khi cắt khoảng trắng và đổi hoa).</summary>
+    public static bool IsValidSymbol(string? symbol) => SymbolPattern.IsMatch((symbol ?? "").Trim().ToUpperInvariant());
+
     /// <summary>Đường dẫn tương đối của một yêu cầu; công khai để test khoá đúng dạng URL đã đo.</summary>
     public static string BuildPath(string endpoint, string symbol, int pageIndex, int pageSize)
     {
         var s = (symbol ?? "").Trim().ToUpperInvariant();
-        if (!SymbolPattern.IsMatch(s)) throw new ArgumentException("Mã không hợp lệ", nameof(symbol));
+        if (!IsValidSymbol(s)) throw new ArgumentException("Mã không hợp lệ", nameof(symbol));
         if (pageIndex < 1) throw new ArgumentOutOfRangeException(nameof(pageIndex));
         if (pageSize < 1) throw new ArgumentOutOfRangeException(nameof(pageSize));
         return $"du-lieu/ajax/pagenew/datahistory/{endpoint}.ashx?Symbol={s}&StartDate=&EndDate=&PageIndex={pageIndex}&PageSize={pageSize}";

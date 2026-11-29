@@ -87,6 +87,68 @@ public class CafefFlowParserTests
     }
 
     [Theory]
+    [InlineData("\"RoomConLai\":461731009,", "")]                       // vắng
+    [InlineData("\"RoomConLai\":461731009,", "\"RoomConLai\":null,")]    // null
+    [InlineData("\"RoomConLai\":461731009,", "\"RoomConLai\":\"\",")]    // rỗng
+    public void Foreign_room_left_missing_null_or_empty_is_null_never_zero(string from, string to)
+    {
+        var body = Fx("GDKhoiNgoai-FPT-p1.json").Replace(from, to);
+
+        CafefFlowParser.ParseForeign(body).Rows[0].RoomLeftQty.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(",\"DangSoHuu\":24.51}", "}")]
+    [InlineData("\"DangSoHuu\":24.51}", "\"DangSoHuu\":null}")]
+    [InlineData("\"DangSoHuu\":24.51}", "\"DangSoHuu\":\"\"}")]
+    public void Foreign_ownership_missing_null_or_empty_is_null_never_zero(string from, string to)
+    {
+        var body = Fx("GDKhoiNgoai-FPT-p1.json").Replace(from, to);
+
+        CafefFlowParser.ParseForeign(body).Rows[0].OwnPct.Should().BeNull();
+    }
+
+    [Fact]
+    public void A_real_zero_ownership_stays_zero()
+    {
+        var body = Fx("GDKhoiNgoai-FPT-p1.json").Replace("\"DangSoHuu\":24.51}", "\"DangSoHuu\":0}");
+
+        CafefFlowParser.ParseForeign(body).Rows[0].OwnPct.Should().Be(0m);
+    }
+
+    [Theory]
+    [InlineData("GDKhoiNgoai-FPT-p1.json")]
+    [InlineData("GDTuDoanh-FPT-p1.json")]
+    [InlineData("PriceHistory-FPT-p1.json")]
+    public void Success_false_with_a_valid_data_body_is_rejected_on_every_endpoint(string file)
+    {
+        var body = Fx(file).Replace("\"Success\":true", "\"Success\":false");
+        body.Should().Contain("\"Success\":false");
+
+        Action parse = file.StartsWith("GDKhoi") ? () => CafefFlowParser.ParseForeign(body)
+            : file.StartsWith("GDTu") ? () => CafefFlowParser.ParseProprietary(body)
+            : () => CafefFlowParser.ParseMarketDay(body);
+
+        parse.Should().Throw<FormatException>();
+    }
+
+    [Theory]
+    [InlineData("GDKhoiNgoai-FPT-p1.json")]
+    [InlineData("GDTuDoanh-FPT-p1.json")]
+    [InlineData("PriceHistory-FPT-p1.json")]
+    public void A_missing_success_flag_is_rejected_too(string file)
+    {
+        var body = Fx(file).Replace(",\"Success\":true", "");
+        body.Should().NotContain("Success");
+
+        Action parse = file.StartsWith("GDKhoi") ? () => CafefFlowParser.ParseForeign(body)
+            : file.StartsWith("GDTu") ? () => CafefFlowParser.ParseProprietary(body)
+            : () => CafefFlowParser.ParseMarketDay(body);
+
+        parse.Should().Throw<FormatException>();
+    }
+
+    [Theory]
     [InlineData("""{"Data":null,"Message":"lỗi","Success":false}""")]
     [InlineData("""{"Success":true}""")]
     [InlineData("không phải JSON")]
