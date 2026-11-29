@@ -107,6 +107,28 @@ describe('Dòng tiền khối ngoại và tự doanh trên biểu đồ (FIFO #1
     expect(l.notes).toContain('Tự doanh ròng (tỷ đồng): Không đủ dữ liệu');
   });
 
+  it('an empty put-through series (flow ok) says so in a note and draws no put-through pane', () => {
+    const l = layers(flowSeries({ putThroughVal: Array(N).fill(null) }));
+
+    expect(l.panes.map(p => p.title)).not.toContain('Thoả thuận (tỷ đồng)');
+    expect(l.notes).toContain('Thoả thuận (tỷ đồng): Không đủ dữ liệu');
+    expect(l.panes.map(p => p.title)).toContain('Khối ngoại ròng (tỷ đồng)');
+  });
+
+  it('a missing put-through array behaves the same as an empty one', () => {
+    const l = layers(flowSeries({ putThroughVal: undefined }));
+
+    expect(l.panes.map(p => p.title)).not.toContain('Thoả thuận (tỷ đồng)');
+    expect(l.notes).toContain('Thoả thuận (tỷ đồng): Không đủ dữ liệu');
+  });
+
+  it('the put-through no-data note does NOT show when there is put-through data', () => {
+    const l = layers(flowSeries());
+
+    expect(l.notes.join(' ')).not.toContain('Thoả thuận (tỷ đồng): Không đủ dữ liệu');
+    expect(l.panes.map(p => p.title)).toContain('Thoả thuận (tỷ đồng)');
+  });
+
   it('other groups never get flow panes', () => {
     for (const g of ['tong-hop', 'xu-huong', 'dong-luong', 'bien-dong', 'moc-gia'] as const) {
       expect(buildGroupLayers(g, flowSeries(), analysis).panes.map(p => p.title).join()).not.toContain('Khối ngoại');

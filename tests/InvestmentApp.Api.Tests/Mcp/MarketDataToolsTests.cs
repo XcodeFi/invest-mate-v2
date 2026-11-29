@@ -428,6 +428,20 @@ public class MarketDataToolsTests
     }
 
     [Fact]
+    public async Task the_flow_note_reaches_the_MCP_output_verbatim_as_the_handler_produces_it()
+    {
+        const string verbatim = "Sự thật đã công bố (đồng đầy đủ, chưa điều chỉnh): khối ngoại ròng và tự doanh ròng, dương = mua ròng; thoả thuận không chia hướng mua bán. Đây là AI đã giao dịch, không phải ai đúng, và không phải bằng chứng về ý định hay tín hiệu mua. Khối ngoại ròng thường lẫn việc tạo lập/hoàn trả chứng chỉ quỹ ETF và cơ cấu lại chỉ số (cơ học, không phải quan điểm); tự doanh có thể là tạo lập thị trường hoặc phòng hộ cho ETF và chứng quyền có bảo đảm.";
+        var series = SeriesOf(30);
+        series.FlowStatus = "ok";
+        series.FlowNote = InvestmentApp.Application.MarketData.Queries.GetTechnicalSeries.GetTechnicalSeriesQueryHandler.FlowCaveat;
+        McpTestContext.Capture<TechnicalSeriesResult, GetTechnicalSeriesQuery>(_mediator, out _, series);
+
+        var r = await MarketDataTools.GetTechnicalSeries("FPT", _mediator.Object, CancellationToken.None);
+
+        r["flowNote"]!.GetValue<string>().Should().Be(verbatim);
+    }
+
+    [Fact]
     public async Task get_technical_series_without_flow_says_none_and_never_invents_numbers()
     {
         McpTestContext.Capture<TechnicalSeriesResult, GetTechnicalSeriesQuery>(_mediator, out _, Build(30));

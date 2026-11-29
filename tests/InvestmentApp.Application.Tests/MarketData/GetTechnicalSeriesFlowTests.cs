@@ -85,6 +85,20 @@ public class GetTechnicalSeriesFlowTests
         r.FlowNote.Should().Contain("ETF").And.Contain("tạo lập").And.Contain("không phải bằng chứng").And.Contain("đồng đầy đủ");
     }
 
+    /// <summary>Agent trích nguyên văn câu này nên MỘT chữ đổi là phải đỏ (cả REST lẫn MCP đều lấy từ đây).</summary>
+    private const string Verbatim = "Sự thật đã công bố (đồng đầy đủ, chưa điều chỉnh): khối ngoại ròng và tự doanh ròng, dương = mua ròng; thoả thuận không chia hướng mua bán. Đây là AI đã giao dịch, không phải ai đúng, và không phải bằng chứng về ý định hay tín hiệu mua. Khối ngoại ròng thường lẫn việc tạo lập/hoàn trả chứng chỉ quỹ ETF và cơ cấu lại chỉ số (cơ học, không phải quan điểm); tự doanh có thể là tạo lập thị trường hoặc phòng hộ cho ETF và chứng quyền có bảo đảm.";
+
+    [Fact]
+    public async Task The_flow_note_is_pinned_verbatim_in_the_REST_result_and_in_the_handler_constant()
+    {
+        var (h, _) = Setup(Prices(D0), Stored(Bar(D0, 1m)));
+
+        var r = await h.Handle(new GetTechnicalSeriesQuery { Symbol = "FPT" }, default);
+
+        r.FlowNote.Should().Be(Verbatim);
+        GetTechnicalSeriesQueryHandler.FlowCaveat.Should().Be(Verbatim);
+    }
+
     [Fact]
     public async Task A_symbol_with_no_stored_flow_says_none_with_aligned_null_arrays()
     {
