@@ -45,6 +45,20 @@ public class ProviderHealthTrackerTests
         => t.Record(section, SectionFailure.ContractDrift, symbol, detail);
 
     [Fact]
+    public void the_same_symbol_in_different_case_or_padding_counts_as_one_distinct_symbol()
+    {
+        var t = Sut();
+
+        Drift(t, "businessPlan", " fpt");
+        Drift(t, "businessPlan", "FPT");
+        Drift(t, "businessPlan", "HPG");
+
+        _channel.Sent.Should().BeEmpty("hai mã chuẩn hoá (FPT, HPG) chưa đủ ngưỡng 3");
+        Drift(t, "businessPlan", "VNM");
+        _channel.Sent.Should().ContainSingle().Which.Symbols.Should().BeEquivalentTo("FPT", "HPG", "VNM");
+    }
+
+    [Fact]
     public void two_distinct_symbols_stay_silent_and_the_third_alerts_exactly_once_with_what_was_seen()
     {
         var t = Sut();

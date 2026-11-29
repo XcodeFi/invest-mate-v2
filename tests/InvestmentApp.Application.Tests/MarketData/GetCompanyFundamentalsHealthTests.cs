@@ -147,6 +147,17 @@ public class GetCompanyFundamentalsHealthTests
     }
 
     [Fact]
+    public async Task an_empty_company_shell_while_indicators_have_data_is_drift_on_company()
+    {
+        var data = Healthy();
+        data.Company = new CompanyOverview();   // vỏ rỗng, trong khi Indicators có dữ liệu
+
+        await Run(data);
+
+        _health.Verify(h => h.Record("company", SectionFailure.ContractDrift, "HPG", It.IsAny<string?>()), Times.Once);
+    }
+
+    [Fact]
     public async Task a_wrong_symbol_gives_two_empty_core_shells_and_that_is_not_drift()
     {
         var data = new ComprehensiveStockData { Symbol = "ZZZZ", Company = new CompanyOverview(), Indicators = new FinanceIndicators() };

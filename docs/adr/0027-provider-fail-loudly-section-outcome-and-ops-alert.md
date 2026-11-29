@@ -48,6 +48,9 @@ Ràng buộc: người dùng không được thấy gì khác đi (`unavailableS
 - Bộ đếm nằm trong bộ nhớ một tiến trình: khởi động lại hoặc nhiều instance làm đếm lại từ đầu (chấp nhận, ngưỡng thấp).
 - Hai nơi dùng provider khác không nuôi bộ đếm; drift chỉ xuất hiện ở đó thì không báo.
 - `Upstream` không có cảnh báo; nếu cần phải thêm ngưỡng riêng, cao hơn và cửa sổ dài hơn.
+- `IMemoryCache.GetOrCreate` không nguyên tử: hai request đầu tiên đồng thời có thể làm mất một lần đếm lúc tạo trạng thái. Chấp nhận với ứng dụng một chủ; ngưỡng là số mã phân biệt trong một cửa sổ nên mất một lần đếm hiếm khi đổi kết quả.
+- Hạn tuyệt đối 2× cửa sổ làm trạng thái đặt lại khi lệch kéo dài liên tục, nên cảnh báo nhắc lại tối đa khoảng một lần mỗi 2 cửa sổ. Chấp nhận như một giới hạn tần suất tự nhiên.
+- Luật vỏ rỗng của khối `company` có thể báo giả với một mã thưa dữ liệu hợp lệ. Theo dõi ở bước chạy thật chỉnh ngưỡng của kế hoạch.
 - Ngưỡng 3 mã trong 6 giờ đặt trên giấy, chưa đo; kế hoạch yêu cầu chạy thật vài ngày với kênh log trước khi nối Telegram.
 
 **Follow-ups:**
