@@ -17,6 +17,10 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
     private readonly ISignalSeriesWarmup _warmup;
     private readonly IDailyFlowWarmup? _flowWarmup;
     private readonly TimeSpan _flowTimeout;
+    private readonly IAlertRuleRepository? _alertRules;
+    private readonly ITradePlanRepository? _plans;
+    private readonly IAlertRuleRunner? _alertRunner;
+    private readonly TimeSpan _alertTimeout;
     private readonly ILogger<PriceSnapshotJobService> _logger;
     private readonly TimeSpan _warmupTimeout;
 
@@ -36,8 +40,16 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
         ILogger<PriceSnapshotJobService> logger,
         TimeSpan? warmupTimeout = null,
         IDailyFlowWarmup? flowWarmup = null,
-        TimeSpan? flowTimeout = null)
+        TimeSpan? flowTimeout = null,
+        IAlertRuleRepository? alertRules = null,
+        ITradePlanRepository? plans = null,
+        IAlertRuleRunner? alertRunner = null,
+        TimeSpan? alertTimeout = null)
     {
+        _alertRules = alertRules;
+        _plans = plans;
+        _alertRunner = alertRunner;
+        _alertTimeout = alertTimeout ?? DefaultAlertTimeout;
         _flowWarmup = flowWarmup;
         _flowTimeout = flowTimeout ?? DefaultFlowTimeout;
         _tradeRepo = tradeRepo;
@@ -54,6 +66,7 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
     public async Task<PriceSnapshotJobResult> RunAsync(CancellationToken cancellationToken = default)
     {
         var result = await RunPricesAsync(cancellationToken);
+        await RunAlertRulesAsync(cancellationToken);   // ngay sau khi giá đã lưu, kể cả khi không có mã nào để chụp (quy tắc có thể chỉ cần giá cũ để báo "chưa có giá mới")
         await RunWarmupAsync(cancellationToken);   // sau việc chính, kể cả khi không có mã nào để chụp giá
         await RunFlowWarmupAsync(cancellationToken);
         return result;
@@ -86,6 +99,58 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
         }
     }
 
+    /// <summary>Hạn của lượt chạy cảnh báo: nhiều truy vấn Mongo tuần tự, quá hạn thì bị cắt, kết quả job giá không phụ thuộc vào nó.</summary>
+    public static readonly TimeSpan DefaultAlertTimeout = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// Đánh giá cảnh báo của mọi người dùng bằng giá vừa lưu. Cô lập như các lượt phụ khác: lỗi chỉ ghi log; chỉ huỷ từ chính request mới được ném tiếp.
+    /// </summary>
+    private async Task RunAlertRulesAsync(CancellationToken cancellationToken)
+    {
+        if (_alertRunner == null) return;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(_alertTimeout);
+        try
+        {
+            var summary = await _alertRunner.RunAsync(cts.Token);
+            _logger.LogInformation("Alert rules: {Users} users, {Rules} rules checked, {Triggered} triggered, {Stale} with stale prices",
+                summary.Users, summary.Rules, summary.Triggered, summary.Stale);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { _logger.LogWarning("Alert rules run exceeded {Seconds}s and was cut off", _alertTimeout.TotalSeconds); }
+        catch (Exception ex) { _logger.LogWarning(ex, "Alert rules run failed; the prices job result is unaffected"); }
+    }
+
+    /// <summary>Mã cần giá: mã có giao dịch, mã của quy tắc giá đang bật và mã của kế hoạch đang chạy (chưa chắc đã có giao dịch).</summary>
+    private async Task<List<string>> CollectSymbolsAsync(IEnumerable<Trade> allTrades, CancellationToken cancellationToken)
+    {
+        var symbols = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        void Add(string? symbol)
+        {
+            var s = symbol?.Trim();
+            if (!string.IsNullOrEmpty(s)) symbols.TryAdd(s, s);
+        }
+
+        foreach (var t in allTrades) Add(t.Symbol);
+
+        try
+        {
+            if (_alertRules != null)
+                foreach (var r in await _alertRules.GetActiveAsync(cancellationToken))
+                    if (r.IsActive && !r.IsDeleted && r.IsArmed && r.AlertType == "PriceAlert") Add(r.Symbol);
+            if (_plans != null)
+                foreach (var p in await _plans.GetOpenForPricesAsync(cancellationToken)) Add(p.Symbol);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            // Mã bổ sung chỉ là phần thêm: lỗi đọc chúng không được làm mất việc chụp giá của các mã có giao dịch
+            _logger.LogWarning(ex, "Could not read alert-rule or plan symbols; fetching trade symbols only");
+        }
+
+        return symbols.Values.ToList();
+    }
+
     /// <summary>Làm mới dòng tiền khối ngoại/tự doanh/thoả thuận (chỉ sau 15:30 giờ Việt Nam, tự kiểm bên trong). Cô lập như lượt lấy trước chuỗi giá.</summary>
     private async Task RunFlowWarmupAsync(CancellationToken cancellationToken)
     {
@@ -108,10 +173,7 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
     private async Task<PriceSnapshotJobResult> RunPricesAsync(CancellationToken cancellationToken)
     {
         var allTrades = await _tradeRepo.GetAllAsync(cancellationToken);
-        var symbols = allTrades
-            .Select(t => t.Symbol)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var symbols = await CollectSymbolsAsync(allTrades, cancellationToken);
 
         if (symbols.Count == 0)
         {

@@ -167,6 +167,9 @@ public interface ITradePlanRepository : IRepository<TradePlan>
     Task<IEnumerable<TradePlan>> GetByUserIdAsync(string userId, CancellationToken cancellationToken = default);
     Task<TradePlan?> GetByTradeIdAsync(string tradeId, CancellationToken cancellationToken = default);
     Task<IEnumerable<TradePlan>> GetActiveByUserIdAsync(string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Kế hoạch đang cần giá của MỌI người dùng (Sẵn sàng hoặc Đang chạy, chưa xoá): để job giá lấy giá cả những mã chưa có giao dịch.</summary>
+    Task<IEnumerable<TradePlan>> GetOpenForPricesAsync(CancellationToken cancellationToken = default);
     Task<TradePlan?> GetActiveByPortfolioAndSymbolAsync(string portfolioId, string symbol, CancellationToken cancellationToken = default);
     Task<IEnumerable<TradePlan>> GetAdvancedInProgressAsync(CancellationToken cancellationToken = default);
     Task<IEnumerable<TradePlan>> GetExecutedByUserIdAsync(string userId, CancellationToken cancellationToken = default);

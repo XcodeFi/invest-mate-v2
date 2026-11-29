@@ -34,5 +34,23 @@ public static class VietnamDate
         return Math.Max(0, days);
     }
 
+    /// <summary>Giờ chốt phiên: từ đây trong ngày giao dịch, giá đóng cửa của chính ngày đó đã có.</summary>
+    public static readonly TimeSpan SessionClose = new(15, 30, 0);
+
+    /// <summary>
+    /// Ngày giao dịch gần nhất ĐÃ KẾT THÚC tại <paramref name="utcNow"/> (thứ Hai đến thứ Sáu; ngày lễ không mô hình hoá):
+    /// hôm nay nếu là ngày giao dịch và đã qua 15:30, nếu không thì ngày giao dịch trước. Dùng để biết giá đã lưu có "cũ" không.
+    /// </summary>
+    public static DateTime LastCompletedSessionDate(DateTime utcNow)
+    {
+        var local = ToLocal(utcNow);
+        var date = local.Date;
+        if (IsTradingDay(date) && local.TimeOfDay >= SessionClose) return date;
+        do { date = date.AddDays(-1); } while (!IsTradingDay(date));
+        return date;
+    }
+
+    private static bool IsTradingDay(DateTime d) => d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
+
     private static DateTime ToLocal(DateTime utc) => utc.Add(Offset);
 }
