@@ -114,6 +114,15 @@ public class InternalJobsControllerTests
     }
 
     [Fact]
+    public void RunDailyFlow_WithoutAnExplicitTimeout_TheInstanceUsesTheDefault()
+    {
+        var field = typeof(InternalJobsController).GetField("_flowTimeout", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        field.Should().NotBeNull();
+        field!.GetValue(_sut).Should().Be(InvestmentApp.Infrastructure.Services.PriceSnapshotJobService.DefaultFlowTimeout);
+    }
+
+    [Fact]
     public async Task RunDailyFlow_WhenTheWarmupOutlivesTheDeadline_Returns200WithTimedOutNote()
     {
         _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>()))
@@ -132,7 +141,7 @@ public class InternalJobsControllerTests
         _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>()))
             .Returns<CancellationToken>(async t => { cts.Cancel(); await Task.Delay(Timeout.Infinite, t); return new DailyFlowWarmupOutcome(0, 0, "never"); });
 
-        var act = () => WithFlowTimeout(TimeSpan.FromSeconds(30)).RunDailyFlow(cts.Token);
+        var act = () => WithFlowTimeout(TimeSpan.FromHours(1)).RunDailyFlow(cts.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
