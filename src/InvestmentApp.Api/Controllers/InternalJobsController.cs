@@ -22,6 +22,7 @@ public class InternalJobsController : ControllerBase
     private readonly ISnapshotService _snapshotService;
     private readonly ICurrencyService _currencyService;
     private readonly IScenarioEvaluationService _scenarioService;
+    private readonly IDailyFlowWarmup _flowWarmup;
     private readonly ILogger<InternalJobsController> _logger;
 
     public InternalJobsController(
@@ -29,12 +30,14 @@ public class InternalJobsController : ControllerBase
         ISnapshotService snapshotService,
         ICurrencyService currencyService,
         IScenarioEvaluationService scenarioService,
+        IDailyFlowWarmup flowWarmup,
         ILogger<InternalJobsController> logger)
     {
         _priceJob = priceJob;
         _snapshotService = snapshotService;
         _currencyService = currencyService;
         _scenarioService = scenarioService;
+        _flowWarmup = flowWarmup;
         _logger = logger;
     }
 
@@ -68,5 +71,17 @@ public class InternalJobsController : ControllerBase
         _logger.LogInformation("InternalJobs.scenario-eval triggered");
         var triggered = await _scenarioService.EvaluateAllAsync(cancellationToken);
         return Ok(new { TriggeredCount = triggered.Count });
+    }
+
+    /// <summary>
+    /// Làm mới kho dòng tiền (ADR-0023). Có job riêng vì lượt gọi cuối job giá chạy lúc 09:00-14:45 giờ Việt Nam,
+    /// trong khi warmup chỉ làm việc sau 15:30: chạy sau giờ đóng cửa, ngoài khung của job giá.
+    /// </summary>
+    [HttpPost("daily-flow")]
+    public async Task<IActionResult> RunDailyFlow(CancellationToken cancellationToken)
+    {
+        _logger.LogInformation("InternalJobs.daily-flow triggered");
+        var outcome = await _flowWarmup.RunAsync(cancellationToken);
+        return Ok(outcome);
     }
 }

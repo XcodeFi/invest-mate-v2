@@ -39,6 +39,12 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - `flowNote` (cũng nằm trong mô tả MCP) bắt buộc đi kèm mọi nơi trích dẫn: đây là AI đã giao dịch, không phải ai đúng; khối ngoại ròng thường lẫn ETF và cơ cấu chỉ số, tự doanh có thể là tạo lập thị trường/phòng hộ.
 - Biểu đồ: ba tầng cuối của nhóm 💰 Dòng tiền (khối ngoại ròng, tự doanh ròng, thoả thuận; tỷ đồng) chỉ khi `flowStatus = ok`; trạng thái khác thì một ghi chú êm. Chưa có phát hiện phân kỳ hay thẻ (F2b, sau hiệu chỉnh).
 
+## Cập nhật (2026-11-29): làm mới có job riêng
+
+- Quyết định "làm mới CHỈ ở job giá" sai trên môi trường thật: cron job giá là `*/15 2-7 * * 1-5` UTC (09:00-14:45 giờ Việt Nam), còn warmup chỉ làm việc sau 15:30 giờ Việt Nam, nên lượt gọi cuối job giá luôn trả "before-close" và kho không bao giờ đầy.
+- Nay làm mới do endpoint riêng `POST /internal/jobs/daily-flow` kích hoạt (cùng xác thực OIDC của `InternalJobsController`), chỉ gọi `IDailyFlowWarmup.RunAsync`. Cron đề xuất `*/15 8-10 * * 1-5` UTC (15:00-17:45 giờ Việt Nam): hai lượt đầu bị cổng giờ chặn, còn 10 lượt x 8 mã = 80 >= 60 mã theo dõi.
+- Giữ nguyên: lượt gọi ở cuối job giá (vô hại, bị cổng chặn), cổng 15:30, mỗi mã một lần mỗi ngày, trần 200 GET, không đổi cấu hình nào.
+
 ## Consequences
 
 **Positive:** số GET có trần cứng; nguồn chết không làm hỏng job giá hay trang nào; dữ liệu thô có thể dùng lại cho nhiều tính năng.

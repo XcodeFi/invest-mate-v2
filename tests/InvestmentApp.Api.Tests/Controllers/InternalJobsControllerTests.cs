@@ -20,6 +20,7 @@ public class InternalJobsControllerTests
     private readonly Mock<ISnapshotService> _snapshotService = new();
     private readonly Mock<ICurrencyService> _currencyService = new();
     private readonly Mock<IScenarioEvaluationService> _scenarioService = new();
+    private readonly Mock<IDailyFlowWarmup> _flowWarmup = new();
     private readonly InternalJobsController _sut;
 
     public InternalJobsControllerTests()
@@ -29,6 +30,7 @@ public class InternalJobsControllerTests
             _snapshotService.Object,
             _currencyService.Object,
             _scenarioService.Object,
+            _flowWarmup.Object,
             NullLogger<InternalJobsController>.Instance);
     }
 
@@ -85,5 +87,43 @@ public class InternalJobsControllerTests
 
         var ok = result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().BeEquivalentTo(new { TriggeredCount = 2 });
+    }
+
+    [Fact]
+    public async Task RunDailyFlow_CallsTheWarmupOnce_AndReturnsItsOutcome()
+    {
+        var expected = new DailyFlowWarmupOutcome(Symbols: 8, Calls: 24, Note: "ok");
+        _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>())).ReturnsAsync(expected);
+
+        var result = await _sut.RunDailyFlow(CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>().Which.Value.Should().Be(expected);
+        _flowWarmup.Verify(w => w.RunAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _priceJob.VerifyNoOtherCalls();
+        _snapshotService.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task RunDailyFlow_PassesTheRequestCancellationTokenToTheWarmup()
+    {
+        using var cts = new CancellationTokenSource();
+        CancellationToken seen = default;
+        _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>()))
+            .Callback<CancellationToken>(t => seen = t)
+            .ReturnsAsync(new DailyFlowWarmupOutcome(0, 0, "x"));
+
+        await _sut.RunDailyFlow(cts.Token);
+
+        seen.Should().Be(cts.Token);
+    }
+
+    [Fact]
+    public async Task RunDailyFlow_PropagatesCancellation()
+    {
+        _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new OperationCanceledException());
+
+        var act = () => _sut.RunDailyFlow(new CancellationToken(true));
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 }
