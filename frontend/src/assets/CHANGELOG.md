@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.136.4] — 2026-11-29 · Admin: có đường vào trên điện thoại
+
+### Sửa lỗi
+
+- Tài khoản quản trị mở menu trên điện thoại giờ có dòng **Admin** dẫn tới trang quản trị (trước đây huy hiệu ADMIN ở thanh trên bị ẩn dưới 768px nên không có đường vào). Dòng này ẩn khi đang xem dưới danh nghĩa người dùng khác.
+
+---
+
 ## [v2.136.3] — 2026-11-29 · Cảnh báo giá nay thật sự được kiểm tra
 
 ### Sửa lỗi
