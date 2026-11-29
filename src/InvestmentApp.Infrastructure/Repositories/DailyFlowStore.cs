@@ -17,6 +17,9 @@ public class DailyFlowSeriesDocument
     [BsonDateTimeOptions(Kind = DateTimeKind.Utc)]
     public DateTime RefreshedAt { get; set; }
 
+    /// <summary>Thiếu trường (bản ghi cũ) đọc ra 0: coi như chưa lấy đủ lịch sử.</summary>
+    public int BackfillVersion { get; set; }
+
     public List<DailyFlowBarDocument> Bars { get; set; } = new();
 }
 
@@ -78,6 +81,15 @@ public class DailyFlowStore : IDailyFlowStore
         return docs.ToDictionary(d => d.Id, d => DateTime.SpecifyKind(d.RefreshedAt, DateTimeKind.Utc));
     }
 
+    public async Task<IReadOnlyDictionary<string, int>> GetBackfillVersionsAsync(IReadOnlyCollection<string> symbols, CancellationToken ct = default)
+    {
+        var ids = symbols.Select(Normalize).Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<string, int>();
+
+        var docs = await _collection.Find(d => ids.Contains(d.Id)).Project(d => new { d.Id, d.BackfillVersion }).ToListAsync(ct);
+        return docs.ToDictionary(d => d.Id, d => d.BackfillVersion);
+    }
+
     private static string Normalize(string symbol) => symbol.ToUpperInvariant().Trim();
 
     public static DailyFlowSeriesDocument ToDocument(DailyFlowSeries s)
@@ -88,6 +100,7 @@ public class DailyFlowStore : IDailyFlowStore
             Id = symbol,
             Symbol = symbol,
             RefreshedAt = DateTime.SpecifyKind(s.RefreshedAtUtc, DateTimeKind.Utc),
+            BackfillVersion = s.BackfillVersion,
             Bars = s.Bars.OrderBy(b => b.Date).TakeLast(MaxBars).Select(b => new DailyFlowBarDocument
             {
                 Date = DateTime.SpecifyKind(b.Date.Date, DateTimeKind.Utc),
@@ -109,7 +122,10 @@ public class DailyFlowStore : IDailyFlowStore
             ForeignNetQty = b.ForeignNetQty, ForeignOwnPct = b.ForeignOwnPct,
             PropBuyVal = b.PropBuyVal, PropSellVal = b.PropSellVal, PropNetVal = b.PropNetVal,
             PutThroughQty = b.PutThroughQty, PutThroughVal = b.PutThroughVal, MatchedQty = b.MatchedQty, MatchedVal = b.MatchedVal
-        }).ToList());
+        }).ToList())
+    {
+        BackfillVersion = d.BackfillVersion
+    };
 }
 
 /// <summary>Bộ đếm GET tới nguồn dòng tiền theo ngày Việt Nam, cùng cơ chế nguyên tử với ngân sách lấy trước chuỗi giá (collection <c>job_state</c>, khoá riêng).</summary>
@@ -124,6 +140,13 @@ public class FlowCallBudgetStore : IFlowCallBudget
     }
 
     public static string KeyFor(DateTime vnDay) => $"daily-flow:{vnDay:yyyy-MM-dd}";
+
+    public async Task<int> GetUsedAsync(DateTime vnDay, CancellationToken ct = default)
+    {
+        var id = KeyFor(vnDay);
+        var doc = await _collection.Find(d => d.Id == id).FirstOrDefaultAsync(ct);
+        return doc?.Calls ?? 0;
+    }
 
     public async Task<bool> TryConsumeAsync(DateTime vnDay, int dailyCap, CancellationToken ct = default)
     {

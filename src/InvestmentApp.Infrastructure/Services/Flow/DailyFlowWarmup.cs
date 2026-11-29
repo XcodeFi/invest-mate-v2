@@ -22,9 +22,23 @@ public class DailyFlowOptions
     /// <summary>Số mã theo dõi tối đa (VN30 + watchlist + vị thế mở).</summary>
     public int MaxTrackedSymbols { get; set; } = 60;
 
-    /// <summary>Lần lấy đầu của một mã: kích thước trang, tối đa <see cref="BackfillMaxPages"/> trang mỗi nguồn (nguồn có ~250 phiên).</summary>
+    /// <summary>
+    /// Lấy ngược (lần đầu của một mã, hoặc chuỗi chưa có dấu "đã lấy đủ"): xin trang đầu cỡ này. Nguồn có thể lặng lẽ trả ÍT hơn (CafeF chặn GDKhoiNgoai và PriceHistory ở 30 dòng),
+    /// khi đó cỡ thật là số dòng trang đầu trả về và các trang sau đi theo cỡ thật.
+    /// </summary>
     public int BackfillPageSize { get; set; } = 150;
-    public int BackfillMaxPages { get; set; } = 2;
+
+    /// <summary>Số dòng mong muốn mỗi nguồn khi lấy ngược (nguồn có ~250 phiên); số trang = ceil(mục tiêu / cỡ thật), chặn bởi <see cref="MaxPagesPerSource"/>.</summary>
+    public int BackfillTargetRows { get; set; } = 260;
+
+    /// <summary>Trần cứng số trang mỗi nguồn khi lấy ngược, để một nguồn trả cỡ trang quá nhỏ không đốt cả ngân sách.</summary>
+    public int MaxPagesPerSource { get; set; } = 10;
+
+    /// <summary>Số lần lấy ngược được BẮT ĐẦU tối đa mỗi lượt (mỗi lần khoảng 20 GET, tất cả-hoặc-không); làm mới thường vẫn tính theo <see cref="SymbolsPerRun"/>.</summary>
+    public int BackfillSymbolsPerRun { get; set; } = 4;
+
+    /// <summary>Ước lượng số GET của một lần lấy ngược: chỉ bắt đầu khi ngân sách còn lại trong ngày không ít hơn con số này.</summary>
+    public int BackfillCallEstimate { get; set; } = 20;
 
     /// <summary>Làm mới hằng ngày: một trang cỡ này mỗi nguồn; chỉ lấy trang hai khi trang một không chạm tới ngày đã lưu (khoảng trống).</summary>
     public int RefreshPageSize { get; set; } = 30;
@@ -35,12 +49,15 @@ public class DailyFlowOptions
 
 /// <summary>
 /// Làm mới dòng tiền hằng ngày (ADR-0023). Chạy ở job riêng `/internal/jobs/daily-flow` (cập nhật 2026-11-29; lượt gọi ở cuối job giá vẫn còn nhưng không bao giờ làm việc), CHỈ sau 15:30 giờ Việt Nam; mỗi mã tối đa một lần mỗi ngày giao dịch.
-/// Lần đầu của một mã: lấy ngược tối đa 2 trang mỗi nguồn. Các lần sau: một trang nhỏ mỗi nguồn rồi gộp theo ngày.
+/// Lần đầu của một mã (hoặc chuỗi chưa có dấu "đã lấy đủ"): lấy ngược theo cỡ trang thật của nguồn, tối đa 10 trang mỗi nguồn. Các lần sau: một trang nhỏ mỗi nguồn rồi gộp theo ngày.
 /// Mỗi GET đều trừ ngân sách ngày; hết ngân sách hoặc gặp lỗi nguồn là dừng lượt (không thử lại trong lượt, không đổi StartDate để đào sâu).
 /// Một mã chỉ được ghi khi CẢ BA nguồn đều lấy xong (tất cả-hoặc-không), nên không bao giờ lưu nửa chừng.
 /// </summary>
 public class DailyFlowWarmup : IDailyFlowWarmup
 {
+    /// <summary>Phiên bản "đã lấy đủ lịch sử" ghi cùng chuỗi. Chuỗi thấp hơn (kể cả thiếu trường) được lấy lại như chưa từng lưu.</summary>
+    public const int CurrentBackfillVersion = 2;
+
     private readonly IDailyFlowSource _source;
     private readonly IDailyFlowStore _store;
     private readonly IFlowCallBudget _budget;
@@ -81,25 +98,46 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         // Mã không hợp lệ với nguồn (ví dụ watchlist có mã 2 ký tự) bị bỏ qua, không được làm dừng cả lượt.
         var symbols = (await _tracked.GetAsync(_options.MaxTrackedSymbols, ct)).Where(CafefDailyFlowSource.IsValidSymbol).ToList();
         var refreshedAt = await _store.GetRefreshedAtAsync(symbols, ct);
+        var versions = await _store.GetBackfillVersionsAsync(symbols, ct);
         var threshold = ScreenerSession.LastCloseAtOrBefore(now, _options.RefreshAfter);
 
+        // Chuỗi chưa có dấu "đã lấy đủ" (kể cả bản ghi cũ thiếu trường) được coi như CHƯA TỪNG LƯU: đến hạn ngay bất kể làm mới lúc nào, xếp cùng nhóm mã mới.
         var due = symbols
-            .Select((s, i) => (Symbol: s, Index: i, At: refreshedAt.TryGetValue(s, out var at) ? (DateTime?)at : null))
+            .Select((s, i) =>
+            {
+                var needsBackfill = versions.GetValueOrDefault(s) < CurrentBackfillVersion;
+                return (Symbol: s, Index: i, Backfill: needsBackfill, At: !needsBackfill && refreshedAt.TryGetValue(s, out var at) ? (DateTime?)at : null);
+            })
             .Where(c => c.At == null || new DateTimeOffset(DateTime.SpecifyKind(c.At.Value, DateTimeKind.Utc)) < threshold)
-            .OrderBy(c => c.At.HasValue)                 // chưa có bản lưu trước
+            .OrderBy(c => c.At.HasValue)                 // chưa có bản lưu (hoặc chưa lấy đủ) trước
             .ThenBy(c => c.At ?? DateTime.MinValue)      // rồi cũ nhất
             .ThenBy(c => c.Index)
-            .Select(c => c.Symbol)
             .ToList();
 
         var done = 0;
         var calls = 0;
-        foreach (var symbol in due)
+        var backfillsStarted = 0;
+        var budgetLow = false;
+        foreach (var candidate in due)
         {
             if (done >= _options.SymbolsPerRun) break;
+            var symbol = candidate.Symbol;
+            if (candidate.Backfill)
+            {
+                // Lấy ngược dài (~20 GET) và tất cả-hoặc-không: giới hạn số lần bắt đầu mỗi lượt, và chỉ bắt đầu khi ngân sách ngày còn đủ chỗ.
+                if (backfillsStarted >= _options.BackfillSymbolsPerRun || budgetLow) continue;
+                var used = await _budget.GetUsedAsync(VnDay(now), ct);
+                if (_options.DailyCallCap - used < _options.BackfillCallEstimate)
+                {
+                    budgetLow = true;
+                    _logger.LogInformation("Daily flow warm-up: not enough daily budget left for a backfill ({Used}/{Cap} used)", used, _options.DailyCallCap);
+                    continue;
+                }
+                backfillsStarted++;
+            }
             try
             {
-                calls += await RefreshOneAsync(symbol, now, ct);
+                calls += await RefreshOneAsync(symbol, now, candidate.Backfill, ct);
                 done++;
             }
             catch (StopRun stop)
@@ -123,10 +161,10 @@ public class DailyFlowWarmup : IDailyFlowWarmup
             }
         }
 
-        return new DailyFlowWarmupOutcome(done, calls, due.Count == 0 ? "all-fresh" : "ok");
+        return new DailyFlowWarmupOutcome(done, calls, done == 0 && budgetLow ? "budget-low" : due.Count == 0 ? "all-fresh" : "ok");
     }
 
-    private async Task<int> RefreshOneAsync(string symbol, DateTimeOffset now, CancellationToken ct)
+    private async Task<int> RefreshOneAsync(string symbol, DateTimeOffset now, bool backfill, CancellationToken ct)
     {
         var existing = await _store.GetAsync(symbol, ct);
         var latestStored = existing?.DataAsOf;
@@ -135,8 +173,8 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         async Task<List<T>> Pull<T>(Func<int, int, Task<FlowPage<T>>> get, Func<T, DateTime> date)
         {
             var rows = new List<T>();
-            var size = latestStored == null ? _options.BackfillPageSize : _options.RefreshPageSize;
-            var maxPages = latestStored == null ? _options.BackfillMaxPages : 2;
+            var size = backfill ? _options.BackfillPageSize : _options.RefreshPageSize;
+            var maxPages = backfill ? _options.MaxPagesPerSource : 2;
             for (var page = 1; page <= maxPages; page++)
             {
                 if (!await _budget.TryConsumeAsync(VnDay(now), _options.DailyCallCap, ct)) throw new StopRun("budget-exhausted");
@@ -144,10 +182,17 @@ public class DailyFlowWarmup : IDailyFlowWarmup
                 var result = await get(page, size);
                 rows.AddRange(result.Rows);
 
+                if (backfill && page == 1)
+                {
+                    // Nguồn có thể lặng lẽ chặn cỡ trang (trả ít dòng hơn xin mà TotalCount còn nhiều hơn): phát hiện ở TRANG MỘT, từ đó đi theo cỡ thật.
+                    if (result.Rows.Count > 0 && result.Rows.Count < size && result.Rows.Count < result.TotalCount) size = result.Rows.Count;
+                    maxPages = Math.Min(_options.MaxPagesPerSource, (int)Math.Ceiling(_options.BackfillTargetRows / (double)size));
+                }
+
                 var covered = (page - 1) * size + result.Rows.Count >= result.TotalCount;
                 if (covered || result.Rows.Count == 0) break;
-                // Làm mới: trang một đã chạm tới ngày đã lưu thì đủ (không có khoảng trống); backfill: lấy hết các trang cho phép.
-                if (latestStored != null && result.Rows.Min(date) <= latestStored.Value) break;
+                // Làm mới: trang một đã chạm tới ngày đã lưu thì đủ (không có khoảng trống); lấy ngược: đi hết số trang tính được.
+                if (!backfill && latestStored != null && result.Rows.Min(date) <= latestStored.Value) break;
             }
             return rows;
         }
@@ -161,7 +206,10 @@ public class DailyFlowWarmup : IDailyFlowWarmup
 
         var incoming = DailyFlowMerger.Join(foreign, prop, market);
         var merged = DailyFlowMerger.MergeInto(existing?.Bars ?? Array.Empty<DailyFlowBar>(), incoming, Repositories.DailyFlowStore.MaxBars);
-        await _store.SaveAsync(new DailyFlowSeries(symbol, now.UtcDateTime, merged), ct);
+        await _store.SaveAsync(new DailyFlowSeries(symbol, now.UtcDateTime, merged)
+        {
+            BackfillVersion = backfill ? CurrentBackfillVersion : existing?.BackfillVersion ?? CurrentBackfillVersion
+        }, ct);
         return calls;
     }
 

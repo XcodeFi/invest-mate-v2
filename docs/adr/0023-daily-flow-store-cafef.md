@@ -51,6 +51,14 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - Endpoint `POST /internal/jobs/daily-flow` giữ lại, chỉ để kích hoạt tay hoặc khi có gói trả phí; không có lịch riêng.
 - Hệ quả phụ: sau giờ đóng cửa job giá vẫn kiểm tra cắt lỗ và mục tiêu theo giá đóng cửa (mỗi cảnh báo vẫn bắn đúng một lần), và lượt làm ấm tín hiệu của ADR-0019 chạm trần 30 lệnh gọi mỗi ngày sớm hơn vì có thêm 12 lượt mỗi ngày (36 thay vì 24).
 
+## Cập nhật lần ba (2026-11-29): nguồn lặng lẽ chặn cỡ trang, lấy ngược thích ứng
+
+- Đo trên môi trường thật: CafeF lặng lẽ chặn `PageSize` ở **30** cho GDKhoiNgoai và PriceHistory (xin 150 vẫn trả 30 dòng, `TotalCount` 246/244); GDTuDoanh không bị chặn. Lấy ngược cũ xin 2 trang × 150 nên khối ngoại và thoả thuận chỉ có 60 phiên (từ 04/09) trong khi tự doanh có 246, và `covered` tính theo cỡ xin chứ không theo cỡ thật nên cũng sai. Tám mã trên môi trường thật (ACB BCM BID BVH CTG FPT GAS GVR) bị lưu thiếu.
+- **Cỡ trang thích ứng**: chỉ ở TRANG MỘT của lấy ngược, nếu số dòng trả về < cỡ xin và < `TotalCount` thì cỡ thật = số dòng đó; chỉ số trang, `covered` và số trang đều tính theo cỡ thật. Số trang = ceil(`BackfillTargetRows` 260 / cỡ thật), chặn cứng bởi `MaxPagesPerSource` 10. Trang rỗng thì dừng. Làm mới hằng ngày không đổi.
+- **Dấu phiên bản** `BackfillVersion` trên chuỗi đã lưu (thiếu trường đọc ra 0). Chuỗi dưới phiên bản 2 được coi như chưa từng lưu (đến hạn ngay, xếp cùng nhóm mã mới) nên tự lấy lại mà không cần ghi tay vào DB; lưu phiên bản 2 sau một lần lấy ngược đầy đủ; gộp giữ nguyên các ngày đã có.
+- **Giới hạn mỗi lượt**: một lần lấy ngược khoảng 20 GET và tất cả-hoặc-không, nên `BackfillSymbolsPerRun` 4 (làm mới thường vẫn theo `SymbolsPerRun` 8), và chỉ bắt đầu khi ngân sách ngày còn lại (`IFlowCallBudget.GetUsedAsync`) không ít hơn `BackfillCallEstimate` 20; không đủ thì bỏ qua các lần lấy ngược (làm mới thường vẫn chạy), nếu không làm được gì thì ghi chú `budget-low`.
+- Hệ quả: lấp đầy 60 mã mất khoảng 6 ngày giao dịch (60 mã x 20 GET trong trần 200 mỗi ngày). Bài học: nguồn không tài liệu có thể lặng lẽ chặn cỡ trang, luôn đối chiếu số dòng với `TotalCount`.
+
 ## Consequences
 
 **Positive:** số GET có trần cứng; nguồn chết không làm hỏng job giá hay trang nào; dữ liệu thô có thể dùng lại cho nhiều tính năng.
