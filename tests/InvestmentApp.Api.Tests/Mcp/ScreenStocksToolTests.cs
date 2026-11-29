@@ -82,7 +82,21 @@ public class ScreenStocksToolTests
             .And.Contain("KHÔNG phải khuyến nghị").And.Contain("characterTags");
         var p = typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.ScreenStocks))!.GetParameters().Single(x => x.Name == "characterTags");
         ((System.ComponentModel.DescriptionAttribute)p.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description
-            .Should().Contain("MỌI nhãn").And.Contain("value-vs-industry").And.Contain("không dùng để lọc");
+            .Should().Contain("MỌI nhãn").And.Contain("value-vs-industry")
+            .And.NotContain("tăng trưởng", "C1a không phát nhãn tăng trưởng").And.NotContain("cổ tức", "C1a không phát nhãn cổ tức").And.NotContain("không dùng để lọc");
+    }
+
+    [Fact]
+    public void the_filter_param_text_is_exactly_the_tags_this_slice_emits()
+    {
+        var p = typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.ScreenStocks))!.GetParameters().Single(x => x.Name == "characterTags");
+        var text = ((System.ComponentModel.DescriptionAttribute)p.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
+
+        text.Should().Be("Lọc theo tính chất, nhãn cách nhau bởi dấu phẩy, mã phải có MỌI nhãn đã chọn (tuỳ chọn): cyclical, defensive, bank, beta-high, beta-low, size-small, size-mid, size-large, value-vs-industry. Chỉ nhãn tính từ chính kho sàng lọc.");
+        foreach (var tag in InvestmentApp.Application.MarketData.Screener.ScreenerCriteria.AllowedCharacterTags) text.Should().Contain(tag);
+        var main = ((System.ComponentModel.DescriptionAttribute)typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.ScreenStocks))!
+            .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
+        main.Should().NotContain("tăng trưởng").And.NotContain("cổ tức");
     }
 
     [Fact]

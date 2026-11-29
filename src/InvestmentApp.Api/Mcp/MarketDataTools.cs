@@ -127,7 +127,7 @@ public static class MarketDataTools
         [Description("Bỏ qua bấy nhiêu mã bị loại đầu tiên (tuỳ chọn, mặc định 0).")] int? excludedSkip = null,
         [Description("Số mã bị loại tối đa mỗi trang, 1–200 (tuỳ chọn, mặc định 100).")] int? excludedTake = null,
         [Description("Tra lý do một mã có hoặc không có trong danh sách, ví dụ FPT (tuỳ chọn).")] string? lookupSymbol = null,
-        [Description("Lọc theo tính chất, nhãn cách nhau bởi dấu phẩy, mã phải có MỌI nhãn đã chọn (tuỳ chọn): cyclical, defensive, bank, beta-high, beta-low, size-small, size-mid, size-large, value-vs-industry. Chỉ nhãn tính từ chính kho sàng lọc; nhãn tăng trưởng và cổ tức cần gọi nguồn từng mã nên không dùng để lọc.")] string? characterTags = null)
+        [Description("Lọc theo tính chất, nhãn cách nhau bởi dấu phẩy, mã phải có MỌI nhãn đã chọn (tuỳ chọn): cyclical, defensive, bank, beta-high, beta-low, size-small, size-mid, size-large, value-vs-industry. Chỉ nhãn tính từ chính kho sàng lọc.")] string? characterTags = null)
         => await mediator.Send(new ScreenStocksQuery
         {
             Floors = floors, IncludeUpcom = includeUpcom, MinAdtv = minAdtv, MinPrice = minPrice, MinCap = minCap, MinRoe = minRoe,
