@@ -400,6 +400,59 @@ public class MarketDataToolsTests
         json[1]!["adjusted"]!.GetValue<bool>().Should().BeFalse();
     }
 
+    // ---------- FIFO #18 F2a: dòng tiền đã công bố trong get_technical_series ----------
+
+    [Fact]
+    public async Task get_technical_series_carries_the_flow_series_trimmed_with_the_prices_and_camelCase_keys()
+    {
+        var series = SeriesOf(40);
+        series.ForeignNetVal = Enumerable.Range(0, 40).Select(i => i == 39 ? (decimal?)1_500_000_000m : null).ToList();
+        series.PropNetVal = Enumerable.Range(0, 40).Select(i => (decimal?)(i * 10)).ToList();
+        series.PutThroughVal = Enumerable.Range(0, 40).Select(i => (decimal?)(i * 1000)).ToList();
+        series.FlowStatus = "ok";
+        series.FlowAsOf = new DateTime(2026, 11, 27);
+        series.FlowNote = "ghi chú";
+        McpTestContext.Capture<TechnicalSeriesResult, GetTechnicalSeriesQuery>(_mediator, out _, series);
+
+        var r = await MarketDataTools.GetTechnicalSeries("FPT", _mediator.Object, CancellationToken.None, lastN: 10);
+
+        r["foreignNetVal"]!.AsArray().Should().HaveCount(10);
+        r["propNetVal"]!.AsArray().Should().HaveCount(10);
+        r["putThroughVal"]!.AsArray().Should().HaveCount(10);
+        r["foreignNetVal"]![9]!.GetValue<decimal>().Should().Be(1_500_000_000m, "đồng đầy đủ, không đổi đơn vị");
+        r["foreignNetVal"]![0].Should().BeNull("ngày thiếu dòng tiền là null, không phải 0");
+        r["propNetVal"]![9]!.GetValue<decimal>().Should().Be(390m);
+        r["flowStatus"]!.GetValue<string>().Should().Be("ok");
+        r["flowAsOf"]!.GetValue<DateTime>().Should().Be(new DateTime(2026, 11, 27));
+        r["flowNote"]!.GetValue<string>().Should().Be("ghi chú", "chuỗi chữ không bị cắt theo lastN");
+    }
+
+    [Fact]
+    public async Task get_technical_series_without_flow_says_none_and_never_invents_numbers()
+    {
+        McpTestContext.Capture<TechnicalSeriesResult, GetTechnicalSeriesQuery>(_mediator, out _, Build(30));
+
+        var r = await MarketDataTools.GetTechnicalSeries("FPT", _mediator.Object, CancellationToken.None);
+
+        r["flowStatus"]!.GetValue<string>().Should().Be("none");
+        r["flowAsOf"].Should().BeNull();
+        r["flowNote"].Should().BeNull();
+    }
+
+    [Fact]
+    public void the_series_description_pins_the_flow_series_units_and_what_a_flow_does_not_prove()
+    {
+        var d = ((System.ComponentModel.DescriptionAttribute)typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.GetTechnicalSeries))!
+            .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
+
+        d.Should().Contain("foreignNetVal").And.Contain("propNetVal").And.Contain("putThroughVal");
+        d.Should().Contain("flowStatus").And.Contain("flowAsOf").And.Contain("flowNote");
+        d.Should().Contain("đồng đầy đủ").And.Contain("chưa điều chỉnh");
+        d.Should().Contain("SỰ THẬT").And.Contain("không phải bằng chứng").And.Contain("không phải tín hiệu mua");
+        d.Should().Contain("ETF").And.Contain("tạo lập thị trường");
+        d.Should().Contain("30 chuỗi").And.NotContain("27 chuỗi");
+    }
+
     [Fact]
     public async Task get_technical_series_and_analysis_expose_adjusted_as_of_and_omit_it_when_null()
     {
@@ -583,7 +636,7 @@ public class MarketDataToolsTests
             .Where(kv => kv.Value is JsonArray)
             .ToDictionary(kv => kv.Key, kv => kv.Value!.AsArray().Count);
         lengths.Should().NotBeEmpty();
-        lengths.Values.Should().OnlyContain(c => c == 25, "mọi mảng (ngày, OHLCV, 27 chuỗi chỉ báo) phải cùng độ dài");
+        lengths.Values.Should().OnlyContain(c => c == 25, "mọi mảng (ngày, OHLCV, 30 chuỗi gồm dòng tiền) phải cùng độ dài");
         lengths.Keys.Should().Contain(new[] { "dates", "open", "close", "volume", "ema20", "rsi14" });
     }
 

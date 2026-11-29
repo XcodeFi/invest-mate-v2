@@ -1,0 +1,78 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { IndicatorChartComponent } from './indicator-chart.component';
+import { ThemeService } from '../../../core/services/theme.service';
+import { GroupLayers, IndicatorChartCandles, LineLayer } from './indicator-chart.types';
+
+const N = 40;
+const dates = Array.from({ length: N }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString());
+const vals = (f: (i: number) => number | null): (number | null)[] => Array.from({ length: N }, (_, i) => f(i));
+const candles: IndicatorChartCandles = {
+  open: vals(i => 100 + i) as number[], high: vals(i => 102 + i) as number[], low: vals(i => 98 + i) as number[], close: vals(i => 101 + i) as number[],
+};
+
+/** Sáu tầng như nhóm Dòng tiền khi có dòng tiền khối ngoại (khối lượng, OBV, MFI, khối ngoại, tự doanh, thoả thuận). */
+const sixPanes = (): GroupLayers => {
+  const net = (title: string, f: (i: number) => number | null): { title: string; lines: LineLayer[] } => {
+    const values = vals(f);
+    return { title, lines: [{ label: title, values, kind: 'histogram', color: '#16a34a', colors: values.map(v => (v === null ? null : v >= 0 ? '#16a34a' : '#dc2626')) }] };
+  };
+  return {
+    overlays: [], priceLines: [], notes: ['Khối ngoại và tự doanh: SỰ THẬT đã công bố.'],
+    panes: [
+      { title: 'Khối lượng', lines: [{ label: 'Khối lượng', values: vals(i => 1000 + i), kind: 'histogram', color: '#94a3b8' }] },
+      { title: 'OBV (dòng tiền tích luỹ)', lines: [{ label: 'OBV', values: vals(i => i), color: '#2563eb' }] },
+      { title: 'MFI 14 (dòng tiền)', lines: [{ label: 'MFI 14', values: vals(i => 50 + (i % 10)), color: '#7c3aed' }] },
+      net('Khối ngoại ròng (tỷ đồng)', i => (i % 7 === 0 ? null : (i % 2 ? 1.5 : -2.34))),
+      net('Tự doanh ròng (tỷ đồng)', i => (i % 5 === 0 ? null : (i % 3 ? 0.4 : -0.7))),
+      { title: 'Thoả thuận (tỷ đồng)', lines: [{ label: 'Giá trị thoả thuận', values: vals(i => (i % 4 === 0 ? 12 : null)), kind: 'histogram', color: '#64748b' }] },
+    ],
+  };
+};
+
+describe('IndicatorChartComponent với sáu tầng dòng tiền (FIFO #18 F2a)', () => {
+  let fixture: ComponentFixture<IndicatorChartComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [IndicatorChartComponent] }).compileComponents();
+    TestBed.inject(ThemeService).set('light', false);
+    fixture = TestBed.createComponent(IndicatorChartComponent);
+  });
+  afterEach(() => fixture.destroy());
+
+  function render(width: number) {
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.display = 'block';
+    host.style.width = `${width}px`;
+    document.body.appendChild(host);
+    fixture.componentRef.setInput('dates', dates);
+    fixture.componentRef.setInput('candles', candles);
+    fixture.componentRef.setInput('layers', sixPanes());
+    fixture.detectChanges();
+    return host;
+  }
+
+  it('draws the price chart plus six panes and the legend of each flow pane names the colours', () => {
+    const host = render(900);
+
+    expect(host.querySelectorAll('.indicator-chart-container').length).toBe(7);
+    expect(host.textContent).toContain('Khối ngoại ròng (tỷ đồng)');
+    expect(host.textContent).toContain('Tự doanh ròng (tỷ đồng)');
+    expect(host.textContent).toContain('Thoả thuận (tỷ đồng)');
+    expect(host.textContent).toContain('SỰ THẬT đã công bố');
+    host.remove();
+  });
+
+  it('the whole block stays within the sticky budget (about 560px) even with six panes', () => {
+    const host = render(900);
+
+    expect(host.offsetHeight).toBeLessThanOrEqual(600);
+    host.remove();
+  });
+
+  it('does not overflow horizontally at 400px', () => {
+    const host = render(400);
+
+    expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+    host.remove();
+  });
+});

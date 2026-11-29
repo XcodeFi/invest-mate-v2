@@ -293,6 +293,18 @@ export interface TechnicalSeries {
   donchian55High?: (number | null)[];
   donchian55Low?: (number | null)[];
   exitLow10?: (number | null)[];
+  /**
+   * Dòng tiền đã công bố (SỰ THẬT, không phải suy luận), ĐỒNG ĐẦY ĐỦ và chưa điều chỉnh, cùng độ dài với dates; null = ngày không có dữ liệu (không phải 0).
+   * Dương = mua ròng. Vắng ở backend cũ.
+   */
+  foreignNetVal?: (number | null)[];
+  propNetVal?: (number | null)[];
+  putThroughVal?: (number | null)[];
+  /** ok | none (mã chưa có dữ liệu dòng tiền) | unavailable (kho lỗi). Vắng ở backend cũ. */
+  flowStatus?: 'ok' | 'none' | 'unavailable';
+  /** Ngày cuối của dữ liệu dòng tiền đã lưu (ISO). */
+  flowAsOf?: string | null;
+  flowNote?: string | null;
 }
 
 /** Một dòng của thẻ Trend Template: giá trị là khoảng cách theo %, vắng khi chưa đủ dữ liệu (không phải 0). */

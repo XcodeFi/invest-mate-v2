@@ -32,6 +32,13 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - Ngân sách: trần 200 GET mỗi ngày Việt Nam, đếm bền ở `job_state` (nguyên tử). Hết ngân sách hoặc gặp lỗi nguồn là dừng lượt, không thử lại trong lượt. Mã chỉ được ghi khi cả ba nguồn xong.
 - Không có đường đọc API trong F1 (không thể trả 500 vì nguồn chết). Phần đọc dành cho F2 sẽ chỉ đọc kho, kèm "dữ liệu dòng tiền đến ngày X" và ẩn êm khi nguồn tạm không có.
 
+## Cập nhật F2a (2026-11-29): đường đọc đầu tiên
+
+- Kho giờ có người đọc: `GetTechnicalSeriesQueryHandler` đọc `IDailyFlowStore.GetAsync` (chỉ kho, không bao giờ gọi nguồn) và ghép theo NGÀY vào chuỗi kỹ thuật: `foreignNetVal`, `propNetVal`, `putThroughVal` (đồng đầy đủ, chưa điều chỉnh, cùng độ dài với `dates`), kèm `flowStatus` (`ok` | `none` | `unavailable`), `flowAsOf` và `flowNote`.
+- Ngày thiếu ở một phía là null, không bao giờ 0 (đã ghim bằng test). Kho đọc lỗi thì `unavailable` và chuỗi giá vẫn nguyên (không bao giờ 500); mã chưa có bản lưu thì `none`. Lỗi huỷ bỏ của người gọi vẫn được ném lại.
+- `flowNote` (cũng nằm trong mô tả MCP) bắt buộc đi kèm mọi nơi trích dẫn: đây là AI đã giao dịch, không phải ai đúng; khối ngoại ròng thường lẫn ETF và cơ cấu chỉ số, tự doanh có thể là tạo lập thị trường/phòng hộ.
+- Biểu đồ: ba tầng cuối của nhóm 💰 Dòng tiền (khối ngoại ròng, tự doanh ròng, thoả thuận; tỷ đồng) chỉ khi `flowStatus = ok`; trạng thái khác thì một ghi chú êm. Chưa có phát hiện phân kỳ hay thẻ (F2b, sau hiệu chỉnh).
+
 ## Consequences
 
 **Positive:** số GET có trần cứng; nguồn chết không làm hỏng job giá hay trang nào; dữ liệu thô có thể dùng lại cho nhiều tính năng.

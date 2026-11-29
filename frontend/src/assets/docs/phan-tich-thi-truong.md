@@ -92,7 +92,7 @@ Bấm một **nút nhóm** trên thanh ngay phía trên biểu đồ (🎯 Tổn
 | 📈 Xu hướng | EMA 20, EMA 50 đè lên nến; tầng dưới là ADX 14 cùng +DI, −DI (vạch 25 "Có xu hướng") |
 | ⚡ Động lượng | Ba tầng: RSI 14 (vạch 30/70), MACD 12 26 9, Stoch 14 3 (vạch 20/80) |
 | 📏 Biến động | Bollinger 20 2 trên/giữa/dưới đè lên nến; tầng dưới là ATR 14 |
-| 💰 Dòng tiền | Khối lượng và đường KL SMA 20 (trung bình 20 phiên), OBV, MFI 14 (vạch 20/80) |
+| 💰 Dòng tiền | Khối lượng và đường KL SMA 20 (trung bình 20 phiên), OBV, MFI 14 (vạch 20/80), khối ngoại ròng, tự doanh ròng và giá trị thoả thuận (số liệu đã công bố) |
 | 🧱 Mốc giá | Đường ngang hỗ trợ, kháng cự và các mốc Fibonacci có nhãn |
 
 - **Gắn sao:** mỗi nút nhóm có nút **☆** riêng; bấm để gắn **★**. Nhóm có sao đứng đầu thanh, và nhóm có sao đầu tiên được mở sẵn khi vào trang (địa chỉ trang có chỉ định nhóm thì theo địa chỉ). Sao chỉ lưu trong trình duyệt này.
@@ -256,6 +256,16 @@ Thẻ **Trạng thái thị trường** phân loại trend hay đi ngang kèm ch
 - **Nhà đầu tư lão luyện dùng thế nào, vì sao:**
   - **Gene Quong và Avrum Soudack (tác giả chỉ báo)**: Đưa khối lượng vào công thức kiểu RSI (RSI có trọng số khối lượng) để so tiền vào với tiền ra. *Vì sao:* Một phiên tăng trên khối lượng rất lớn và một phiên tăng trên khối lượng rất nhỏ không có cùng ý nghĩa, nhưng RSI thường coi hai phiên như nhau. *Nguồn:* Quong, G. và Soudack, A., "Volume-weighted RSI: money flow", Technical Analysis of Stocks & Commodities 7(3), 1989, tr. 76-77. *Lưu ý:* Đây là người tạo ra chỉ báo, không phải bằng chứng về thành tích đầu tư.
 - **Bẫy hay gặp:** cũng như RSI, có thể ở vùng trên 80 rất lâu khi xu hướng tăng mạnh.
+
+**Khối ngoại, tự doanh và thoả thuận**
+- **Là gì:** số liệu đã công bố mỗi phiên: khối ngoại ròng và tự doanh ròng (mua trừ bán, tính bằng tỷ đồng) và giá trị giao dịch thoả thuận (không chia hướng mua bán). Đây là SỰ THẬT đã công bố, không phải suy luận từ giá.
+- **Trên biểu đồ:** ba tầng riêng ở cuối: cột khối ngoại ròng và cột tự doanh ròng (xanh = mua ròng, đỏ = bán ròng), cột thoả thuận màu xám (không có hướng). Chú giải nói rõ màu nào là gì và dòng ghi chú cho biết dữ liệu đến ngày nào.
+- **Cách đọc:**
+  - Khối ngoại hoặc tự doanh mua ròng nhiều phiên liền trong lúc giá đi xuống: có một bên lớn đã mua ngược chiều giá, đáng để xem tiếp khối lượng và giá các phiên đó. *Vì sao:* Số này là việc đã xảy ra và đã được công bố, nên đáng tin hơn một suy đoán từ giá; nhưng nó chỉ cho biết ai đã mua, không cho biết họ có đúng hay không.
+  - Cột thoả thuận cao hơn hẳn các phiên quanh nó: có một giao dịch lớn khớp ngoài sổ lệnh, nhưng không biết bên nào mua, bên nào bán. *Vì sao:* Giao dịch thoả thuận chỉ công bố giá trị, không công bố hướng, nên cột này chỉ nói quy mô; đừng đọc nó là tiền vào hay tiền ra.
+  - Luôn đối chiếu với giá và khối lượng cùng phiên, và với ngày dữ liệu cuối, trước khi dùng làm cơ sở. *Vì sao:* Dòng tiền ròng một mình không nói được giá sẽ đi đâu; nó chỉ có ý nghĩa khi đặt cạnh diễn biến giá, và số liệu có thể đến muộn vài phiên.
+- **Nhà đầu tư lão luyện dùng thế nào, vì sao:** Đây là số liệu đã công bố chứ không phải phương pháp của một nhà đầu tư; chưa có nhà đầu tư nào có thành tích kiểm chứng được gắn với việc theo dõi khối ngoại hay tự doanh.
+- **Bẫy hay gặp:** khối ngoại ròng thường lẫn việc tạo lập hoặc hoàn trả chứng chỉ quỹ ETF và cơ cấu lại chỉ số (cơ học, không phải quan điểm); tự doanh có thể là tạo lập thị trường hoặc phòng hộ ETF và chứng quyền có bảo đảm. Dòng tiền không phải bằng chứng về ý định và không phải tín hiệu mua.
 
 ### 🧱 Mốc giá
 
