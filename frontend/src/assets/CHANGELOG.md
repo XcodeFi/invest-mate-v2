@@ -15,6 +15,7 @@
 
 - **Ngày không có lệnh là một ngày đủ**: ngày hoàn thành khi xong mọi bước bắt buộc; tiến độ, thời gian còn lại và chuỗi 🔥 chỉ tính bước bắt buộc (trước đây phải tick cả bước tuỳ chọn mới giữ được chuỗi).
 - **Gợi ý một mẫu duy nhất theo thứ**: thứ Hai → Nhà đầu tư — tuần, thứ Ba đến thứ Sáu → Giao dịch viên — ngày, cuối tuần → Cuối tuần — review (lần đầu → Onboarding, VN-Index giảm mạnh → Crisis như cũ).
+- **Mẫu DCA không còn được gợi ý vào thứ Hai** (thứ Hai nay gợi ý Nhà đầu tư — tuần); vẫn chọn tay được ở danh sách mẫu. Gợi ý theo hồ sơ người dùng sẽ đến ở đợt sau.
 - **Seed làm mới mẫu có sẵn khi khởi động** (trước đây bộ sưu tập đã có dữ liệu thì bỏ qua nên nội dung mới không bao giờ tới cơ sở dữ liệu đã seed). Không đụng mẫu tuỳ chỉnh và các ngày đã tạo.
 
 ---
