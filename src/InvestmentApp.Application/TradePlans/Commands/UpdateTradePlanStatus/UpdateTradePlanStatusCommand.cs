@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using InvestmentApp.Application.Common;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Domain.Entities;
+using InvestmentApp.Application.TradePlans.Services;
 using MediatR;
 
 namespace InvestmentApp.Application.TradePlans.Commands.UpdateTradePlanStatus;
@@ -18,6 +19,10 @@ public class UpdateTradePlanStatusCommand : IRequest<Unit>
     /// Lý do vượt cổng kỳ vọng khi chuyển sang Ready mà EV ≤ 0 hoặc chưa ước lượng (tối thiểu 10 ký tự). Bỏ trống nếu EV dương.
     /// </summary>
     public string? EvGateReason { get; set; }
+
+    /// <summary>Chỉ dùng khi chuyển ready: Core hoặc Experiment (kèm Hypothesis). Khoá ở lần khớp đầu.</summary>
+    public string? Purpose { get; set; }
+    public string? Hypothesis { get; set; }
 }
 
 public class UpdateTradePlanStatusCommandHandler : IRequestHandler<UpdateTradePlanStatusCommand, Unit>
@@ -26,14 +31,17 @@ public class UpdateTradePlanStatusCommandHandler : IRequestHandler<UpdateTradePl
     private readonly ITradeRepository _tradeRepository;
     private readonly IPortfolioRepository _portfolioRepository;
     private readonly IFeeCalculationService? _fees;
+    private readonly PlanSnapshotCapture? _capture;
 
     public UpdateTradePlanStatusCommandHandler(
         ITradePlanRepository tradePlanRepository,
         ITradeRepository tradeRepository,
         IPortfolioRepository portfolioRepository,
-        IFeeCalculationService? fees = null)
+        IFeeCalculationService? fees = null,
+        PlanSnapshotCapture? capture = null)
     {
         _fees = fees;
+        _capture = capture;
         _tradePlanRepository = tradePlanRepository;
         _tradeRepository = tradeRepository;
         _portfolioRepository = portfolioRepository;
@@ -57,11 +65,14 @@ public class UpdateTradePlanStatusCommandHandler : IRequestHandler<UpdateTradePl
             case "ready":
                 // Đường quyết định tường minh: qua cổng kỳ vọng. Các đường dưới (inprogress/executed tự chuỗi từ Draft) là ghi lại
                 // lệnh đã khớp: không chặn, domain đánh dấu EvGateSkipped lúc khoá ảnh chụp.
+                PlanPurposeInput.Apply(plan, request.Purpose, request.Hypothesis);
                 plan.MarkReadyWithEvGate(request.EvGateReason, PlanFees.Create(_fees));
+                if (_capture != null) await _capture.CaptureMoodAsync(plan, cancellationToken);
                 break;
             case "inprogress":
             case "in_progress":
                 // Auto-chain: Draft → Ready → InProgress
+                if (_capture != null) await _capture.BeforeFillAsync(plan, cancellationToken);
                 if (plan.Status == TradePlanStatus.Draft)
                     plan.MarkReady();
                 plan.MarkInProgress();
@@ -70,6 +81,7 @@ public class UpdateTradePlanStatusCommandHandler : IRequestHandler<UpdateTradePl
                 if (string.IsNullOrEmpty(request.TradeId))
                     throw new ArgumentException("TradeId is required when marking as executed");
                 // Auto-chain: Draft → Ready → InProgress → Executed
+                if (_capture != null) await _capture.BeforeFillAsync(plan, cancellationToken);
                 if (plan.Status == TradePlanStatus.Draft)
                     plan.MarkReady();
                 if (plan.Status == TradePlanStatus.Ready)
