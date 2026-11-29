@@ -7,7 +7,7 @@ namespace InvestmentApp.Application.TradePlans.Queries.GetKellyFromHistory;
 /// <summary>
 /// Kelly thận trọng từ dữ liệu R của chính người gọi (theo chiến lược nếu có, không thì tổng). Dùng lại
 /// <see cref="GetStrategyExpectancyQuery"/> nên cùng tập mẫu và cùng kiểm chủ sở hữu. <c>StrategyId</c> lạ hoặc của người khác
-/// cho cùng kết quả của chiến lược chưa có lệnh nào.
+/// cho cùng kết quả của chiến lược chưa có lệnh nào. Kế hoạch Experiment đã khoá trước lần khớp KHÔNG tính vào đầu vào.
 /// </summary>
 public class GetKellyFromHistoryQuery : IRequest<ConservativeKelly>
 {
@@ -23,7 +23,7 @@ public class GetKellyFromHistoryQueryHandler : IRequestHandler<GetKellyFromHisto
 
     public async Task<ConservativeKelly> Handle(GetKellyFromHistoryQuery request, CancellationToken ct)
     {
-        var stats = await _mediator.Send(new GetStrategyExpectancyQuery { UserId = request.UserId }, ct);
+        var stats = await _mediator.Send(new GetStrategyExpectancyQuery { UserId = request.UserId, ExcludeLockedExperiments = true }, ct);
 
         var group = string.IsNullOrEmpty(request.StrategyId)
             ? stats.Total

@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.130.4] — 2026-11-29 · Dòng tiền khối ngoại và tự doanh trên biểu đồ
+## [v2.134.0] — 2026-11-29 · Dòng tiền khối ngoại và tự doanh trên biểu đồ
 
 ### Tính năng mới
 
@@ -11,6 +11,45 @@
 - Mã chưa có dữ liệu hoặc nguồn tạm không có thì chỉ hiện một dòng ghi chú, biểu đồ vẫn vẽ bình thường.
 - Hướng dẫn mới "Khối ngoại, tự doanh và thoả thuận" trong bảng hướng dẫn nhóm Dòng tiền và trang Help.
 - **MCP**: `get_technical_series` thêm `foreignNetVal`, `propNetVal`, `putThroughVal` (đồng đầy đủ, chưa điều chỉnh, ngày thiếu là null) cùng `flowStatus`, `flowAsOf`, `flowNote`.
+
+---
+
+## [v2.133.0] — 2026-11-29 · Kế hoạch: mục đích Core/Experiment và ảnh chụp tâm trạng, Kelly lúc khoá
+
+### Tính năng mới
+
+- Form **Kế hoạch GD** có ô **Mục đích**: **Core** (lệnh theo hệ thống, mặc định) hoặc **Experiment** (thử nghiệm một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự). Chọn được ở Nháp và Sẵn sàng; **khoá ở lần khớp đầu tiên** cùng ước lượng và 1R, không đổi được sau đó.
+- Lúc chốt, ứng dụng tự chụp **tâm trạng** của ngày (từ chấm tâm trạng, không hỏi thêm) và, ở lần khớp đầu, **gợi ý Half-Kelly** của chính bạn kèm cỡ mẫu và cận dưới Wilson (chỉ có khi từ 20 lệnh thắng/thua). Cả hai khoá cùng lúc và không bao giờ tính lại theo hậu kiến. Kế hoạch cũ không có các trường này.
+- Lệnh **Experiment đã khoá trước khi khớp không tính vào gợi ý Half-Kelly** (thống kê kỳ vọng R vẫn gồm mọi lệnh).
+- API và MCP: đọc kế hoạch có thêm `purpose`, `hypothesis`, `moodAtReady`, `kellyAtLock`, `snapshotLockedAt`; ghi `purpose`/`hypothesis` qua tạo, sửa và chuyển Sẵn sàng. Báo cáo "R theo nguyên nhân" sẽ đến ở bước sau.
+
+---
+
+## [v2.132.0] — 2026-11-29 · Đắt hay rẻ: so với nhóm ngành và cùng kỳ
+
+### Tính năng mới
+
+- Trang **Sàng lọc cổ phiếu**: dưới P/E 4 quý, ROE và vốn hoá của mỗi mã có một dòng chữ cho biết vị trí so với **nhóm ngành cấp 1** (trung vị, chênh so với trung vị, vị trí P0–P100 và số mã n). Bấm **So sánh** để mở thẻ đầy đủ của đúng mã đó: P/E 4 quý, P/B, ROE, vốn hoá và tăng trưởng **LNST, doanh thu** quý gần nhất so với cùng quý năm trước, 4 quý so với 4 quý trước (nguồn có thể chậm một quý, thẻ ghi "đến quý …"). Ngân hàng và công ty chứng khoán cũng có tăng trưởng; dòng doanh thu mang đúng tên của nguồn (ví dụ ngân hàng: "Tổng doanh thu").
+- Chỉ là số đo, không điểm số, không "rẻ/đắt", không khuyến nghị. So sánh thô vì nguồn chỉ có 11 nhóm ngành cấp 1; ngân hàng so riêng, nhóm tài chính dẫn bằng P/B; P/E chỉ so trong (0, 100]; số 0 từ nguồn là chưa có dữ liệu, lỗ ghi "không áp dụng"; cơ sở âm hoặc gần 0 thì không tính phần trăm.
+- **MCP**: công cụ mới `get_valuation_picture` (một mã) và `screen_stocks` có thêm `industry` cho từng mã đạt. REST: `GET /market/{symbol}/valuation`.
+
+### Sửa lỗi
+
+- Số đo đắt/rẻ không còn gọi nguồn dữ liệu ở mỗi lần xem khi nguồn lỗi hoặc mã chưa có số liệu: mã ngoài dữ liệu sàng lọc không gọi nguồn (hiện "không có trong dữ liệu sàng lọc"); nguồn lỗi thì 1 giờ không thử lại, nguồn trả rỗng thì 24 giờ (ghi bền, qua khởi động lại).
+- Khi dữ liệu sàng lọc tạm thời chưa có, số đo đắt/rẻ báo "Dữ liệu sàng lọc tạm thời chưa có, thử lại sau." (mã 503) thay vì nói nhầm là mã không có trong dữ liệu sàng lọc (404 chỉ dành cho mã thật sự ngoài dữ liệu).
+- Thẻ đắt/rẻ hiện đúng câu của máy chủ cho lỗi 404 và 503 (các lỗi khác vẫn hiện câu chung); ở trang Sàng lọc, thẻ so sánh mở ra nằm dưới bảng (ngoài khung cuộn ngang) nên không còn bị cắt chữ ở màn hình hẹp; nhóm tài chính (8xxx) liệt kê P/B trước P/E trong bảng chi tiết như câu tóm tắt.
+
+---
+
+## [v2.131.0] — 2026-11-29 · Kịch bản hiện tại so với lịch sử
+
+### Tính năng mới
+
+- Thẻ **"Kịch bản hiện tại so với lịch sử"** ở nhóm **Tổng hợp** (trang Thị trường và Dòng thời gian mã): mã đang ở kịch bản nào ngay bây giờ (vừa vượt đỉnh 20 hoặc 55 phiên, bẫy tăng giá, vừa thủng đáy 20 phiên, bẫy giảm giá; tối đa hai, mới nhất trước), kèm **mức làm kịch bản sai** luôn được in ra và chính là mức cắt lỗ của phép mô phỏng lịch sử. Bẫy giảm được nhận ra ngay ở phiên lấy lại, sớm hơn mốc trên biểu đồ (vốn chỉ hiện sau 5 phiên).
+- Số liệu lịch sử **có điều kiện**: chỉ tính những lần cùng kịch bản và cùng nhóm tuổi (đúng phiên tín hiệu, hoặc đã qua 1 đến 5 phiên mà kịch bản còn nguyên), nên không còn thiên lệch người sống sót như khi dùng con số chung của mọi lần vượt đỉnh. Kịch bản tăng: ba kết cục (đạt +2R từ giá vào, chạm mức sai, hết hạn) kèm khoảng tin cậy 95% theo số cụm ngày; kịch bản giảm: đổi giá sau 5, 10, 20 phiên, mức giảm thêm tối đa. Chỉ hiện % khi đủ 30 lần độc lập và 30 cụm; không có xác suất, dự đoán hay kết luận chung.
+- Các lần trước của **chính mã** ở cùng kịch bản: chỉ đếm và liệt kê ngày (quá ít để tính tỉ lệ); bấm một ngày để đưa biểu đồ tới quanh ngày đó.
+- **MCP**: `get_technical_analysis` có thêm `currentScenario` với đủ căn cứ để trợ lý AI trích dẫn (định nghĩa chính xác, mức làm kịch bản sai, số liệu có điều kiện, các lần trước), danh sách trường được khoá chính xác; mô tả công cụ dặn rõ tần suất không phải xác suất hay dự đoán.
+- **Số liệu thật:** lần chạy back-test trực tiếp ngày 29/11/2026 trên 30 mã VN30 hiện tại (29/11/2023 đến 27/11/2026). Cả 10 dòng (5 kịch bản × 2 nhóm tuổi) đều đủ mẫu để hiện tỉ lệ (từ 30 lần độc lập và 30 cụm ngày); số trên thẻ truy được về đúng lần chạy này và có test ghim từng số.
 
 ---
 

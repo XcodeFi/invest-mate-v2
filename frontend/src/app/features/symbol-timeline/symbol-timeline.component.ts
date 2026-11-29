@@ -8,19 +8,21 @@ import { Subject, Subscription, forkJoin, of } from 'rxjs';
 import { takeUntil, catchError } from 'rxjs/operators';
 import { JournalEntryService, SymbolTimeline, TimelineItem, CreateJournalEntryRequest } from '../../core/services/journal-entry.service';
 import { MarketEventService, CreateMarketEventRequest } from '../../core/services/market-event.service';
-import { HistoricalStats, MarketDataService, PatternCandidate, TechnicalAnalysis, TechnicalSeries, TrendTemplate } from '../../core/services/market-data.service';
+import { CurrentScenario, HistoricalStats, MarketDataService, PatternCandidate, TechnicalAnalysis, TechnicalSeries, TrendTemplate } from '../../core/services/market-data.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
 import { NumMaskDirective } from '../../shared/directives/num-mask.directive';
 import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
-import { IndicatorChartComponent } from '../../shared/components/indicator-chart/indicator-chart.component';
+import { ChartFocusRequest, IndicatorChartComponent } from '../../shared/components/indicator-chart/indicator-chart.component';
 import { GroupLayers, IndicatorChartCandles, IndicatorChartMarker } from '../../shared/components/indicator-chart/indicator-chart.types';
 import { firstStarredGroup } from '../../shared/indicators/ta-group-stars';
 import { IndicatorGroupBarComponent } from '../../shared/components/indicator-group-bar/indicator-group-bar.component';
 import { IndicatorGuideComponent } from '../../shared/components/indicator-guide/indicator-guide.component';
 import { TrendTemplateCardComponent } from '../../shared/components/trend-template-card/trend-template-card.component';
+import { ValuationCardComponent } from '../../shared/components/valuation-card/valuation-card.component';
 import { PatternCardComponent } from '../../shared/patterns/pattern-card.component';
 import { PatternStatsCardComponent } from '../../shared/patterns/pattern-stats-card.component';
+import { CurrentScenarioCardComponent } from '../../shared/patterns/current-scenario-card.component';
 import { withPattern } from '../../shared/patterns/pattern-layers';
 import { buildTrapMarkers } from '../../shared/patterns/trap-markers';
 import { SeriesAdjustedNotesComponent } from '../../shared/components/series-adjusted-notes/series-adjusted-notes.component';
@@ -78,7 +80,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
   selector: 'app-symbol-timeline',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, ThesisCardComponent, VndCurrencyPipe, NumMaskDirective, AiChatPanelComponent,
-    IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, TrendTemplateCardComponent, SymbolPickerComponent],
+    IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent, SymbolPickerComponent, ValuationCardComponent],
   template: `
     <!-- Chưa có mã (mở từ menu): chỉ chọn mã, không biểu đồ, không dòng thời gian, không nút thao tác, không gọi dữ liệu -->
     <app-symbol-picker *ngIf="!symbol"></app-symbol-picker>
@@ -305,10 +307,11 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         } @else if (series && series.dates.length === 0) {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-empty">Không có dữ liệu giá trong khoảng này</p>
         } @else if (series) {
-          <app-indicator-chart [dates]="series.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="chartMarkers"></app-indicator-chart>
+          <app-indicator-chart [dates]="series.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="chartMarkers" [focusDate]="chartFocusDate"></app-indicator-chart>
         } @else {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-loading">Đang tải biểu đồ...</p>
         }
+        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop'" [scenario]="currentScenario" (dateSelected)="focusChart($event)"></app-current-scenario-card>
         @if (trapCount > 0) {
           <p class="mt-1 text-xs text-gray-600" data-testid="trap-legend">
             Mốc bẫy (xác nhận sau 5 phiên, không phải dự báo): <strong>▼ Bẫy tăng</strong> = vượt đỉnh 20 phiên rồi đóng cửa trở lại dưới pivot trong 5 phiên;
@@ -337,6 +340,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         <app-trend-template-card *ngIf="selectedGroup === 'xu-huong'" [template]="trendTemplate"></app-trend-template-card>
         <app-pattern-card [candidate]="patternCandidate" [showOnChart]="showPattern" [chartReady]="!!series" (showOnChartChange)="setShowPattern($event)"></app-pattern-card>
         <app-pattern-stats-card *ngIf="selectedGroup === 'xu-huong'" [stats]="historicalStats"></app-pattern-stats-card>
+        <app-valuation-card *ngIf="symbol" [symbol]="symbol"></app-valuation-card>
       </div>
 
       <!-- Emotion Summary Panel (7C.2) -->
@@ -723,6 +727,14 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
   /** Thẻ Trend Template của phân tích hiện tại (mẫu của AOT chỉ đọc được thành viên công khai, nên bind qua getter, không bind thẳng vào analysis riêng tư). */
   get trendTemplate(): TrendTemplate | null { return this.analysis?.trendTemplate ?? null; }
   get historicalStats(): HistoricalStats | null { return this.analysis?.historicalStats ?? null; }
+  get currentScenario(): CurrentScenario | null { return this.analysis?.currentScenario ?? null; }
+  /** Ngày (ISO) đưa biểu đồ tới khi bấm một lần trước của chính mã ở thẻ kịch bản (khác focus của URL: cái đó cuộn danh sách dòng thời gian). */
+  chartFocusDate: ChartFocusRequest | null = null;
+
+  /** Mỗi lần bấm là một yêu cầu mới (seq tăng) để bấm lại đúng ngày cũ vẫn đưa chart về ngày đó. */
+  focusChart(date: string): void {
+    this.chartFocusDate = { date, seq: (this.chartFocusDate?.seq ?? 0) + 1 };
+  }
   setShowPattern(on: boolean): void {
     this.showPattern = on;
     this.refreshChart();

@@ -29,6 +29,20 @@ describe('MarketDataService', () => {
 
   afterEach(() => http.verify());
 
+  it('getValuationPicture calls {symbol}/valuation with auth and encodes the symbol so it cannot alter the path', () => {
+    service.getValuationPicture('FPT').subscribe();
+    const ok = http.expectOne(`${environment.apiUrl}/market/FPT/valuation`);
+    expect(ok.request.method).toBe('GET');
+    expect(ok.request.headers.get('Authorization')).toBe('Bearer test-token');
+    ok.flush({});
+
+    service.getValuationPicture('A/B?x=1#y').subscribe();
+    const odd = http.expectOne(`${environment.apiUrl}/market/${encodeURIComponent('A/B?x=1#y')}/valuation`);
+    expect(odd.request.url).not.toContain('?');
+    expect(odd.request.url).toContain('A%2FB%3Fx%3D1%23y');
+    odd.flush({});
+  });
+
   it('getSignalSetups calls {symbol}/signal-setups with auth header', () => {
     let received: SignalSetups | undefined;
     service.getSignalSetups('FPT').subscribe(s => (received = s));

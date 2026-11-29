@@ -83,6 +83,74 @@ public class TradePlan : AggregateRoot
     /// </summary>
     public bool EvGateSkipped { get; private set; }
 
+    /// <summary>
+    /// Mục đích của kế hoạch: <see cref="PlanPurpose.Core"/> (mặc định) hay <see cref="PlanPurpose.Experiment"/> (thử nghiệm một giả thuyết).
+    /// Chọn khi chốt (Nháp hoặc Sẵn sàng), KHOÁ ở lần khớp đầu cùng chỗ khoá <see cref="InitialRisk"/>. Kế hoạch cũ đọc ra Core.
+    /// </summary>
+    public PlanPurpose Purpose { get; private set; } = PlanPurpose.Core;
+
+    /// <summary>Giả thuyết đang kiểm chứng (bắt buộc, ≥ <see cref="MinHypothesisLength"/> ký tự, khi <see cref="Purpose"/> là Experiment); null với Core.</summary>
+    public string? Hypothesis { get; private set; }
+
+    /// <summary>Tâm trạng của ngày (từ MoodCheckIn, không hỏi thêm) lúc chốt; null nếu hôm đó chưa chấm hoặc kế hoạch cũ. Khoá ở lần khớp đầu.</summary>
+    public MoodState? MoodAtReady { get; private set; }
+
+    /// <summary>Gợi ý cỡ vị thế Half-Kelly lúc chốt kèm n và cận dưới Wilson; null khi dưới 20 lệnh (hoặc kế hoạch cũ). Khoá ở lần khớp đầu; không bao giờ tính lại theo hậu kiến.</summary>
+    public KellyAtLockSnapshot? KellyAtLock { get; private set; }
+
+    /// <summary>Lúc khoá ảnh chụp <see cref="Purpose"/>/<see cref="MoodAtReady"/>/<see cref="KellyAtLock"/> (lần khớp đầu, cùng chỗ khoá 1R và ước lượng); null = chưa khoá hoặc kế hoạch cũ.</summary>
+    public DateTime? SnapshotLockedAt { get; private set; }
+
+    public const int MinHypothesisLength = 10;
+    public const int MaxHypothesisLength = 300;
+
+    /// <summary>Thử nghiệm đã khoá TRƯỚC lần khớp thì bị loại khỏi đầu vào Kelly; chưa khoá hoặc kế hoạch cũ thì không bao giờ bị loại.</summary>
+    [BsonIgnore]
+    public bool IsExcludedFromKellyInput => Purpose == PlanPurpose.Experiment && SnapshotLockedAt != null;
+
+    /// <summary>
+    /// Đặt mục đích và giả thuyết. Experiment bắt buộc có giả thuyết (≥ 10 ký tự); Core xoá giả thuyết. Không đổi được sau lần khớp đầu
+    /// (nhãn đặt sau khi biết kết quả sẽ làm sai thống kê).
+    /// </summary>
+    public void SetPurpose(PlanPurpose purpose, string? hypothesis)
+    {
+        if (SnapshotLockedAt != null)
+            throw new InvalidOperationException("Không đổi được mục đích của kế hoạch sau lần khớp đầu tiên");
+
+        string? trimmed = null;
+        if (purpose == PlanPurpose.Experiment)
+        {
+            trimmed = hypothesis?.Trim();
+            if (string.IsNullOrEmpty(trimmed) || trimmed.Length < MinHypothesisLength)
+                throw new ArgumentException($"Kế hoạch thử nghiệm cần một giả thuyết (tối thiểu {MinHypothesisLength} ký tự).", nameof(hypothesis));
+            if (trimmed.Length > MaxHypothesisLength)
+                throw new ArgumentException($"Giả thuyết tối đa {MaxHypothesisLength} ký tự.", nameof(hypothesis));
+        }
+
+        Purpose = purpose;
+        Hypothesis = trimmed;
+        UpdatedAt = DateTime.UtcNow;
+        IncrementVersion();
+    }
+
+    /// <summary>
+    /// Chụp tâm trạng của ngày. Bỏ qua (không ném) sau khi đã khoá: ảnh chụp bất biến. Không bao giờ ghi đè một giá trị đã chụp bằng null
+    /// (hôm đó chưa chấm hoặc nguồn lỗi không được xoá tâm trạng đã ghi lúc chốt).
+    /// </summary>
+    public void CaptureMoodAtReady(MoodState? mood)
+    {
+        if (SnapshotLockedAt != null) return;
+        if (mood == null && MoodAtReady != null) return;
+        MoodAtReady = mood;
+    }
+
+    /// <summary>Chụp gợi ý Kelly lúc chốt. Bỏ qua (không ném) sau khi đã khoá: không bao giờ tính lại theo hậu kiến.</summary>
+    public void CaptureKellyAtLock(KellyAtLockSnapshot? kelly)
+    {
+        if (SnapshotLockedAt != null) return;
+        KellyAtLock = kelly;
+    }
+
     // Campaign review data (set when plan is reviewed/closed)
     public CampaignReviewData? ReviewData { get; private set; }
 
@@ -288,6 +356,7 @@ public class TradePlan : AggregateRoot
     {
         if (Estimate == null) RefreshEstimate();
         if (Estimate is { LockedAt: null }) Estimate.LockedAt = DateTime.UtcNow;
+        SnapshotLockedAt ??= DateTime.UtcNow;   // Purpose/MoodAtReady/KellyAtLock khoá cùng lúc với ước lượng và 1R
 
         EvGateSkipped = !IsSellDirection()
             && Estimate?.EvR is null or <= 0m
@@ -471,6 +540,10 @@ public class TradePlan : AggregateRoot
         Estimate = null;      // ước lượng cũng chụp lại; bảng kịch bản người dùng nhập giữ nguyên
         EvGateReason = null;  // cổng chạy lại ở lần chốt kế tiếp
         EvGateSkipped = false;
+        // Ảnh chụp mood/Kelly chụp lại ở lần chốt kế tiếp; Purpose và Hypothesis là lựa chọn của người dùng nên giữ, nhưng mở khoá để đổi được
+        MoodAtReady = null;
+        KellyAtLock = null;
+        SnapshotLockedAt = null;
 
         // Clear IsTriggered flags on invalidation rules in case the cancellation came from AbortWithThesisInvalidation.
         // Rule text is preserved so user doesn't have to rewrite.
@@ -729,6 +802,26 @@ public class ChecklistItem
     public bool Checked { get; set; }
     public bool Critical { get; set; }
     public string Hint { get; set; } = string.Empty;
+}
+
+/// <summary>Mục đích của kế hoạch: lệnh cốt lõi theo hệ thống, hay thử nghiệm một giả thuyết (loại khỏi đầu vào Kelly khi đã khoá trước lần khớp).</summary>
+public enum PlanPurpose
+{
+    Core,
+    Experiment
+}
+
+/// <summary>Gợi ý Half-Kelly lúc khoá kế hoạch kèm cỡ mẫu và cận dưới Wilson 95% của tỉ lệ thắng. Lưu nhúng trong TradePlan, bất biến sau lần khớp đầu.</summary>
+public class KellyAtLockSnapshot
+{
+    /// <summary>Số lệnh thắng/thua đã đóng làm đầu vào (≥ 20; dưới 20 thì cả ảnh chụp là null).</summary>
+    public int N { get; set; }
+
+    /// <summary>Half-Kelly đã chặn trần (0–0,25 theo tỉ lệ vốn); null khi đủ mẫu nhưng không có lợi thế hoặc chưa có lệnh thua.</summary>
+    public decimal? SuggestionFraction { get; set; }
+
+    /// <summary>Cận dưới Wilson 95% của tỉ lệ thắng (0–1).</summary>
+    public decimal WilsonLowerBound { get; set; }
 }
 
 public enum TradePlanStatus
