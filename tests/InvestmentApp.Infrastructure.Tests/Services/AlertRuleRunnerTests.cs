@@ -20,6 +20,29 @@ public class AlertRuleRunnerTests
     private readonly List<(string Id, decimal Threshold, string Condition, bool Armed, AlertEvaluationState State)> _applied = new();
     private readonly List<string> _order = new();
     private bool _claimOk = true;
+    private readonly List<CancellationToken> _tokens = new();
+
+    /// <summary>Hàng giả của kho: ghi có điều kiện chỉ thành công khi ngưỡng, điều kiện và trạng thái lên đạn đang lưu khớp giá trị mong đợi.</summary>
+    private sealed class Row { public decimal Threshold; public string Condition = ""; public bool Armed; }
+
+    private Row ConditionalDb(AlertRule rule, Func<int, bool>? throwOnCall = null, params AlertRule[] others)
+    {
+        var rows = new[] { rule }.Concat(others).ToDictionary(r => r.Id, r => new Row { Threshold = r.Threshold, Condition = r.Condition, Armed = r.IsArmed });
+        var row = rows[rule.Id];
+        var calls = 0;
+        _rules.Setup(r => r.TryApplyEvaluationAsync(It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<AlertEvaluationState>(), It.IsAny<CancellationToken>()))
+            .Returns((string id, decimal t, string c, bool a, AlertEvaluationState st, CancellationToken ct) =>
+            {
+                calls++;
+                _applied.Add((id, t, c, a, st)); _tokens.Add(ct); _order.Add("claim");
+                if (throwOnCall != null && throwOnCall(calls)) throw new InvalidOperationException("hand-back nổ");
+                var mine = rows[id];
+                if (t != mine.Threshold || c != mine.Condition || a != mine.Armed) return Task.FromResult(false);
+                mine.Armed = st.IsArmed;
+                return Task.FromResult(true);
+            });
+        return row;
+    }
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 9, 30, 0, TimeSpan.Zero);
 
     public AlertRuleRunnerTests()
@@ -288,6 +311,118 @@ public class AlertRuleRunnerTests
             .Returns((string _, CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.FromResult<IReadOnlyList<AlertEvaluationResult>>(Array.Empty<AlertEvaluationResult>()); });
 
         await FluentActions.Awaiting(() => Sut().RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    // ---------- trả đạn lại (vòng 2): có điều kiện, không bị huỷ theo, không che lỗi gốc, phân biệt huỷ của người gọi với hết hạn
+
+    private void HistoryFails(Exception ex) => _history.Setup(h => h.AddAsync(It.IsAny<AlertHistory>(), It.IsAny<CancellationToken>())).ThrowsAsync(ex);
+
+    [Fact]
+    public async Task the_hand_back_re_arms_the_rule_in_the_store_when_nobody_touched_it()
+    {
+        var rule = Rule("u1");
+        Active(rule);
+        Evaluates("u1", Result(rule, true));
+        var row = ConditionalDb(rule);
+        HistoryFails(new InvalidOperationException("mongo"));
+
+        await Sut().RunAsync();
+
+        row.Armed.Should().BeTrue("đã giành quyền bắn rồi ghi lịch sử lỗi: kho phải được lên đạn lại");
+        _applied.Should().HaveCount(2);
+        _applied[1].Threshold.Should().Be(12_500m, "bù lại khớp đúng ngưỡng đã đánh giá, không phải 0 hay giá trị khác");
+        _applied[1].Condition.Should().Be("Above");
+        _applied[1].Armed.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("threshold")]
+    [InlineData("condition")]
+    public async Task the_hand_back_does_not_touch_a_rule_the_user_edited_between_the_claim_and_the_hand_back(string edit)
+    {
+        var rule = Rule("u1");
+        Active(rule);
+        Evaluates("u1", Result(rule, true));
+        var row = ConditionalDb(rule);
+        // Người dùng sửa quy tắc sau khi job giành quyền bắn, trước khi trả đạn (giữ trạng thái tắt đạn để chỉ ngưỡng/điều kiện khác biệt)
+        _history.Setup(h => h.AddAsync(It.IsAny<AlertHistory>(), It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                if (edit == "threshold") row.Threshold = 9_000m; else row.Condition = "Below";
+                throw new InvalidOperationException("mongo");
+            });
+
+        await Sut().RunAsync();
+
+        row.Armed.Should().BeFalse("quy tắc ở nguyên trạng người dùng để lại, không bị lên đạn lại");
+        row.Threshold.Should().Be(edit == "threshold" ? 9_000m : 12_500m);
+        row.Condition.Should().Be(edit == "condition" ? "Below" : "Above");
+        _applied.Should().HaveCount(2, "vẫn thử trả đạn nhưng bộ lọc trượt");
+    }
+
+    [Fact]
+    public async Task the_hand_back_runs_with_a_token_that_is_not_cancelled_even_when_the_caller_cancelled()
+    {
+        var rule = Rule("u1");
+        Active(rule);
+        Evaluates("u1", Result(rule, true));
+        ConditionalDb(rule);
+        using var cts = new CancellationTokenSource();
+        _history.Setup(h => h.AddAsync(It.IsAny<AlertHistory>(), It.IsAny<CancellationToken>()))
+            .Returns((AlertHistory _, CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.CompletedTask; });
+
+        await FluentActions.Awaiting(() => Sut().RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+
+        _tokens.Should().HaveCount(2);
+        _tokens[1].IsCancellationRequested.Should().BeFalse("trả đạn phải chạy được dù lượt chạy đã bị huỷ, không thì mất cảnh báo");
+        _tokens[1].CanBeCanceled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task a_throwing_hand_back_does_not_mask_the_original_failure_and_the_other_users_still_run()
+    {
+        var a = Rule("u1"); var b = Rule("u2", "VNM");
+        Active(a, b);
+        Evaluates("u1", Result(a, true));
+        Evaluates("u2", Result(b, true));
+        ConditionalDb(a, call => call == 2, b);   // lần 1 = giành quyền của u1, lần 2 = trả đạn của u1 (nổ); u2 chạy tiếp bình thường
+        _history.Setup(h => h.AddAsync(It.Is<AlertHistory>(x => x.UserId == "u1"), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("history nổ"));
+
+        var summary = await FluentActions.Awaiting(() => Sut().RunAsync()).Should().NotThrowAsync();
+
+        _written.Should().ContainSingle().Which.UserId.Should().Be("u2", "u2 vẫn bắn dù trả đạn của u1 nổ");
+    }
+
+    [Fact]
+    public async Task a_throwing_hand_back_after_a_caller_cancel_still_surfaces_the_cancellation_not_the_hand_back_error()
+    {
+        var rule = Rule("u1");
+        Active(rule);
+        Evaluates("u1", Result(rule, true));
+        ConditionalDb(rule, call => call == 2);
+        using var cts = new CancellationTokenSource();
+        _history.Setup(h => h.AddAsync(It.IsAny<AlertHistory>(), It.IsAny<CancellationToken>()))
+            .Returns((AlertHistory _, CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.CompletedTask; });
+
+        await FluentActions.Awaiting(() => Sut().RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>("lỗi trả đạn không được che việc huỷ của người gọi");
+    }
+
+    [Fact]
+    public async Task a_timeout_style_cancellation_the_caller_did_not_request_is_a_failure_that_is_handed_back_and_the_run_goes_on()
+    {
+        var a = Rule("u1"); var a2 = Rule("u1", "FPT"); var b = Rule("u2", "VNM");
+        Active(a, a2, b);
+        Evaluates("u1", Result(a, true), Result(a2, true));
+        Evaluates("u2", Result(b, true));
+        var row = ConditionalDb(a, null, a2, b);
+        // Hết hạn của một lệnh ghi (không do người gọi yêu cầu): OperationCanceledException nhưng token của người gọi KHÔNG bị huỷ
+        _history.Setup(h => h.AddAsync(It.Is<AlertHistory>(x => x.AlertRuleId == a.Id), It.IsAny<CancellationToken>())).ThrowsAsync(new OperationCanceledException("hết hạn ghi"));
+
+        await FluentActions.Awaiting(() => Sut().RunAsync()).Should().NotThrowAsync("không phải người gọi huỷ nên không ném tiếp");
+
+        row.Armed.Should().BeTrue("đã trả đạn lại cho quy tắc lỗi");
+        _written.Select(h => h.AlertRuleId).Should().BeEquivalentTo(new[] { a2.Id, b.Id },
+            "quy tắc kế tiếp của cùng người dùng và người dùng khác vẫn chạy, không bị cắt giữa chừng");
     }
 
     [Fact]
