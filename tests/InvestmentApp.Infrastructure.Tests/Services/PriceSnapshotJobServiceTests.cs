@@ -364,6 +364,22 @@ public class PriceSnapshotJobServiceTests
         order.Should().Equal("prices", "signal", "flow");
     }
 
+    [Theory]
+    [InlineData(typeof(NullReferenceException))]
+    [InlineData(typeof(InvalidCastException))]
+    [InlineData(typeof(IndexOutOfRangeException))]
+    public async Task prices_job_result_unaffected_by_any_daily_flow_exception_type_the_jobs_catch_is_broad(Type exceptionType)
+    {
+        OneTradeOneSymbol();
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync((Exception)Activator.CreateInstance(exceptionType, "lỗi lập trình")!);
+
+        var result = await WithFlow(flow.Object).RunAsync(CancellationToken.None);
+
+        result.SymbolsFetched.Should().Be(1);
+        result.PricesPersisted.Should().Be(1);
+    }
+
     [Fact]
     public async Task prices_job_result_unaffected_by_a_daily_flow_exception()
     {
