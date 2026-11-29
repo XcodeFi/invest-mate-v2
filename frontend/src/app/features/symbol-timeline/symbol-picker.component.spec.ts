@@ -213,6 +213,20 @@ describe('SymbolPickerComponent', () => {
     el().remove();
   });
 
+  it('keeps a 16px gutter on both sides of the card at 400px, like the full page (no edge-to-edge card)', () => {
+    setup({ recent: ['VNM'] });
+    const host = el();
+    host.style.width = '400px';
+    host.style.display = 'block';
+    document.body.appendChild(host);
+
+    const hostRect = host.getBoundingClientRect();
+    const card = q('picker')!.getBoundingClientRect();
+    expect(card.left - hostRect.left).toBeGreaterThanOrEqual(16);
+    expect(hostRect.right - card.right).toBeGreaterThanOrEqual(16);
+    host.remove();
+  });
+
   it('does not overflow horizontally at 400px even with 10 long chips', () => {
     const many = Array.from({ length: 10 }, (_, i) => `ABCDEFGH${i}1`);
     setup({ recent: many.slice(0, 8), lists: of([list('def', 10, true)]), detail: of(detail(many)) });

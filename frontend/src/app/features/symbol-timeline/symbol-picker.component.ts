@@ -19,7 +19,8 @@ const MAX_WATCHLIST_CHIPS = 10;
   standalone: true,
   imports: [CommonModule, FormsModule, UppercaseDirective],
   template: `
-    <div class="max-w-3xl mx-auto my-6 px-4 sm:px-6 py-6 bg-white rounded-xl border border-gray-200 shadow-sm" data-testid="picker">
+    <div class="px-4 py-6" data-testid="picker-wrap">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 bg-white rounded-xl border border-gray-200 shadow-sm" data-testid="picker">
       <h1 class="text-2xl font-bold text-gray-900">Dòng thời gian mã</h1>
       <p class="text-sm text-gray-600 mt-1" data-testid="picker-hint">Chọn một mã để xem giao dịch, nhật ký, sự kiện trên cùng một trục thời gian.</p>
 
@@ -53,6 +54,7 @@ const MAX_WATCHLIST_CHIPS = 10;
             class="px-3 py-1 rounded-full border border-gray-300 bg-white text-gray-800 text-sm hover:bg-gray-50">{{ s }}</button>
         </div>
       </section>
+    </div>
     </div>
   `
 })
