@@ -375,7 +375,7 @@ export const INDICATOR_GUIDES: Record<TaGroup, GroupGuide> = {
       {
         name: 'Khối ngoại, tự doanh và thoả thuận',
         what: 'Số liệu đã công bố mỗi phiên: khối ngoại ròng và tự doanh ròng (mua trừ bán, tính bằng tỷ đồng) và giá trị giao dịch thoả thuận (không chia hướng mua bán). Đây là SỰ THẬT đã công bố, không phải suy luận từ giá.',
-        onChart: 'Ba tầng riêng ở cuối: cột khối ngoại ròng và cột tự doanh ròng (xanh = mua ròng, đỏ = bán ròng), cột thoả thuận màu xám (không có hướng). Chú giải nói rõ màu nào là gì và dòng ghi chú cho biết dữ liệu đến ngày nào.',
+        onChart: 'Ba tầng riêng ở cuối: cột khối ngoại ròng và cột tự doanh ròng (xanh = mua ròng, đỏ = bán ròng), cột thoả thuận màu xám (không có hướng). Chú giải nói rõ màu nào là gì và dòng ghi chú cho biết dữ liệu đến ngày nào. Dữ liệu được lấy sẵn cho mã bạn đang giữ vị thế, mã trong watchlist và mã bạn vừa xem trong 14 ngày; mã chưa có dữ liệu thì biểu đồ ghi "Đang lấy dữ liệu dòng tiền…" và dữ liệu có sau lượt làm mới kế tiếp (tối đa khoảng 15 phút trong giờ làm việc), bạn chỉ cần mở lại sau.',
         howToRead: [
           { how: 'Khối ngoại hoặc tự doanh mua ròng nhiều phiên liền trong lúc giá đi xuống: có một bên lớn đã mua ngược chiều giá, đáng để xem tiếp khối lượng và giá các phiên đó.',
             why: 'Số này là việc đã xảy ra và đã được công bố, nên đáng tin hơn một suy đoán từ giá; nhưng nó chỉ cho biết ai đã mua, không cho biết họ có đúng hay không.' },

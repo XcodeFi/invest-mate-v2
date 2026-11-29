@@ -128,6 +128,110 @@ public class DailyFlowStore : IDailyFlowStore
     };
 }
 
+/// <summary>Mối quan tâm tới một mã: <c>_id</c> là mã. Chỉ hai mốc thời gian; không có trường theo người dùng (kho dòng tiền cũng dùng chung theo mã).</summary>
+public class FlowSymbolInterestDocument
+{
+    [BsonId]
+    public string Id { get; set; } = null!;
+
+    public string Symbol { get; set; } = null!;
+
+    [BsonDateTimeOptions(Kind = DateTimeKind.Utc)]
+    public DateTime? LastViewedAt { get; set; }
+
+    [BsonDateTimeOptions(Kind = DateTimeKind.Utc)]
+    public DateTime? RequestedAt { get; set; }
+}
+
+/// <summary>
+/// Kho mối quan tâm tới mã (collection <c>flow_symbol_interest</c>). Đọc một bản ghi theo <c>_id</c> rồi để <c>FlowInterestPolicy</c> quyết định có ghi hay không,
+/// nên xem một mã nhiều lần trong ngày không thành nhiều lần ghi. Phần Mongo ở đây là mã dán, không có test (cùng mức với phần còn lại của lớp kho này).
+/// </summary>
+public class FlowSymbolInterestStore : IFlowSymbolInterest
+{
+    public const string CollectionName = "flow_symbol_interest";
+    private const int DuplicateKey = 11000;
+
+    private readonly IMongoCollection<FlowSymbolInterestDocument> _collection;
+
+    public FlowSymbolInterestStore(IMongoDatabase database)
+    {
+        _collection = database.GetCollection<FlowSymbolInterestDocument>(CollectionName);
+    }
+
+    public async Task TouchViewedAsync(string symbol, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var id = Normalize(symbol);
+        var doc = await _collection.Find(d => d.Id == id).FirstOrDefaultAsync(ct);
+        if (!FlowInterestPolicy.ShouldTouchViewed(doc?.LastViewedAt, nowUtc)) return;
+        await UpsertAsync(id, Builders<FlowSymbolInterestDocument>.Update.Set(d => d.LastViewedAt, nowUtc), ct);
+    }
+
+    public async Task<bool> RequestAsync(string symbol, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var id = Normalize(symbol);
+        var doc = await _collection.Find(d => d.Id == id).FirstOrDefaultAsync(ct);
+        if (!FlowInterestPolicy.ShouldRequest(doc?.RequestedAt, nowUtc)) return true;
+        await UpsertAsync(id, Builders<FlowSymbolInterestDocument>.Update.Set(d => d.RequestedAt, nowUtc).Set(d => d.LastViewedAt, nowUtc), ct);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<FlowInterest>> GetRecentAsync(DateTime sinceUtc, CancellationToken ct = default)
+    {
+        var docs = await _collection.Find(d => d.LastViewedAt >= sinceUtc || d.RequestedAt >= sinceUtc).ToListAsync(ct);
+        return docs.Select(d => new FlowInterest(d.Symbol,
+            d.LastViewedAt.HasValue ? DateTime.SpecifyKind(d.LastViewedAt.Value, DateTimeKind.Utc) : null,
+            d.RequestedAt.HasValue ? DateTime.SpecifyKind(d.RequestedAt.Value, DateTimeKind.Utc) : null)).ToList();
+    }
+
+    private async Task UpsertAsync(string id, UpdateDefinition<FlowSymbolInterestDocument> set, CancellationToken ct)
+    {
+        var update = Builders<FlowSymbolInterestDocument>.Update.Combine(set, Builders<FlowSymbolInterestDocument>.Update.SetOnInsert(d => d.Symbol, id));
+        try
+        {
+            await _collection.UpdateOneAsync(d => d.Id == id, update, new UpdateOptions { IsUpsert = true }, ct);
+        }
+        catch (MongoWriteException ex) when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey) { /* hai request cùng tạo bản ghi: bên kia thắng, đủ rồi */ }
+        catch (MongoCommandException ex) when (ex.Code == DuplicateKey) { }
+    }
+
+    private static string Normalize(string symbol) => symbol.ToUpperInvariant().Trim();
+}
+
+/// <summary>Đánh dấu mã lỗi nguồn theo ngày Việt Nam (collection <c>job_state</c>, khoá <c>daily-flow-fail:{yyyy-MM-dd}:{mã}</c>); không đổi schema, tự hết tác dụng khi sang ngày mới.</summary>
+public class FlowFailureMarkStore : IFlowFailureMarks
+{
+    private const int DuplicateKey = 11000;
+    private readonly IMongoCollection<JobStateDocument> _collection;
+
+    public FlowFailureMarkStore(IMongoDatabase database)
+    {
+        _collection = database.GetCollection<JobStateDocument>(WarmupCallBudgetStore.CollectionName);
+    }
+
+    public static string KeyFor(DateTime vnDay, string symbol) => $"daily-flow-fail:{vnDay:yyyy-MM-dd}:{symbol}";
+
+    public async Task MarkFailedAsync(DateTime vnDay, string symbol, CancellationToken ct = default)
+    {
+        var id = KeyFor(vnDay, symbol);
+        try
+        {
+            await _collection.ReplaceOneAsync(d => d.Id == id, new JobStateDocument { Id = id, Calls = 1 }, new ReplaceOptions { IsUpsert = true }, ct);
+        }
+        catch (MongoWriteException ex) when (ex.WriteError?.Category == ServerErrorCategory.DuplicateKey) { }
+        catch (MongoCommandException ex) when (ex.Code == DuplicateKey) { }
+    }
+
+    public async Task<IReadOnlySet<string>> GetFailedAsync(DateTime vnDay, IReadOnlyCollection<string> symbols, CancellationToken ct = default)
+    {
+        if (symbols.Count == 0) return new HashSet<string>(StringComparer.Ordinal);
+        var byId = symbols.Distinct(StringComparer.Ordinal).ToDictionary(s => KeyFor(vnDay, s), s => s, StringComparer.Ordinal);
+        var ids = byId.Keys.ToList();
+        var found = await _collection.Find(d => ids.Contains(d.Id)).Project(d => d.Id).ToListAsync(ct);
+        return found.Where(byId.ContainsKey).Select(id => byId[id]).ToHashSet(StringComparer.Ordinal);
+    }
+}
+
 /// <summary>Bộ đếm GET tới nguồn dòng tiền theo ngày Việt Nam, cùng cơ chế nguyên tử với ngân sách lấy trước chuỗi giá (collection <c>job_state</c>, khoá riêng).</summary>
 public class FlowCallBudgetStore : IFlowCallBudget
 {

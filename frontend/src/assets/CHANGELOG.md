@@ -15,6 +15,33 @@
 
 ---
 
+## [v2.140.0] — 2026-11-29 · Sàng lọc: tính chất cổ phiếu và bộ lọc theo tính chất
+
+### Thêm mới
+
+- Mỗi mã trong kết quả **Sàng lọc** (qua REST và **MCP** `screen_stocks`) có thêm **tính chất** (`character`): chu kỳ hoặc phòng thủ (theo nhóm ngành cấp 1), ngân hàng, **beta cao** (từ 1,8), **beta thấp** (trên 0 và dưới 0,5), quy mô nhỏ / vừa / lớn và giá trị so ngành. Mỗi nhãn ghi **quy tắc** và **số** làm căn cứ để bạn tự kiểm; đây là phân loại theo quy tắc từ số liệu đã công bố, **không phải khuyến nghị**.
+- Tham số mới **`characterTags`** lọc danh sách theo nhãn (mã phải có **mọi** nhãn đã chọn; nhãn mâu thuẫn cho danh sách rỗng và lý do loại nói rõ).
+- Beta ≤ 0, hoặc thanh khoản trung bình dưới 1 tỷ, không gắn nhãn beta mà ghi chú vì sao.
+
+### Thay đổi
+
+- Cờ **"beta cao"** có sẵn của sàng lọc nay tính từ 1,8 trở lên (trước đây phải trên 1,8), cùng một ngưỡng với nhãn.
+
+---
+
+## [v2.139.0] — 2026-11-29 · Dòng tiền: chỉ theo dõi mã bạn quan tâm, mã khác lấy khi bạn mở
+
+### Tính năng mới
+
+- Dòng tiền khối ngoại, tự doanh và thoả thuận nay được lấy sẵn cho **mã bạn đang giữ, mã trong watchlist và mã bạn vừa xem trong 14 ngày** (thay cho cả rổ VN30). Mở một mã chưa có dữ liệu thì biểu đồ ghi "Đang lấy dữ liệu dòng tiền…" và dữ liệu có sau lượt làm mới kế tiếp (tối đa khoảng 15 phút trong giờ làm việc); mã đó được lấy trước các mã khác, kể cả khi thị trường chưa đóng cửa (phần lịch sử đến hôm qua; sau 15:30 phiên hôm nay được thêm vào).
+- MCP `get_technical_series` có thêm trạng thái `flowStatus = "pending"`.
+
+### Thay đổi
+
+- Rổ VN30 không còn được theo dõi dòng tiền mặc định: mã không nằm trong ba nhóm trên sẽ không có dữ liệu cho tới khi có người mở xem.
+
+---
+
 ## [v2.138.0] — 2026-11-29 · Sàng lọc: bối cảnh VN-Index và sức mạnh nhóm ngành
 
 ### Thêm mới

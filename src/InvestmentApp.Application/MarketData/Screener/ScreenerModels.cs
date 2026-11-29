@@ -97,6 +97,27 @@ public sealed class ScreenerCriteria
     public int ExcludedTake { get; init; } = DefaultExcludedTake;
     public string? LookupSymbol { get; init; }
 
+    /// <summary>Lọc theo tính chất (FIFO #21): mã phải có MỌI nhãn đã chọn. Chỉ các nhãn tính được từ kho đã có (<see cref="AllowedCharacterTags"/>); trống = không lọc.</summary>
+    public IReadOnlyList<string> CharacterTags { get; init; } = Array.Empty<string>();
+
+    /// <summary>Nhãn dùng để lọc danh sách: chỉ nhãn tính từ chính kho sàng lọc, KHÔNG gồm nhãn cần gọi nguồn từng mã (tăng trưởng, cổ tức).</summary>
+    public static readonly string[] AllowedCharacterTags =
+        { "cyclical", "defensive", "bank", "beta-high", "beta-low", "size-small", "size-mid", "size-large", "value-vs-industry" };
+
+    public static IReadOnlyList<string> ParseCharacterTags(string? csv)
+    {
+        var result = new List<string>();
+        if (string.IsNullOrWhiteSpace(csv)) return result;
+        foreach (var part in csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var tag = part.ToLowerInvariant();
+            if (!AllowedCharacterTags.Contains(tag))
+                throw new ArgumentException($"Nhãn tính chất \"{part}\" không hợp lệ. Chỉ nhận: {string.Join(", ", AllowedCharacterTags)} (cách nhau bởi dấu phẩy).", nameof(csv));
+            if (!result.Contains(tag)) result.Add(tag);
+        }
+        return result;
+    }
+
     public const int DefaultExcludedTake = 100;
     public const int MaxExcludedTake = 200;
 
@@ -133,7 +154,8 @@ public sealed class ScreenerCriteria
         IncludeExcluded = IncludeExcluded,
         ExcludedSkip = Math.Max(0, ExcludedSkip),
         ExcludedTake = Math.Clamp(ExcludedTake, 1, MaxExcludedTake),
-        LookupSymbol = string.IsNullOrWhiteSpace(LookupSymbol) ? null : LookupSymbol.Trim().ToUpperInvariant()
+        LookupSymbol = string.IsNullOrWhiteSpace(LookupSymbol) ? null : LookupSymbol.Trim().ToUpperInvariant(),
+        CharacterTags = CharacterTags.Select(t => t.ToLowerInvariant()).Where(t => AllowedCharacterTags.Contains(t)).Distinct().ToArray()
     };
 }
 
@@ -178,6 +200,9 @@ public sealed class ScreenerPassedRow
 
     /// <summary>So với nhóm ngành cấp 1 của mã (P/E 4 quý, P/B, ROE, vốn hoá), tính từ chính kho dữ liệu: không thêm lệnh gọi. Vị trí là số đo, không phải điểm hay kết luận.</summary>
     public InvestmentApp.Application.MarketData.Valuation.IndustryComparison? Industry { get; init; }
+
+    /// <summary>Tính chất của mã theo quy tắc (chu kỳ, phòng thủ, ngân hàng, beta, quy mô, giá trị so ngành), tính từ chính kho: không thêm lệnh gọi. Mỗi nhãn kèm quy tắc và số làm căn cứ; không phải khuyến nghị.</summary>
+    public InvestmentApp.Application.MarketData.Character.CharacterProfile? Character { get; init; }
 }
 
 public sealed class ScreenerExcludedRow
