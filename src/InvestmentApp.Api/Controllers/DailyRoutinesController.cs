@@ -2,6 +2,7 @@ using InvestmentApp.Application.DailyRoutines.Commands.CompleteRoutineItem;
 using InvestmentApp.Application.DailyRoutines.Commands.CreateCustomTemplate;
 using InvestmentApp.Application.DailyRoutines.Commands.DeleteCustomTemplate;
 using InvestmentApp.Application.DailyRoutines.Commands.GetOrCreateTodayRoutine;
+using InvestmentApp.Application.DailyRoutines.Commands.SetRoutineItemNote;
 using InvestmentApp.Application.DailyRoutines.Commands.SwitchTemplate;
 using InvestmentApp.Application.DailyRoutines.Commands.UpdateCustomTemplate;
 using InvestmentApp.Application.DailyRoutines.Queries.GetRoutineHistory;
@@ -62,6 +63,20 @@ public class DailyRoutinesController : ControllerBase
     [HttpPatch("{id}/items/{index:int}")]
     public async Task<IActionResult> CompleteRoutineItem(string id, int index,
         [FromBody] CompleteRoutineItemCommand command)
+    {
+        command.Id = id;
+        command.ItemIndex = index;
+        command.UserId = GetUserId();
+        var result = await _mediator.Send(command);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Ghi chú một mục của ngày (trống thì xoá)
+    /// </summary>
+    [HttpPut("{id}/items/{index:int}/note")]
+    public async Task<IActionResult> SetRoutineItemNote(string id, int index,
+        [FromBody] SetRoutineItemNoteCommand command)
     {
         command.Id = id;
         command.ItemIndex = index;

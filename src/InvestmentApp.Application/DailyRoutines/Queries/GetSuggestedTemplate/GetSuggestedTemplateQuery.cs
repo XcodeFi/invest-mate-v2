@@ -36,74 +36,40 @@ public class GetSuggestedTemplateQueryHandler
         var templates = (await _templateRepo.GetBuiltInAsync(ct)).ToList();
         if (templates.Count == 0) return null;
 
-        string suggestedId = "swing-trading"; // default
-
-        // 1. First-time user → Onboarding
         var latest = await _routineRepo.GetLatestByUserIdAsync(request.UserId, ct);
-        if (latest == null)
+        var firstTime = latest == null;
+
+        // Thị trường lao dốc (VN-Index ≤ -3%) chỉ tra khi đã có ngày trước đó; không có dữ liệu thị trường thì rơi về luật theo thứ.
+        var crisis = false;
+        if (!firstTime)
         {
-            suggestedId = "onboarding";
-        }
-        else
-        {
-            // 2. Crisis detection: VN-Index drops ≤ -3%
             try
             {
                 var marketIndex = await _marketIndexRepo.GetBySymbolAndDateAsync("VNINDEX", today, ct);
-                if (marketIndex != null && marketIndex.ChangePercent <= -3.0m)
-                {
-                    suggestedId = "crisis";
-                }
-                else
-                {
-                    // 3. Weekend → Research
-                    var dayOfWeek = (int)today.DayOfWeek;
-                    if (dayOfWeek == 0 || dayOfWeek == 6)
-                    {
-                        suggestedId = "research";
-                    }
-                    else
-                    {
-                        // 4. DCA day check
-                        var dcaTemplate = templates.FirstOrDefault(t => t.Id == "dca");
-                        if (dcaTemplate?.AutoSuggestDaysOfWeek?.Contains(dayOfWeek) == true)
-                        {
-                            suggestedId = "dca";
-                        }
-                    }
-                }
+                crisis = marketIndex != null && marketIndex.ChangePercent <= -3.0m;
             }
             catch
             {
                 // Market data unavailable — use day-based logic only
-                var dayOfWeek = (int)today.DayOfWeek;
-                if (dayOfWeek == 0 || dayOfWeek == 6) suggestedId = "research";
             }
         }
 
+        var suggestedId = PickTemplateId(firstTime, crisis, today.DayOfWeek);
         var suggested = templates.FirstOrDefault(t => t.Id == suggestedId) ?? templates.First();
 
-        return new RoutineTemplateDto
+        return RoutineDtoMapper.MapTemplate(suggested, true);
+    }
+
+    /// <summary>Một gợi ý duy nhất: lần đầu → onboarding; lao dốc → crisis; thứ Hai → nhà đầu tư (tuần); thứ Ba đến thứ Sáu → giao dịch viên (ngày); thứ Bảy, Chủ nhật → review cuối tuần.</summary>
+    public static string PickTemplateId(bool firstTime, bool crisis, DayOfWeek day)
+    {
+        if (firstTime) return "onboarding";
+        if (crisis) return "crisis";
+        return day switch
         {
-            Id = suggested.Id,
-            Name = suggested.Name,
-            Description = suggested.Description,
-            Emoji = suggested.Emoji,
-            Category = suggested.Category,
-            EstimatedMinutes = suggested.EstimatedMinutes,
-            IsOneTime = suggested.IsOneTime,
-            IsUrgent = suggested.IsUrgent,
-            Items = suggested.Items.Select(i => new RoutineItemTemplateDto
-            {
-                Index = i.Index,
-                Label = i.Label,
-                Group = i.Group,
-                Link = i.Link,
-                IsRequired = i.IsRequired,
-                Emoji = i.Emoji
-            }).ToList(),
-            IsBuiltIn = true,
-            IsSuggested = true
+            DayOfWeek.Saturday or DayOfWeek.Sunday => "research",
+            DayOfWeek.Monday => "investor-weekly",
+            _ => "swing-trading"
         };
     }
 }

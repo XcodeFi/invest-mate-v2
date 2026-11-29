@@ -19,13 +19,16 @@ public class GetOrCreateTodayRoutineCommandHandler
 {
     private readonly IDailyRoutineRepository _routineRepo;
     private readonly IRoutineTemplateRepository _templateRepo;
+    private readonly IMoodCheckInRepository _moodRepo;
 
     public GetOrCreateTodayRoutineCommandHandler(
         IDailyRoutineRepository routineRepo,
-        IRoutineTemplateRepository templateRepo)
+        IRoutineTemplateRepository templateRepo,
+        IMoodCheckInRepository moodRepo)
     {
         _routineRepo = routineRepo;
         _templateRepo = templateRepo;
+        _moodRepo = moodRepo;
     }
 
     public async Task<DailyRoutineDto> Handle(GetOrCreateTodayRoutineCommand request, CancellationToken ct)
@@ -37,7 +40,7 @@ public class GetOrCreateTodayRoutineCommandHandler
         // Check if today's routine already exists (active)
         var existing = await _routineRepo.GetByUserIdAndDateAsync(request.UserId, today, ct);
         if (existing != null)
-            return MapToDto(existing);
+            return await RoutineDtoMapper.MapAsync(existing, _moodRepo, ct);
 
         // Clean up any soft-deleted routine for today (avoids duplicate key on compound index)
         var deleted = await _routineRepo.GetAnyByUserIdAndDateAsync(request.UserId, today, ct);
@@ -93,33 +96,6 @@ public class GetOrCreateTodayRoutineCommandHandler
         var routine = DailyRoutine.CreateFromTemplate(request.UserId, today, template, currentStreak, longestStreak);
         await _routineRepo.AddAsync(routine, ct);
 
-        return MapToDto(routine);
+        return await RoutineDtoMapper.MapAsync(routine, _moodRepo, ct);
     }
-
-    internal static DailyRoutineDto MapToDto(DailyRoutine r) => new()
-    {
-        Id = r.Id,
-        Date = r.Date,
-        TemplateId = r.TemplateId,
-        TemplateName = r.TemplateName,
-        Items = r.Items.Select(i => new RoutineItemDto
-        {
-            Index = i.Index,
-            Label = i.Label,
-            Group = i.Group,
-            Link = i.Link,
-            IsRequired = i.IsRequired,
-            IsCompleted = i.IsCompleted,
-            CompletedAt = i.CompletedAt,
-            Note = i.Note,
-            Emoji = i.Emoji
-        }).ToList(),
-        CompletedCount = r.CompletedCount,
-        TotalCount = r.TotalCount,
-        ProgressPercent = r.TotalCount > 0 ? Math.Round((decimal)r.CompletedCount / r.TotalCount * 100, 1) : 0,
-        IsFullyCompleted = r.IsFullyCompleted,
-        CurrentStreak = r.CurrentStreak,
-        LongestStreak = r.LongestStreak,
-        CompletedAt = r.CompletedAt
-    };
 }
