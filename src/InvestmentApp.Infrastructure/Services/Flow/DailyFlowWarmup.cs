@@ -40,6 +40,11 @@ public class DailyFlowOptions
     /// <summary>Ước lượng số GET của một lần lấy ngược: chỉ bắt đầu khi ngân sách còn lại trong ngày không ít hơn con số này.</summary>
     public int BackfillCallEstimate { get; set; } = 20;
 
+    /// <summary>
+    /// Job có hạn 120 giây nên một lượt không được BẮT ĐẦU mã mới (lấy ngược hay làm mới) khi đã chạy từ chừng này giây trở lên; mã đang làm dở vẫn làm xong.
+    /// </summary>
+    public int BackfillStartDeadlineSeconds { get; set; } = 75;
+
     /// <summary>Làm mới hằng ngày: một trang cỡ này mỗi nguồn; chỉ lấy trang hai khi trang một không chạm tới ngày đã lưu (khoảng trống).</summary>
     public int RefreshPageSize { get; set; } = 30;
 
@@ -55,8 +60,13 @@ public class DailyFlowOptions
 /// </summary>
 public class DailyFlowWarmup : IDailyFlowWarmup
 {
-    /// <summary>Phiên bản "đã lấy đủ lịch sử" ghi cùng chuỗi. Chuỗi thấp hơn (kể cả thiếu trường) được lấy lại như chưa từng lưu.</summary>
+    /// <summary>
+    /// Phiên bản "đã lấy đủ lịch sử" ghi cùng chuỗi: 2 = mọi nguồn đã phủ hết min(TotalCount, mục tiêu); 1 = MỘT PHẦN (trần số trang chạm trước khi phủ hết);
+    /// 0 hoặc thiếu = chưa từng lấy ngược. 0 đến hạn ngay như mã chưa từng lưu; 1 đến hạn theo luật thường (mỗi ngày giao dịch một lần) nhưng vẫn lấy ngược trang đầy đủ,
+    /// nên một nguồn bị chặn dai dẳng tốn nhiều nhất một lần lấy ngược mỗi ngày, không bao giờ thành vòng lặp.
+    /// </summary>
     public const int CurrentBackfillVersion = 2;
+    public const int PartialBackfillVersion = 1;
 
     private readonly IDailyFlowSource _source;
     private readonly IDailyFlowStore _store;
@@ -105,8 +115,9 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         var due = symbols
             .Select((s, i) =>
             {
-                var needsBackfill = versions.GetValueOrDefault(s) < CurrentBackfillVersion;
-                return (Symbol: s, Index: i, Backfill: needsBackfill, At: !needsBackfill && refreshedAt.TryGetValue(s, out var at) ? (DateTime?)at : null);
+                var version = versions.GetValueOrDefault(s);
+                return (Symbol: s, Index: i, Backfill: version < CurrentBackfillVersion,
+                    At: version >= PartialBackfillVersion && refreshedAt.TryGetValue(s, out var at) ? (DateTime?)at : null);
             })
             .Where(c => c.At == null || new DateTimeOffset(DateTime.SpecifyKind(c.At.Value, DateTimeKind.Utc)) < threshold)
             .OrderBy(c => c.At.HasValue)                 // chưa có bản lưu (hoặc chưa lấy đủ) trước
@@ -118,9 +129,16 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         var calls = 0;
         var backfillsStarted = 0;
         var budgetLow = false;
+        var timeLow = false;
         foreach (var candidate in due)
         {
             if (done >= _options.SymbolsPerRun) break;
+            // Hạn 120 giây của job: quá hạn bắt đầu thì không mở thêm mã nào (mã đang làm dở đã làm xong trước khi tới đây).
+            if (_time.GetUtcNow() - now >= TimeSpan.FromSeconds(_options.BackfillStartDeadlineSeconds))
+            {
+                timeLow = true;
+                break;
+            }
             var symbol = candidate.Symbol;
             if (candidate.Backfill)
             {
@@ -161,7 +179,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
             }
         }
 
-        return new DailyFlowWarmupOutcome(done, calls, done == 0 && budgetLow ? "budget-low" : due.Count == 0 ? "all-fresh" : "ok");
+        return new DailyFlowWarmupOutcome(done, calls, done == 0 && budgetLow ? "budget-low" : done == 0 && timeLow ? "time-low" : due.Count == 0 ? "all-fresh" : "ok");
     }
 
     private async Task<int> RefreshOneAsync(string symbol, DateTimeOffset now, bool backfill, CancellationToken ct)
@@ -170,9 +188,13 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         var latestStored = existing?.DataAsOf;
         var calls = 0;
 
+        // Lấy ngược: một nguồn chỉ tính là "đủ" khi số dòng nhận được phủ hết min(TotalCount, mục tiêu); trần số trang chạm trước thì là một phần.
+        string? partial = null;
+
         async Task<List<T>> Pull<T>(Func<int, int, Task<FlowPage<T>>> get, Func<T, DateTime> date)
         {
             var rows = new List<T>();
+            var total = 0;
             var size = backfill ? _options.BackfillPageSize : _options.RefreshPageSize;
             var maxPages = backfill ? _options.MaxPagesPerSource : 2;
             for (var page = 1; page <= maxPages; page++)
@@ -181,6 +203,7 @@ public class DailyFlowWarmup : IDailyFlowWarmup
                 calls++;
                 var result = await get(page, size);
                 rows.AddRange(result.Rows);
+                total = result.TotalCount;
 
                 if (backfill && page == 1)
                 {
@@ -194,6 +217,11 @@ public class DailyFlowWarmup : IDailyFlowWarmup
                 // Làm mới: trang một đã chạm tới ngày đã lưu thì đủ (không có khoảng trống); lấy ngược: đi hết số trang tính được.
                 if (!backfill && latestStored != null && result.Rows.Min(date) <= latestStored.Value) break;
             }
+            if (backfill)
+            {
+                var target = Math.Min(total, _options.BackfillTargetRows);
+                if (rows.Count < target) partial ??= $"{rows.Count}/{target}";
+            }
             return rows;
         }
 
@@ -204,11 +232,14 @@ public class DailyFlowWarmup : IDailyFlowWarmup
         var market = await Pull(
             (p, n) => _source.GetMarketDayPageAsync(symbol, p, n, ct), r => r.Date);
 
+        if (partial != null)
+            _logger.LogWarning("partial backfill {Symbol}: {Coverage}", symbol, partial);
+
         var incoming = DailyFlowMerger.Join(foreign, prop, market);
         var merged = DailyFlowMerger.MergeInto(existing?.Bars ?? Array.Empty<DailyFlowBar>(), incoming, Repositories.DailyFlowStore.MaxBars);
         await _store.SaveAsync(new DailyFlowSeries(symbol, now.UtcDateTime, merged)
         {
-            BackfillVersion = backfill ? CurrentBackfillVersion : existing?.BackfillVersion ?? CurrentBackfillVersion
+            BackfillVersion = backfill ? (partial == null ? CurrentBackfillVersion : PartialBackfillVersion) : existing?.BackfillVersion ?? CurrentBackfillVersion
         }, ct);
         return calls;
     }
