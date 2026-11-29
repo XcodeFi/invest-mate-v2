@@ -2,6 +2,18 @@
 
 ---
 
+## [v2.131.0] — 2026-11-29 · Kịch bản hiện tại so với lịch sử
+
+### Tính năng mới
+
+- Thẻ **"Kịch bản hiện tại so với lịch sử"** ở nhóm **Tổng hợp** (trang Thị trường và Dòng thời gian mã): mã đang ở kịch bản nào ngay bây giờ (vừa vượt đỉnh 20 hoặc 55 phiên, bẫy tăng giá, vừa thủng đáy 20 phiên, bẫy giảm giá; tối đa hai, mới nhất trước), kèm **mức làm kịch bản sai** luôn được in ra và chính là mức cắt lỗ của phép mô phỏng lịch sử. Bẫy giảm được nhận ra ngay ở phiên lấy lại, sớm hơn mốc trên biểu đồ (vốn chỉ hiện sau 5 phiên).
+- Số liệu lịch sử **có điều kiện**: chỉ tính những lần cùng kịch bản và cùng nhóm tuổi (đúng phiên tín hiệu, hoặc đã qua 1 đến 5 phiên mà kịch bản còn nguyên), nên không còn thiên lệch người sống sót như khi dùng con số chung của mọi lần vượt đỉnh. Kịch bản tăng: ba kết cục (đạt +2R từ giá vào, chạm mức sai, hết hạn) kèm khoảng tin cậy 95% theo số cụm ngày; kịch bản giảm: đổi giá sau 5, 10, 20 phiên, mức giảm thêm tối đa. Chỉ hiện % khi đủ 30 lần độc lập và 30 cụm; không có xác suất, dự đoán hay kết luận chung.
+- Các lần trước của **chính mã** ở cùng kịch bản: chỉ đếm và liệt kê ngày (quá ít để tính tỉ lệ); bấm một ngày để đưa biểu đồ tới quanh ngày đó.
+- **MCP**: `get_technical_analysis` có thêm `currentScenario` với đủ căn cứ để trợ lý AI trích dẫn (định nghĩa chính xác, mức làm kịch bản sai, số liệu có điều kiện, các lần trước), danh sách trường được khoá chính xác; mô tả công cụ dặn rõ tần suất không phải xác suất hay dự đoán.
+- **Số liệu thật:** lần chạy back-test trực tiếp ngày 29/11/2026 trên 30 mã VN30 hiện tại (29/11/2023 đến 27/11/2026). Cả 10 dòng (5 kịch bản × 2 nhóm tuổi) đều đủ mẫu để hiện tỉ lệ (từ 30 lần độc lập và 30 cụm ngày); số trên thẻ truy được về đúng lần chạy này và có test ghim từng số.
+
+---
+
 ## [v2.130.2] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
 
 ### Sửa lỗi

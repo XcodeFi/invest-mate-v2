@@ -370,6 +370,36 @@ Trên biểu đồ (trang Thị trường và Dòng thời gian mã) có thể c
 - Cửa sổ 20 phiên, 5 phiên xác nhận, 20 phiên nghỉ và cách đặt cắt lỗ là **ngưỡng mặc định có thể chỉnh**, không phải luật của một tác giả nào.
 - Chỉ dò trên giá **đã điều chỉnh**; khi nguồn chỉ có giá chưa điều chỉnh thì không có mốc (một cú gap do chia tách sẽ tạo "bẫy" giả).
 
+## Kịch bản hiện tại so với lịch sử
+
+Dưới biểu đồ, ở nhóm **Tổng hợp** (trang Thị trường và Dòng thời gian mã) có thẻ **"Kịch bản hiện tại so với lịch sử"**. Thẻ cho biết mã **đang ở kịch bản nào ngay bây giờ** và **những lần trước ở đúng kịch bản đó đã diễn ra thế nào**. Đây là **tần suất lịch sử, không phải xác suất, không phải dự đoán** và không phải tín hiệu mua hay bán; thẻ không có kết luận chung.
+
+**Các kịch bản (tối đa hai, mới nhất trước)**
+- **Vừa vượt đỉnh 20 hoặc 55 phiên:** giá đóng cửa vượt đỉnh cao nhất của 20 hoặc 55 phiên trước (nến vượt đầu tiên) và chưa có phiên nào đóng cửa trở lại dưới đỉnh đó. Theo dõi 5 phiên.
+- **Bẫy tăng giá (phá vỡ thất bại):** vừa vượt đỉnh 20 phiên rồi đóng cửa trở lại dưới đỉnh đó trong 5 phiên.
+- **Vừa thủng đáy 20 phiên:** đóng cửa thủng đáy thấp nhất của 20 phiên trước và chưa đóng cửa lại trên đáy đó. Theo dõi 5 phiên.
+- **Bẫy giảm giá:** thủng đáy 20 phiên rồi đóng cửa lại trên đáy đó trong 5 phiên. Tín hiệu là phiên lấy lại, biết ngay ở phiên đó (mốc trên biểu đồ chỉ hiện sau 5 phiên, nên thẻ này cho thấy sớm hơn).
+- Không ở kịch bản nào thì thẻ nói rõ lý do (chưa đủ 56 phiên, giá chưa điều chỉnh, phiên cuối đã cũ, hoặc đơn giản là hiện không có kịch bản nào có thống kê).
+
+**Dấu so sánh ở biên.** Phép so sánh dùng dấu CHẶT: đóng cửa đúng bằng đỉnh (hoặc đáy) trước đó chưa phải vượt (thủng), và đóng cửa đúng bằng đỉnh (đáy) đó sau tín hiệu cũng không làm kịch bản hết hiệu lực hay thành bẫy. Phần trăm làm tròn một chữ số lẻ, nửa thì làm tròn lên (1,25% hiện 1,3%). Hai điểm này gắn với số liệu lịch sử: đổi thì phải chạy lại phép mô phỏng.
+
+**Mức làm kịch bản sai: luôn được in ra.** Ví dụ "Kịch bản sai (thành bẫy tăng giá) nếu đóng cửa dưới 100,4". Đây cũng chính là mức cắt lỗ mà phép mô phỏng lịch sử dùng, nên con số trên thẻ và con số trong thống kê là một.
+
+**Số liệu lịch sử có điều kiện.** Chỉ tính những lần **cùng kịch bản và cùng nhóm tuổi**: "đúng phiên tín hiệu" khác với "đã qua 1 đến 5 phiên mà kịch bản vẫn còn nguyên". Nhóm sau chỉ gồm những lần còn sống sót đến hôm đó, nên không trộn với con số chung của mọi lần vượt đỉnh (thẻ "Khi giá vượt đỉnh 20 / 55 phiên" ở nhóm Xu hướng).
+- **Kịch bản tăng (vượt đỉnh, bẫy giảm):** vào ở giá mở cửa phiên sau; R = giá vào trừ mức làm kịch bản sai; ba kết cục luôn hiện đủ: đạt +2R trước, chạm mức sai trước, hết hạn sau 20 phiên; kèm khoảng tin cậy 95% theo số cụm ngày và mức giảm bất lợi p50, p90.
+- **Kịch bản giảm (bẫy tăng, thủng đáy):** không có lệnh mua; thẻ hiện giá đóng cửa đổi bao nhiêu sau 5, 10, 20 phiên (p10, p50, p90), tỉ lệ đóng cửa dưới giá vào sau 10 phiên, mức giảm thêm tối đa trong 20 phiên (p50, p90). Với thủng đáy còn có tỉ lệ đã đóng cửa lại trên đáy trong 5 phiên (thành bẫy giảm).
+- Chỉ hiện % khi đủ **30 lần độc lập VÀ 30 cụm ngày**; dưới ngưỡng chỉ ghi số lần bằng lời ("chưa đủ mẫu để tính tỉ lệ"). Khi khoảng của "đạt +2R" và "chạm mức sai" chồng nhau, thẻ in "không có lợi thế rõ ràng".
+
+**Các lần trước của chính mã.** Thẻ liệt kê số lần và ngày mã này từng ở cùng kịch bản trong chuỗi giá đã lưu (khoảng 3 năm). Số lần quá ít nên **chỉ đếm, không tính tỉ lệ**. Bấm một ngày để đưa biểu đồ tới quanh ngày đó.
+
+**Giới hạn cần nhớ**
+- Số liệu lấy từ **rổ VN30 hiện tại**, gộp chung, không riêng mã; mã ngoài VN30 vẫn chỉ thấy số liệu của rổ này (thẻ có ghi chú).
+- Chỉ **một chu kỳ thị trường** (2023 đến 2026, phần lớn tăng giá), **thiên lệch sống sót** (mã đã rớt khỏi rổ không có mặt), các sự kiện **dồn cụm** theo ngày, và biên độ ±7% (bỏ qua lệnh khi giá mở cửa chạm trần). Số liệu quá 180 ngày thì thẻ cảnh báo cần chạy lại.
+- Chỉ dò trên giá **đã điều chỉnh** và đã bỏ nến đang hình thành.
+- Nhận định tăng giảm theo kỹ thuật nói chung vẫn xem ở **Tín hiệu tổng hợp**; thẻ này không thay thế nó.
+
+---
+
 ## Cách đọc kết hợp 5 bước
 
 ```
