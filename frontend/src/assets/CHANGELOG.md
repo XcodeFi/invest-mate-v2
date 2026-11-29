@@ -2,6 +2,18 @@
 
 ---
 
+## [v2.134.0] — 2026-11-29 · Dòng tiền khối ngoại và tự doanh trên biểu đồ
+
+### Tính năng mới
+
+- Nhóm **💰 Dòng tiền** có thêm ba tầng: **khối ngoại ròng**, **tự doanh ròng** (cột xanh = mua ròng, đỏ = bán ròng) và **giá trị thoả thuận** (cột xám, không có hướng), bằng tỷ đồng, lấy từ kho dòng tiền đã lưu (không gọi nguồn khi xem).
+- Dòng ghi chú dưới biểu đồ nói rõ đây là **sự thật đã công bố** (không phải suy luận), dữ liệu đến ngày nào, và chỉ cho biết ai đã giao dịch chứ không cho biết ai đúng. Khối ngoại ròng thường lẫn ETF và cơ cấu chỉ số, tự doanh có thể là tạo lập thị trường: không phải tín hiệu mua.
+- Mã chưa có dữ liệu hoặc nguồn tạm không có thì chỉ hiện một dòng ghi chú, biểu đồ vẫn vẽ bình thường.
+- Hướng dẫn mới "Khối ngoại, tự doanh và thoả thuận" trong bảng hướng dẫn nhóm Dòng tiền và trang Help.
+- **MCP**: `get_technical_series` thêm `foreignNetVal`, `propNetVal`, `putThroughVal` (đồng đầy đủ, chưa điều chỉnh, ngày thiếu là null) cùng `flowStatus`, `flowAsOf`, `flowNote`.
+
+---
+
 ## [v2.133.0] — 2026-11-29 · Kế hoạch: mục đích Core/Experiment và ảnh chụp tâm trạng, Kelly lúc khoá
 
 ### Tính năng mới

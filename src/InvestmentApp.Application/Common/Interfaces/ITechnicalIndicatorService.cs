@@ -68,6 +68,24 @@ public class TechnicalSeriesResult
     public List<decimal?> Donchian55High { get; set; } = new();
     public List<decimal?> Donchian55Low { get; set; } = new();
     public List<decimal?> ExitLow10 { get; set; } = new();
+
+    /// <summary>
+    /// Dòng tiền đã CÔNG BỐ (sự thật, không phải suy luận) ghép theo ngày với <see cref="Dates"/> từ kho (FIFO #18 F2a). Ba mảng cùng độ dài với Dates,
+    /// bằng ĐỒNG ĐẦY ĐỦ và CHƯA điều chỉnh: ngày thiếu ở một phía là null (không bao giờ là 0). Khối ngoại ròng và tự doanh ròng dương = mua ròng.
+    /// </summary>
+    public List<decimal?> ForeignNetVal { get; set; } = new();
+    public List<decimal?> PropNetVal { get; set; } = new();
+    /// <summary>Giá trị giao dịch thoả thuận (không chia hướng mua bán).</summary>
+    public List<decimal?> PutThroughVal { get; set; } = new();
+
+    /// <summary>"ok" = có dòng tiền ghép được; "none" = mã chưa có dữ liệu dòng tiền; "unavailable" = kho đọc lỗi (biểu đồ vẫn vẽ, ẩn êm phần này).</summary>
+    public string FlowStatus { get; set; } = "none";
+
+    /// <summary>Ngày cuối của dữ liệu dòng tiền đã lưu ("dữ liệu dòng tiền đến ngày X"); null khi FlowStatus khác "ok".</summary>
+    public DateTime? FlowAsOf { get; set; }
+
+    /// <summary>Lưu ý bắt buộc khi trích dẫn dòng tiền (chỉ có khi FlowStatus = "ok"): đây là ai đã giao dịch, không phải ai đúng.</summary>
+    public string? FlowNote { get; set; }
 }
 
 public class TechnicalAnalysisResult

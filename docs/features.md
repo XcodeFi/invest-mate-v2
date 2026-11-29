@@ -1859,6 +1859,13 @@ Lịch 2026 seed sẵn 12 phiên: 01/01; 16–20/02 (Tết Bính Ngọ); 27/04; 
 
 ---
 
+## Dòng tiền khối ngoại và tự doanh trên biểu đồ (FIFO #18 F2a, 2026-11-29)
+
+- Nhóm **💰 Dòng tiền** (trang Thị trường và Dòng thời gian mã) có thêm ba tầng ở cuối khi kho có dữ liệu: **Khối ngoại ròng** và **Tự doanh ròng** (cột xanh = mua ròng, đỏ = bán ròng) và **Thoả thuận** (cột xám, không có hướng), đều bằng tỷ đồng; dòng ghi chú nói rõ đây là SỰ THẬT đã công bố, dữ liệu đến ngày nào, và chỉ cho biết ai đã giao dịch chứ không cho biết ai đúng.
+- Mã chưa có dữ liệu hoặc nguồn tạm không có: một dòng ghi chú êm, biểu đồ vẫn vẽ bình thường. Có hơn 4 tầng thì mỗi tầng co tối thiểu 40px để khối dính vẫn vừa màn hình.
+- MCP: `get_technical_series` thêm `foreignNetVal`, `propNetVal`, `putThroughVal`, `flowStatus`, `flowAsOf`, `flowNote` (30 chuỗi). Chưa có phát hiện phân kỳ, thẻ hay tham chiếu (F2b, sau hiệu chỉnh).
+- Hướng dẫn "Khối ngoại, tự doanh và thoả thuận" trong bảng hướng dẫn nhóm Dòng tiền và tệp Help Phân tích thị trường.
+
 ## Giao diện sáng/tối (2026-11-28)
 
 Ứng dụng mở ở **chế độ tối** theo mặc định; nút ☀️/🌙 trên header đổi qua lại và nhớ lựa chọn trên trình duyệt (localStorage). Lớp giao diện toàn cục `dark-theme.css` ánh xạ các màu sáng của Tailwind; biểu đồ nến và Chart.js đổi màu theo. Chế độ sáng giữ nguyên. Xem `docs/architecture.md` (ThemeService) và CHANGELOG v2.111.0.
