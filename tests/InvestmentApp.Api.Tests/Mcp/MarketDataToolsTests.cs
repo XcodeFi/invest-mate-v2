@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using InvestmentApp.Application.MarketData.Patterns;
+using InvestmentApp.Application.MarketData.Scenarios;
 using InvestmentApp.Api.Mcp;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.MarketData.Queries.GetMarketOverview;
@@ -670,5 +671,106 @@ public class MarketDataToolsTests
         desc.Should().Contain("khoảng Wilson 95% low95/high95 tính theo số cụm chứ không theo số sự kiện");
         desc.Should().Contain("một chu kỳ thị trường").And.Contain("sống sót").And.Contain("±7%");
         desc.Should().Contain("isStale");
+    }
+
+    // ---------------- kịch bản hiện tại (currentScenario)
+
+    private static List<StockPriceData> ScenarioBars(params decimal[] closes) =>
+        closes.Select((c, i) => new StockPriceData
+        {
+            Symbol = "FPT", Date = new DateTime(2026, 11, 27).AddDays(i - (closes.Length - 1)), Open = c, High = c * 1.004m, Low = c * 0.996m, Close = c, Volume = 1000, IsAdjusted = true
+        }).ToList();
+
+    private static decimal[] Flat60(params decimal[] tail) => Enumerable.Repeat(100m, 60).Concat(tail).ToArray();
+
+    private static ScenarioSnapshot ScenarioSnap() => new(new DateTime(2026, 11, 28), new DateTime(2023, 11, 29), new DateTime(2026, 11, 27), "30 mã VN30 hiện tại", new[]
+    {
+        new ScenarioRowRaw("breakout-55", "0", 100, 40, 1, 2, new BullishRaw(20, 30, 50, new ExcursionRaw(1.1, 4.4), new ExcursionRaw(2.2, 8.8)), null),
+        new ScenarioRowRaw("failed-breakout", "0", 100, 40, 1, 2, null,
+            new BearishRaw(new[] { new ForwardRaw(5, -4.1, -0.6, 3.2), new ForwardRaw(10, -6.5, -1.2, 5.0), new ForwardRaw(20, -9.8, -2.4, 7.7) }, 40, new ExcursionRaw(3.3, 9.9), null)),
+    });
+
+    private async Task<JsonObject> ScenarioJson(List<StockPriceData> bars)
+    {
+        var card = CurrentScenarioBuilder.Build("FPT", bars, new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero), ScenarioSnap());
+        McpTestContext.Capture<TechnicalAnalysisResult, GetTechnicalAnalysisQuery>(_mediator, out _, new TechnicalAnalysisResult { Symbol = "FPT", CurrentScenario = card });
+        var result = await MarketDataTools.GetTechnicalAnalysis("FPT", _mediator.Object, CancellationToken.None);
+        return result["currentScenario"]!.AsObject();
+    }
+
+    private static string[] Keys(JsonNode n) => n.AsObject().Select(kv => kv.Key).ToArray();
+
+    [Fact]
+    public async Task get_technical_analysis_carries_a_bullish_current_scenario_with_exact_key_sets()
+    {
+        var c = await ScenarioJson(ScenarioBars(Flat60(103m)));
+
+        Keys(c).Should().BeEquivalentTo("label", "asOfDate", "isVn30", "states", "caveats", "disclaimer");
+        var s = c["states"]!.AsArray().Single()!;
+        Keys(s).Should().BeEquivalentTo("key", "titleVi", "definition", "signalDate", "ageSessions", "bucket", "level", "invalidationLevel", "invalidationRule",
+            "sessionsLeftInWindow", "historicalMatch", "ownEpisodes");
+        (s["key"]!.GetValue<string>(), s["invalidationLevel"]!.GetValue<decimal>(), s["bucket"]!.GetValue<string>()).Should().Be(("breakout-55", 100.4m, "0"));
+        s["invalidationRule"]!.GetValue<string>().Should().Contain("100,4");
+        var m = s["historicalMatch"]!;
+        Keys(m).Should().BeEquivalentTo("label", "bucket", "universe", "runDate", "windowStart", "windowEnd", "isStale", "episodes", "clusters", "ratesShown",
+            "outcomes", "noClearEdge", "noClearEdgeText", "adverseExcursion", "forwardChanges");
+        Keys(m["outcomes"]!.AsArray()[0]!).Should().BeEquivalentTo("key", "labelVi", "count", "pct", "low95", "high95");
+        Keys(m["adverseExcursion"]!).Should().BeEquivalentTo("labelVi", "twoSessions", "wholeTrade");
+        Keys(s["ownEpisodes"]!).Should().BeEquivalentTo("count", "dates", "note");
+    }
+
+    [Fact]
+    public async Task get_technical_analysis_carries_a_bearish_current_scenario_with_exact_key_sets()
+    {
+        var c = await ScenarioJson(ScenarioBars(Flat60(103m, 104m, 100m)));   // bẫy tăng giá
+
+        var s = c["states"]!.AsArray().Single()!;
+        s["key"]!.GetValue<string>().Should().Be("failed-breakout");
+        var m = s["historicalMatch"]!;
+        Keys(m).Should().BeEquivalentTo("label", "bucket", "universe", "runDate", "windowStart", "windowEnd", "isStale", "episodes", "clusters", "ratesShown",
+            "outcomes", "noClearEdge", "forwardChanges", "closedBelowEntryAt10", "maxFurtherDrop");
+        Keys(m["forwardChanges"]!.AsArray()[0]!).Should().BeEquivalentTo("sessions", "labelVi", "p10", "p50", "p90");
+        Keys(m["maxFurtherDrop"]!).Should().BeEquivalentTo("p50", "p90");
+        m["forwardChanges"]!.AsArray().Select(f => f!["sessions"]!.GetValue<int>()).Should().Equal(5, 10, 20);
+        m["outcomes"]!.AsArray().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task get_technical_analysis_with_no_scenario_carries_the_reason_and_no_states()
+    {
+        var c = await ScenarioJson(ScenarioBars(Enumerable.Repeat(100m, 70).ToArray()));
+
+        Keys(c).Should().BeEquivalentTo("label", "asOfDate", "isVn30", "reason", "reasonText", "states", "caveats", "disclaimer");
+        (c["reason"]!.GetValue<string>(), c["states"]!.AsArray().Count).Should().Be(("no-scenario", 0));
+    }
+
+    [Fact]
+    public async Task get_technical_analysis_without_a_scenario_card_omits_the_field()
+    {
+        McpTestContext.Capture<TechnicalAnalysisResult, GetTechnicalAnalysisQuery>(_mediator, out _, new TechnicalAnalysisResult { Symbol = "FPT" });
+
+        var result = await MarketDataTools.GetTechnicalAnalysis("FPT", _mediator.Object, CancellationToken.None);
+
+        result.AsObject().ContainsKey("currentScenario").Should().BeFalse();
+    }
+
+    [Fact]
+    public void the_technical_analysis_tool_description_tells_the_agent_how_to_cite_the_current_scenario_and_its_limits()
+    {
+        var desc = ((System.ComponentModel.DescriptionAttribute)typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.GetTechnicalAnalysis))!
+            .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
+
+        desc.Should().Contain("Trường currentScenario");
+        desc.Should().Contain("breakout-20, breakout-55").And.Contain("failed-breakout = bẫy tăng giá").And.Contain("breakdown-20").And.Contain("bear-trap = bẫy giảm giá");
+        desc.Should().Contain("invalidationLevel kèm invalidationRule (HÃY TRÍCH mức làm kịch bản sai khi nhận định)");
+        desc.Should().Contain("historicalMatch là tần suất lịch sử CÓ ĐIỀU KIỆN của những lần cùng key và cùng bucket");
+        desc.Should().Contain("dưới ngưỡng chỉ có countsText");
+        desc.Should().Contain("ownEpisodes là số lần và ngày các lần trước của CHÍNH mã");
+        desc.Should().Contain("quá ít để tính tỉ lệ, chỉ nêu số lần");
+        desc.Should().Contain("KHÔNG phải xác suất và KHÔNG phải dự đoán");
+        desc.Should().Contain("đừng nói 'khả năng X%'");
+        desc.Should().Contain("isVn30 = false thì số liệu vẫn là của rổ VN30");
+        desc.Should().Contain("reason (no-scenario, insufficient-history, unadjusted, stale)");
+        desc.Should().Contain("overallSignal");
     }
 }
