@@ -208,3 +208,9 @@ Tóm tắt 3 trụ:
 - **Giới hạn phải nêu cùng mọi con số:** một giai đoạn thị trường (chủ yếu tăng), thiên lệch người sống sót (rổ VN30 hiện tại), biên độ ±7%. Rổ chỉ gồm VN30, gộp chung, không tách theo mã.
 
 - **Trend Template không có kết luận tổng (2026-11-28):** thẻ liệt kê từng tiêu chí Minervini với giá trị và khoảng cách, KHÔNG có "đạt/không đạt" chung hay đếm số tiêu chí (một huy hiệu đạt sẽ thành tín hiệu mua; xung đột với ưu tiên quản trị rủi ro). Tiêu chí RS luôn không tính vì xếp hạng phân vị 24hmoney/bộ sàng lọc không phải RS Rating của IBD. Kênh Donchian và đỉnh/đáy 52 tuần dùng các phiên TRƯỚC phiên hiện tại và 250 phiên cho "52 tuần"; thiếu phiên thì null (không 0). Chỉ tính trên chuỗi ĐÃ điều chỉnh: ngày chia tách/thưởng chưa điều chỉnh là cú tụt giả làm sai SMA, Donchian, 52 tuần và Trend Template (cùng quy tắc với bộ dò mô hình). Bài học nguồn: nhà đầu tư lão luyện chỉ ghi khi có nguồn; quy tắc thoát của Donchian khác nhau giữa các nguồn nên chỉ nêu quy tắc 4 tuần.
+
+### Bộ đệm chỉ nằm trong RAM + scale-to-zero (sàng lọc, 2026-11-28, ADR-0022)
+
+- Cloud Run `--min-instances=0`: mỗi instance mới (khởi động nguội hoặc nhân bản) mất sạch bộ đệm RAM nên lấy lại cả thị trường (~1.800 dòng, nhiều trang) từ nguồn; TTL "6 giờ lăn" cũng không bám phiên giao dịch (cuối tuần vẫn lấy lại). Bộ đệm có giá trị phải lưu bền và hạn theo phiên.
+- Cổng chất lượng phải so với bản tốt ĐÃ LƯU: nạp từ Mongo TRƯỚC khi quyết định lấy và TRƯỚC `Validate`, nếu không lần lấy 900 dòng sau khởi động nguội lọt qua (không có bản tốt để so). Chỉ ghi xuống Mongo sau khi qua cổng chất lượng, để bản hỏng không bao giờ thành bản tốt của instance sau.
+- Mongo là bản sao để khởi động nhanh, không phải nguồn sự thật: đọc/ghi lỗi thì ghi cảnh báo và đi tiếp. Múi giờ cố định UTC+7, không dùng `FindSystemTimeZoneById` (id khác nhau giữa Windows và Linux). Ngày lễ chưa mô hình hoá (chỉ làm lấy lại tối đa mỗi giờ).

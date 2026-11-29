@@ -244,7 +244,7 @@ public class MarketDataController : ControllerBase
 
     /// <summary>
     /// Sàng lọc cổ phiếu toàn thị trường theo tiêu chí (ADR-0020). Danh sách theo tiêu chí, không phải khuyến nghị, không điểm số, xếp theo bảng chữ cái.
-    /// Dữ liệu đệm 6 giờ; làm mới lỗi thì dùng bản tốt gần nhất (status = stale, tối đa 48 giờ, sau đó status = unavailable).
+    /// Dữ liệu đệm theo phiên (ADR-0022); làm mới lỗi thì dùng bản tốt gần nhất (status = stale) cho đến khi quá cũ, sau đó status = unavailable.
     /// </summary>
     [HttpGet("screener")]
     [ProducesResponseType(typeof(ScreenerResult), StatusCodes.Status200OK)]
