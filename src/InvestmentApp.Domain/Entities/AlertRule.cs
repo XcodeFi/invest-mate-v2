@@ -61,13 +61,16 @@ public class AlertRule : AggregateRoot
         Threshold = threshold;
         Channel = NormalizeChannel(channel);
         PortfolioId = portfolioId;
-        Symbol = symbol;
+        Symbol = NormalizeSymbol(symbol);
         IsActive = true;
         IsDeleted = false;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
         ThresholdSetAt = CreatedAt;
     }
+
+    /// <summary>Mã cổ phiếu luôn lưu dạng cắt khoảng trắng và viết hoa (" fpt" và "FPT" là cùng một mã khi gom giá và so khớp).</summary>
+    private static string? NormalizeSymbol(string? symbol) => symbol?.Trim().ToUpperInvariant();
 
     /// <summary>Email không có bộ gửi: chọn Email vẫn lưu và chạy như InApp.</summary>
     private static string NormalizeChannel(string? channel)
@@ -93,7 +96,7 @@ public class AlertRule : AggregateRoot
         if (threshold.HasValue) Threshold = threshold.Value;
         if (channel != null) Channel = NormalizeChannel(channel);
         if (isActive.HasValue) IsActive = isActive.Value;
-        if (symbol != null) Symbol = symbol;
+        if (symbol != null) Symbol = NormalizeSymbol(symbol);
         if (portfolioId != null) PortfolioId = portfolioId;
         UpdatedAt = DateTime.UtcNow;
         IncrementVersion();

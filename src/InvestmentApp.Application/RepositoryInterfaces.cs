@@ -188,7 +188,18 @@ public interface IAlertRuleRepository : IRepository<AlertRule>
     Task<IEnumerable<AlertRule>> GetByUserIdAsync(string userId, CancellationToken cancellationToken = default);
     Task<IEnumerable<AlertRule>> GetActiveByUserIdAsync(string userId, CancellationToken cancellationToken = default);
     Task<IEnumerable<AlertRule>> GetActiveAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ghi kết quả một lần đánh giá CHỈ khi quy tắc vẫn đúng như lúc được đánh giá (cùng ngưỡng, điều kiện và trạng thái lên đạn, chưa bị tắt hay xoá):
+    /// ghi có điều kiện thay cho ghi đè cả tài liệu, nên người dùng sửa quy tắc giữa lúc job chạy không bị ghi đè và quy tắc đặt lại không bắn hai lần.
+    /// Trả false khi quy tắc đã đổi (hoặc không còn): không ghi gì.
+    /// </summary>
+    Task<bool> TryApplyEvaluationAsync(string id, decimal expectedThreshold, string expectedCondition, bool expectedIsArmed,
+        AlertEvaluationState state, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Kết quả một lần đánh giá để ghi vào quy tắc: mốc và ghi chú lần kiểm tra, mốc bắn (null = không đổi) và trạng thái lên đạn sau đó.</summary>
+public sealed record AlertEvaluationState(DateTime CheckedAt, string Note, DateTime? LastTriggeredAt, bool IsArmed);
 
 public interface IAlertHistoryRepository : IRepository<AlertHistory>
 {

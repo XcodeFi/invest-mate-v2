@@ -122,6 +122,105 @@ public class PriceSnapshotJobAlertsTests
         _runner.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task symbols_that_differ_only_by_case_across_trades_rules_and_plans_are_fetched_once()
+    {
+        // Các thực thể tự chuẩn hoá mã khi tạo; dữ liệu cũ trong kho thì chưa chắc: đặt thẳng giá trị chưa chuẩn hoá để thử đúng bước gom mã của job
+        static T Raw<T>(T entity, string symbol) { typeof(T).GetProperty("Symbol")!.SetValue(entity, symbol); return entity; }
+        _trades.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new[] { Raw(TradeOf("FPT"), "Fpt") });
+        _alertRules.Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new[] { Raw(PriceRule("FPT"), "fpt"), Raw(PriceRule("FPT"), " FPT ") });
+        var plan = Raw(PlanOf("FPT"), "fPt"); plan.MarkReady();
+        _plans.Setup(r => r.GetOpenForPricesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new[] { plan });
+
+        var result = await Sut().RunAsync();
+
+        _fetched.Should().HaveCount(1, "fpt, FPT và Fpt là cùng một mã");
+        result.SymbolsFetched.Should().Be(1);
+    }
+
+    // ---------- chia lô và mã rác
+
+    private readonly List<int> _batchSizes = new();
+
+    private void TrackBatches()
+        => _market.Setup(m => m.GetBatchPricesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> s, CancellationToken _) =>
+            {
+                var list = s.ToList();
+                _batchSizes.Add(list.Count);
+                return Task.FromResult(list.ToDictionary(x => x, x => new StockPriceData { Symbol = x, Date = DateTime.UtcNow.Date, Open = 1, High = 1, Low = 1, Close = 1, Volume = 1 }));
+            });
+
+    private static Trade[] Trades(int n) => Enumerable.Range(1, n).Select(i => TradeOf($"S{i:00}")).ToArray();
+
+    [Theory]
+    [InlineData(1, new[] { 1 })]
+    [InlineData(10, new[] { 10 })]
+    [InlineData(11, new[] { 10, 1 })]
+    [InlineData(25, new[] { 10, 10, 5 })]
+    public async Task prices_are_requested_in_batches_of_at_most_10_symbols(int count, int[] expected)
+    {
+        TrackBatches();
+        _trades.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Trades(count));
+
+        var result = await Sut().RunAsync();
+
+        _batchSizes.Should().Equal(expected);
+        result.SymbolsFetched.Should().Be(count);
+        result.PricesPersisted.Should().Be(count, "mọi lô đều được lưu");
+    }
+
+    [Fact]
+    public async Task one_junk_symbol_does_not_fail_the_batch_the_others_still_get_their_prices()
+    {
+        var calls = new List<string[]>();
+        _market.Setup(m => m.GetBatchPricesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> s, CancellationToken _) =>
+            {
+                var list = s.ToArray(); calls.Add(list);
+                if (list.Contains("@@JUNK")) throw new InvalidOperationException("mã không hợp lệ");
+                return Task.FromResult(list.ToDictionary(x => x, x => new StockPriceData { Symbol = x, Date = DateTime.UtcNow.Date, Open = 1, High = 1, Low = 1, Close = 1, Volume = 1 }));
+            });
+        _trades.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new[] { TradeOf("FPT"), TradeOf("VNM") });
+        _alertRules.Setup(r => r.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new[] { PriceRule("@@JUNK") });
+
+        var result = await Sut().RunAsync();
+
+        result.PricesPersisted.Should().Be(2, "FPT và VNM vẫn có giá");
+        _priceRepo.Verify(p => p.UpsertAsync(It.Is<StockPrice>(x => x.Symbol == "FPT"), It.IsAny<CancellationToken>()), Times.Once);
+        _priceRepo.Verify(p => p.UpsertAsync(It.Is<StockPrice>(x => x.Symbol == "VNM"), It.IsAny<CancellationToken>()), Times.Once);
+        _priceRepo.Verify(p => p.UpsertAsync(It.Is<StockPrice>(x => x.Symbol == "@@JUNK"), It.IsAny<CancellationToken>()), Times.Never, "mã rác không có giá: quy tắc của nó sẽ báo no_price");
+        _runner.Verify(r => r.RunAsync(It.IsAny<CancellationToken>()), Times.Once, "phần cảnh báo vẫn chạy");
+    }
+
+    [Fact]
+    public async Task a_failing_batch_is_retried_symbol_by_symbol_so_only_the_junk_one_is_lost_within_a_full_batch_of_ten()
+    {
+        _market.Setup(m => m.GetBatchPricesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> s, CancellationToken _) =>
+            {
+                var list = s.ToArray();
+                if (list.Contains("S03")) throw new InvalidOperationException("mã hỏng");
+                return Task.FromResult(list.ToDictionary(x => x, x => new StockPriceData { Symbol = x, Date = DateTime.UtcNow.Date, Open = 1, High = 1, Low = 1, Close = 1, Volume = 1 }));
+            });
+        _trades.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Trades(10));
+
+        var result = await Sut().RunAsync();
+
+        result.PricesPersisted.Should().Be(9, "9 mã tốt trong cùng lô vẫn có giá");
+    }
+
+    [Fact]
+    public async Task a_cancelled_request_during_the_price_fetch_is_not_swallowed_by_the_junk_fallback()
+    {
+        using var cts = new CancellationTokenSource();
+        _market.Setup(m => m.GetBatchPricesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> _, CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.FromResult(new Dictionary<string, StockPriceData>()); });
+        _trades.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Trades(3));
+
+        await FluentActions.Awaiting(() => Sut().RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
     // ---------- chạy cảnh báo
 
     [Fact]
@@ -188,4 +287,13 @@ public class PriceSnapshotJobAlertsTests
     [Fact]
     public void the_default_alert_deadline_is_60_seconds()
         => PriceSnapshotJobService.DefaultAlertTimeout.Should().Be(TimeSpan.FromSeconds(60));
+
+    [Fact]
+    public void a_job_built_without_an_explicit_alert_timeout_uses_that_default()
+    {
+        var field = typeof(PriceSnapshotJobService).GetField("_alertTimeout", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+        field.GetValue(Sut()).Should().Be(PriceSnapshotJobService.DefaultAlertTimeout);
+        field.GetValue(Sut(alertTimeout: TimeSpan.FromSeconds(5))).Should().Be(TimeSpan.FromSeconds(5));
+    }
 }

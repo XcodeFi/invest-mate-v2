@@ -17,13 +17,16 @@ public class AlertRuleRunnerTests
     private readonly Mock<IAlertEvaluationService> _eval = new();
     private readonly Mock<IAlertHistoryRepository> _history = new();
     private readonly List<AlertHistory> _written = new();
-    private readonly List<AlertRule> _updated = new();
+    private readonly List<(string Id, decimal Threshold, string Condition, bool Armed, AlertEvaluationState State)> _applied = new();
+    private readonly List<string> _order = new();
+    private bool _claimOk = true;
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 9, 30, 0, TimeSpan.Zero);
 
     public AlertRuleRunnerTests()
     {
-        _history.Setup(h => h.AddAsync(It.IsAny<AlertHistory>(), It.IsAny<CancellationToken>())).Callback<AlertHistory, CancellationToken>((h, _) => _written.Add(h)).Returns(Task.CompletedTask);
-        _rules.Setup(r => r.UpdateAsync(It.IsAny<AlertRule>(), It.IsAny<CancellationToken>())).Callback<AlertRule, CancellationToken>((r, _) => _updated.Add(r)).Returns(Task.CompletedTask);
+        _history.Setup(h => h.AddAsync(It.IsAny<AlertHistory>(), It.IsAny<CancellationToken>())).Callback<AlertHistory, CancellationToken>((h, _) => { _written.Add(h); _order.Add("history"); }).Returns(Task.CompletedTask);
+        _rules.Setup(r => r.TryApplyEvaluationAsync(It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<AlertEvaluationState>(), It.IsAny<CancellationToken>()))
+            .Returns((string id, decimal t, string c, bool a, AlertEvaluationState st, CancellationToken _) => { _applied.Add((id, t, c, a, st)); _order.Add("claim"); return Task.FromResult(_claimOk); });
     }
 
     private AlertRuleRunner Sut() => new(_rules.Object, _eval.Object, _history.Object, NullLogger<AlertRuleRunner>.Instance, new FakeTime(Now));
@@ -58,7 +61,13 @@ public class AlertRuleRunnerTests
         _written[0].CurrentValue.Should().Be(13_000m);
         rule.IsArmed.Should().BeFalse();
         rule.LastTriggeredAt.Should().NotBeNull();
-        _updated.Should().Contain(rule);
+        var claim = _applied.Should().ContainSingle().Subject;
+        claim.Id.Should().Be(rule.Id);
+        claim.State.IsArmed.Should().BeFalse("bắn xong thì tắt đạn");
+        claim.State.LastTriggeredAt.Should().Be(Now.UtcDateTime);
+        claim.State.CheckedAt.Should().Be(Now.UtcDateTime);
+        claim.State.Note.Should().Be("ok");
+        _rules.Verify(r => r.UpdateAsync(It.IsAny<AlertRule>(), It.IsAny<CancellationToken>()), Times.Never, "không ghi đè cả tài liệu nữa");
         summary.Should().Be(new AlertRunSummary(1, 1, 1, 0));
     }
 
@@ -75,7 +84,71 @@ public class AlertRuleRunnerTests
         rule.IsArmed.Should().BeTrue();
         rule.LastCheckedAt.Should().Be(Now.UtcDateTime);
         rule.LastCheckNote.Should().Be("ok");
-        _updated.Should().Contain(rule);
+        var claim = _applied.Should().ContainSingle().Subject;
+        claim.State.IsArmed.Should().BeTrue();
+        claim.State.LastTriggeredAt.Should().BeNull("không bắn thì không đổi mốc bắn");
+        claim.State.CheckedAt.Should().Be(Now.UtcDateTime);
+        claim.State.Note.Should().Be("ok");
+        claim.Armed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task the_conditional_write_is_keyed_on_the_threshold_condition_and_armed_state_that_were_evaluated()
+    {
+        var rule = new AlertRule("u1", "r", "PriceAlert", "Below", 9_100m, "InApp", symbol: "HHV");
+        Active(rule);
+        Evaluates("u1", Result(rule, false));
+
+        await Sut().RunAsync();
+
+        var claim = _applied.Should().ContainSingle().Subject;
+        claim.Threshold.Should().Be(9_100m);
+        claim.Condition.Should().Be("Below");
+        claim.Armed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task a_trigger_claims_the_rule_FIRST_and_writes_the_history_only_after_the_claim_matched()
+    {
+        var rule = Rule("u1");
+        Active(rule);
+        Evaluates("u1", Result(rule, true));
+
+        await Sut().RunAsync();
+
+        _order.Should().Equal("claim", "history");
+    }
+
+    [Fact]
+    public async Task when_the_user_changed_the_rule_mid_run_the_claim_misses_so_nothing_is_written_and_nothing_overwritten()
+    {
+        var rule = Rule("u1");
+        Active(rule);
+        Evaluates("u1", Result(rule, true));
+        _claimOk = false;   // người dùng đổi ngưỡng hoặc đặt lại giữa lúc job chạy: bộ lọc có điều kiện không khớp
+
+        var summary = await Sut().RunAsync();
+
+        _written.Should().BeEmpty("không ghi lịch sử khi không giành được quyền bắn");
+        _rules.Verify(r => r.UpdateAsync(It.IsAny<AlertRule>(), It.IsAny<CancellationToken>()), Times.Never);
+        rule.IsArmed.Should().BeTrue("bản trong bộ nhớ không bị coi là đã bắn");
+        rule.LastTriggeredAt.Should().BeNull();
+        summary.Triggered.Should().Be(0);
+        _order.Should().Equal("claim");
+    }
+
+    [Fact]
+    public async Task a_missed_claim_on_a_plain_check_is_skipped_quietly_and_the_run_goes_on()
+    {
+        var a = Rule("u1"); var b = Rule("u1", "VNM");
+        Active(a, b);
+        Evaluates("u1", Result(a, false), Result(b, true));
+        _claimOk = false;
+
+        var summary = await FluentActions.Awaiting(() => Sut().RunAsync()).Should().NotThrowAsync();
+
+        _applied.Should().HaveCount(2, "quy tắc sau vẫn được thử dù quy tắc trước trượt");
+        _written.Should().BeEmpty();
     }
 
     [Fact]
@@ -181,6 +254,40 @@ public class AlertRuleRunnerTests
 
         rule.IsArmed.Should().BeTrue();
         rule.LastTriggeredAt.Should().BeNull();
+        _applied.Should().HaveCount(2, "đã giành quyền bắn rồi mới lỗi ghi lịch sử: phải trả đạn lại ngay");
+        _applied[0].State.IsArmed.Should().BeFalse();
+        _applied[1].State.IsArmed.Should().BeTrue("bù lại: lên đạn lại để lần chạy sau thử lại");
+        _applied[1].Armed.Should().BeFalse("bù lại chỉ khớp quy tắc đang ở trạng thái đã tắt đạn do chính lượt này");
+        _applied[1].State.LastTriggeredAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task a_cancellation_after_the_claim_still_hands_the_shot_back_and_is_rethrown()
+    {
+        var rule = Rule("u1");
+        Active(rule);
+        Evaluates("u1", Result(rule, true));
+        using var cts = new CancellationTokenSource();
+        _history.Setup(h => h.AddAsync(It.IsAny<AlertHistory>(), It.IsAny<CancellationToken>()))
+            .Returns((AlertHistory _, CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.CompletedTask; });
+
+        await FluentActions.Awaiting(() => Sut().RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+
+        _applied.Should().HaveCount(2);
+        _applied[1].State.IsArmed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task a_cancellation_while_evaluating_the_LAST_user_is_rethrown_not_swallowed_as_a_per_user_failure()
+    {
+        var a = Rule("u1"); var b = Rule("u2", "VNM");
+        Active(a, b);
+        using var cts = new CancellationTokenSource();
+        Evaluates("u1", Result(a, false));
+        _eval.Setup(e => e.EvaluateAllAsync("u2", It.IsAny<CancellationToken>()))
+            .Returns((string _, CancellationToken ct) => { cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.FromResult<IReadOnlyList<AlertEvaluationResult>>(Array.Empty<AlertEvaluationResult>()); });
+
+        await FluentActions.Awaiting(() => Sut().RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
     }
 
     [Fact]

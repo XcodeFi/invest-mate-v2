@@ -184,7 +184,7 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
         _logger.LogInformation("Fetching prices for {Count} symbols: {Symbols}",
             symbols.Count, string.Join(", ", symbols.Take(10)));
 
-        var prices = await _marketData.GetBatchPricesAsync(symbols, cancellationToken);
+        var prices = await FetchPricesAsync(symbols, cancellationToken);
 
         var pricesPersisted = 0;
         foreach (var (symbol, data) in prices)
@@ -208,6 +208,41 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
             IndicesUpdated: indicesUpdated,
             StopLossTriggered: slTriggered,
             TargetsTriggered: targetTriggered);
+    }
+
+    /// <summary>Số mã tối đa mỗi lần gọi lấy giá hàng loạt (nhà cung cấp gọi song song không giới hạn, nên chia lô ở đây).</summary>
+    public const int PriceBatchSize = 10;
+
+    /// <summary>
+    /// Lấy giá theo lô <see cref="PriceBatchSize"/>. Một mã rác làm cả lô ném lỗi: lô đó được thử lại từng mã một để chỉ mã rác mất giá
+    /// (quy tắc của nó sẽ báo no_price), các mã còn lại vẫn có giá. Chỉ huỷ từ chính request mới được ném tiếp.
+    /// </summary>
+    private async Task<Dictionary<string, StockPriceData>> FetchPricesAsync(List<string> symbols, CancellationToken cancellationToken)
+    {
+        var prices = new Dictionary<string, StockPriceData>();
+        foreach (var batch in symbols.Chunk(PriceBatchSize))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                foreach (var (symbol, data) in await _marketData.GetBatchPricesAsync(batch, cancellationToken)) prices[symbol] = data;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Price batch of {Count} symbols failed; retrying them one by one", batch.Length);
+                foreach (var symbol in batch)
+                {
+                    try
+                    {
+                        foreach (var (key, data) in await _marketData.GetBatchPricesAsync(new[] { symbol }, cancellationToken)) prices[key] = data;
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                    catch (Exception single) { _logger.LogWarning(single, "No price for symbol {Symbol}; skipped", symbol); }
+                }
+            }
+        }
+        return prices;
     }
 
     private async Task<int> UpdateMarketIndicesAsync(CancellationToken cancellationToken)

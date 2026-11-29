@@ -294,6 +294,24 @@ public class AlertEvaluationServiceTests
     }
 
     [Fact]
+    public async Task a_split_and_a_bonus_share_with_the_same_ex_date_multiplier_and_amount_are_two_events_not_one()
+    {
+        var rule = PriceRule("Below", 12_500m);
+        typeof(AlertRule).GetProperty(nameof(AlertRule.ThresholdSetAt))!.SetValue(rule, Utc(2026, 11, 1));
+        Given(Me, rule);
+        OwnPortfolios(Me, "pf1");
+        _actions.Setup(a => a.GetByPortfolioIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                CorporateAction.StockSplit("pf1", Me, "HHV", 1m, 2m, Utc(2026, 11, 20), null),
+                CorporateAction.StockDividend("pf1", Me, "HHV", 1m, 2m, Utc(2026, 11, 20), null),   // cùng ngày, cùng hệ số, cùng (không có) tiền: chỉ khác Loại
+            });
+        PriceIs(Price("HHV", new DateTime(2026, 11, 30), 20_000m));
+
+        (await Sut().EvaluateAllAsync(Me)).Single().ThresholdValue.Should().Be(3_125m, "chia 2 rồi thưởng thêm 2: hai sự kiện khác loại đều được tính");
+    }
+
+    [Fact]
     public async Task a_rule_pointing_at_someone_elses_portfolio_falls_back_to_the_owners_own_portfolios_for_actions()
     {
         var rule = new AlertRule(Me, "x", "PriceAlert", "Below", 12_500m, "InApp", portfolioId: "pf-of-other", symbol: "HHV");

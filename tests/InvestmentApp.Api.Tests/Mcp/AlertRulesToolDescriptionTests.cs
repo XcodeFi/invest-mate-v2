@@ -17,7 +17,8 @@ public class AlertRulesToolDescriptionTests
 
         d.Should().Contain("KHÔNG theo dõi giá theo thời gian thực").And.Contain("mỗi lần job giá chạy")
             .And.Contain("MỘT lần").And.Contain("isArmed").And.Contain("rearm").And.Contain("lastCheckNote").And.Contain("stale")
-            .And.Contain("InApp").And.Contain("24hmoney");
+            .And.Contain("InApp").And.Contain("24hmoney")
+            .And.Contain("bằng giá đã lưu của phiên gần nhất, và giá cũ thì không bắn");
     }
 
     [Fact]

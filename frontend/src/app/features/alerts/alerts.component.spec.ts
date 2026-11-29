@@ -72,7 +72,7 @@ describe('AlertsComponent: cảnh báo trung thực (FIFO #25 PR-A)', () => {
     q('alert-rearm')!.click();
 
     expect(alerts.updateRule).toHaveBeenCalledOnceWith('r9', { rearm: true });
-    expect(notif.success).toHaveBeenCalled();
+    expect(notif.success).toHaveBeenCalledOnceWith('Thành công', 'Đã theo dõi lại cảnh báo');
     expect(alerts.getRules).toHaveBeenCalledTimes(2);
   });
 
@@ -98,6 +98,23 @@ describe('AlertsComponent: cảnh báo trung thực (FIFO #25 PR-A)', () => {
     const texts = all('alert-rule-check').map(n => n.textContent!);
     expect(texts[0]).toContain('chưa có giá của mã này');
     expect(texts[1]).toMatch(/^\s*Kiểm tra lúc \d{2}\/\d{2} \d{2}:\d{2}\s*$/);
+  });
+
+  it('the check text is exact for a fixed local timestamp, for every note', () => {
+    const at = new Date(2026, 10, 30, 9, 5).toISOString();   // 30/11 09:05 giờ máy, không phụ thuộc múi giờ
+    setup([
+      rule({ id: 'a', lastCheckedAt: at, lastCheckNote: 'stale' }),
+      rule({ id: 'b', lastCheckedAt: at, lastCheckNote: 'no_price' }),
+      rule({ id: 'c', lastCheckedAt: at, lastCheckNote: 'ok' }),
+      rule({ id: 'd', lastCheckedAt: at, lastCheckNote: 'not_applicable' }),
+    ]);
+
+    expect(all('alert-rule-check').map(n => n.textContent!.trim())).toEqual([
+      'Kiểm tra lúc 30/11 09:05: chưa có giá mới',
+      'Kiểm tra lúc 30/11 09:05: chưa có giá của mã này',
+      'Kiểm tra lúc 30/11 09:05',
+      'Kiểm tra lúc 30/11 09:05',
+    ]);
   });
 
   it('a never-checked rule says so instead of inventing a time', () => {

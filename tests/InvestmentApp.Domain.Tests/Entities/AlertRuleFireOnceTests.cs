@@ -158,4 +158,32 @@ public class AlertRuleFireOnceTests
         doc.Contains("EffectiveThresholdSetAt").Should().BeFalse();
         doc["IsArmed"].AsBoolean.Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData(" fpt", "FPT")]
+    [InlineData("vnm ", "VNM")]
+    [InlineData("  Hhv  ", "HHV")]
+    [InlineData("FPT", "FPT")]
+    public void the_symbol_is_trimmed_and_upper_cased_on_create(string typed, string stored)
+    {
+        var rule = new AlertRule("u1", "r", "PriceAlert", "Above", 100m, "InApp", symbol: typed);
+
+        rule.Symbol.Should().Be(stored);
+    }
+
+    [Fact]
+    public void the_symbol_is_trimmed_and_upper_cased_on_update_and_a_missing_one_stays_unchanged()
+    {
+        var rule = new AlertRule("u1", "r", "PriceAlert", "Above", 100m, "InApp", symbol: "FPT");
+
+        rule.Update(symbol: " vnm ");
+        rule.Symbol.Should().Be("VNM");
+
+        rule.Update(name: "đổi tên");
+        rule.Symbol.Should().Be("VNM", "không truyền mã thì giữ nguyên");
+    }
+
+    [Fact]
+    public void a_rule_without_a_symbol_keeps_it_null()
+        => new AlertRule("u1", "r", "DrawdownAlert", "Exceeds", 10m, "InApp", portfolioId: "p1").Symbol.Should().BeNull();
 }

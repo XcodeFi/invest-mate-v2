@@ -25,7 +25,7 @@ Người dùng tạo cảnh báo ("HHV vượt 12.5", trạng thái Active, kên
 - `AlertRule` thêm `IsArmed` (bắn một lần, `Rearm()`; đổi ngưỡng/điều kiện tự lên đạn lại), `ThresholdSetAt`, `LastCheckedAt`, `LastCheckNote`. Tài liệu cũ không có trường nào: lên đạn, chưa kiểm tra, không cần migration. Email chuẩn hoá thành InApp.
 - Chống giá cũ: giá phải thuộc phiên gần nhất đã kết thúc (`VietnamDate.LastCompletedSessionDate`: thứ Hai đến thứ Sáu, từ 15:30 giờ VN; ngày lễ chưa mô hình hoá), nếu không thì `stale` và không bắn.
 - Điều chỉnh ngưỡng bằng `CorporateActionAdjuster` từ `ThresholdSetAt`, chỉ với sự kiện của các danh mục của chính chủ quy tắc, cùng mã, bỏ trùng; chặn trên là hôm nay.
-- Ghi `AlertHistory` (đúng chủ quy tắc) trước, rồi mới tắt đạn. Nội dung có "Giá cập nhật lúc job dd/MM HH:mm". Nhãn giao diện "Đang theo dõi — kiểm tra mỗi lần job giá chạy" và dòng giải thích không phải thời gian thực.
+- Giành quyền bắn TRƯỚC: tắt đạn bằng một lệnh ghi có điều kiện (`TryApplyEvaluationAsync`, $set trên bộ lọc Id + ngưỡng + điều kiện + còn lên đạn + còn bật, chưa xoá), CHỈ khi giành được mới ghi `AlertHistory` (đúng chủ quy tắc); không khớp (người dùng sửa hay đặt lại giữa lúc job chạy) thì bỏ qua và lần chạy sau đánh giá trạng thái mới, nên không ghi đè chỉnh sửa của người dùng và không bắn hai lần. Ghi lịch sử lỗi sau khi đã tắt đạn thì trả đạn lại (có điều kiện). Phần bộ lọc Mongo là mã dán, không có test đơn vị. Nội dung có "Giá cập nhật lúc job dd/MM HH:mm". Nhãn giao diện "Đang theo dõi — kiểm tra mỗi lần job giá chạy" và dòng giải thích không phải thời gian thực.
 - Không Telegram, không liên kết kế hoạch, không đánh giá khi mở app (PR sau hoặc bỏ).
 
 ## Consequences
