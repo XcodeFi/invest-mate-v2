@@ -183,6 +183,15 @@ describe('HeaderComponent: thanh trên gọn, menu điện thoại đọc từ c
       expect(adminLink()!.textContent).toContain('Admin');
     });
 
+    it('the row shows the exact ADMIN badge and the exact label', () => {
+      token = jwt({ role: 'Admin' });
+      fixture.detectChanges();
+      openMobile();
+
+      expect(adminLink()!.querySelector('span')!.textContent!.trim()).toBe('ADMIN');
+      expect(adminLink()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('ADMIN Admin: công cụ quản trị');
+    });
+
     it('tapping the row closes the mobile menu', () => {
       token = jwt({ role: 'Admin' });
       fixture.detectChanges();
