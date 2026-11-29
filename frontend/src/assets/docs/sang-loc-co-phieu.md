@@ -41,9 +41,9 @@ Cờ dựa trên **xếp hạng tương đối**, không phải đánh giá rủ
 
 ## Đọc kết quả
 
-- **Mã đạt tiêu chí**: bảng chính. Bấm **Vì sao đạt** để xem từng tầng đã qua. Dòng HNX/UPCOM có ghi chú *chưa kiểm được danh sách cảnh báo*.
+- **Mã đạt tiêu chí**: bảng chính. Cột **Ngành (mã ICB)** ghi dạng **"Tên ngành (mã)"**, ví dụ "Ngân hàng (8301)"; mã chưa có tên thì chỉ ghi "(mã)" và rê chuột vào sẽ thấy "chưa có tên ngành" (tên chỉ được thêm khi đã đối chiếu với nguồn dữ liệu, không đoán theo chuẩn ICB; mã của nguồn không trùng chuẩn ICB 2019). Bấm **Vì sao đạt** để xem từng tầng đã qua. Dòng HNX/UPCOM có ghi chú *chưa kiểm được danh sách cảnh báo*.
 - **Chưa kiểm được trạng thái (HOSE)**: nếu không đọc được danh sách diện đặc biệt của HOSE, các mã HOSE qua mọi tầng được tách riêng ở đây và **không** xếp vào danh sách đạt, vì chưa biết chúng có bị cảnh báo hay không.
-- **Mã bị loại theo lý do** và **theo ngành**: để thấy tiêu chí đang loại nhiều nhất ở đâu, và có nghiêng về ngành nào không (ví dụ ROE ≥ 12% loại nhiều mã ngành xây dựng, bất động sản).
+- **Mã bị loại theo lý do** và **theo ngành** (cũng ghi dạng "Tên ngành (mã)"): để thấy tiêu chí đang loại nhiều nhất ở đâu, và có nghiêng về ngành nào không (ví dụ ROE ≥ 12% loại nhiều mã ngành xây dựng, bất động sản).
 - Dòng **"N mã bị loại vì định giá/chất lượng nhưng xu hướng tốt"**: những mã chỉ trượt tầng chất lượng hoặc trần P/E. Muốn xem thì bật "Bỏ qua tầng chất lượng" hoặc nới ROE.
 - **Vì sao mã X không có?**: nhập một mã để biết nó đạt, bị loại (kèm lý do) hay không có trong dữ liệu.
 

@@ -215,6 +215,11 @@ Tóm tắt 3 trụ:
 
 - **Trend Template không có kết luận tổng (2026-11-28):** thẻ liệt kê từng tiêu chí Minervini với giá trị và khoảng cách, KHÔNG có "đạt/không đạt" chung hay đếm số tiêu chí (một huy hiệu đạt sẽ thành tín hiệu mua; xung đột với ưu tiên quản trị rủi ro). Tiêu chí RS luôn không tính vì xếp hạng phân vị 24hmoney/bộ sàng lọc không phải RS Rating của IBD. Kênh Donchian và đỉnh/đáy 52 tuần dùng các phiên TRƯỚC phiên hiện tại và 250 phiên cho "52 tuần"; thiếu phiên thì null (không 0). Chỉ tính trên chuỗi ĐÃ điều chỉnh: ngày chia tách/thưởng chưa điều chỉnh là cú tụt giả làm sai SMA, Donchian, 52 tuần và Trend Template (cùng quy tắc với bộ dò mô hình). Bài học nguồn: nhà đầu tư lão luyện chỉ ghi khi có nguồn; quy tắc thoát của Donchian khác nhau giữa các nguồn nên chỉ nêu quy tắc 4 tuần.
 
+### Tên ngành của cột "Ngành" ở trang Sàng lọc (2026-11-29, v2.130.1)
+- **technical-filter chỉ trả mã** `icb_group` (không có tên) và mã của 24hmoney KHÔNG trùng chuẩn ICB 2019 (có mã 4 chữ số ở nhiều cấp: 1000…9000 là cấp một, 8301 là Ngân hàng, 2700/2770/2777 là cấp sâu hơn). Không đoán tên theo chuẩn ICB.
+- **Nguồn tên đã kiểm:** `group_industry` (cặp `icb_code`/`icb_name`) ở `/v2/ios/companies/index` của CHÍNH cổ phiếu đó. Luật đối chiếu: `icb_group` của mã mẫu phải BẰNG `icb_code` trong `group_industry` của nó, so sánh theo SỐ (`IcbNames.SameCode`: `0001` của technical-filter là dạng đệm 4 chữ số của `icb_code` `1` = Dầu khí; `0001` khác `1000`). Lần thu thập một lần (29/11/2026, 15 yêu cầu GET: 4 trang technical-filter + 11 mã, mỗi lần cách ≥ 2 giây, chỉ gửi header Accept như `HttpClient` của ứng dụng): 11 mã ngành thấy trong sàng lọc, cả 11 được đặt tên trong `IcbNames` (10 khớp nguyên văn; `0001` của BSR khớp theo số với `1` "Dầu khí", đã được người điều phối chốt).
+- **Cách thêm mã mới:** thêm vào `IcbNames.Verification` kèm mã cổ phiếu đã đối chiếu; test `IcbNamesSourceTests` đối chiếu bảng với tệp mẫu `finance_indicators.json` của nguồn thật.
+
 ### Bộ đệm chỉ nằm trong RAM + scale-to-zero (sàng lọc, 2026-11-28, ADR-0022)
 
 - Cloud Run `--min-instances=0`: mỗi instance mới (khởi động nguội hoặc nhân bản) mất sạch bộ đệm RAM nên lấy lại cả thị trường (~1.800 dòng, nhiều trang) từ nguồn; TTL "6 giờ lăn" cũng không bám phiên giao dịch (cuối tuần vẫn lấy lại). Bộ đệm có giá trị phải lưu bền và hạn theo phiên.
