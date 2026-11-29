@@ -225,12 +225,11 @@ builder.Services.AddScoped<IFlowTrackedSymbols, InvestmentApp.Infrastructure.Ser
 builder.Services.Configure<InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions>(builder.Configuration.GetSection(InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions.SectionName));
 builder.Services.AddHttpClient<IDailyFlowSource, InvestmentApp.Infrastructure.Services.Flow.CafefDailyFlowSource>(client =>
 {
-    // Địa chỉ gốc từ cấu hình (placeholder trong appsettings); thiếu hoặc chưa thay thì nguồn tắt, không phải lỗi khởi động.
-    var baseUrl = builder.Configuration["ExternalApis:Cafef:BaseUrl"];
-    if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)) client.BaseAddress = uri;
+    // Địa chỉ gốc từ cấu hình (placeholder trong appsettings); thiếu hoặc chưa thay thì nguồn tắt, không phải lỗi khởi động. Lý do cụ thể được log một lần lúc khởi động.
+    if (InvestmentApp.Infrastructure.Services.Flow.CafefSourceConfig.TryResolveBaseAddress(builder.Configuration["ExternalApis:Cafef:BaseUrl"], out var uri, out _)) client.BaseAddress = uri;
     client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("ExternalApis:Cafef:TimeoutSeconds", 15));
 });
-builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới sau 15:30 qua job giá, tắt bằng DailyFlow__Enabled=false
+builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới sau 15:30 qua job dòng tiền riêng (/internal/jobs/daily-flow), tắt bằng DailyFlow__Enabled=false
 builder.Services.AddScoped<ISignalSeriesWarmup, SignalSeriesWarmup>();   // lấy trước chuỗi giá VN30 qua job prices (S3), tắt bằng SignalWarmup__Enabled=false
 builder.Services.AddScoped<ISnapshotService, SnapshotService>();
 builder.Services.AddScoped<ICashFlowAdjustedReturnService, CashFlowAdjustedReturnService>();
@@ -290,6 +289,17 @@ builder.Services.AddHttpClient<InvestmentApp.Application.Interfaces.IScreenerDat
     client.Timeout = TimeSpan.FromSeconds(mdpConfig.GetValue<int>("TimeoutSeconds", 15));
 });
 builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IMarketScreenerService, InvestmentApp.Infrastructure.Services.Screener.MarketScreenerService>();
+
+// Bức tranh đắt/rẻ (ADR-0024): so nhóm ngành từ kho sàng lọc đang có trong bộ nhớ + LNST/doanh thu theo quý (24hmoney view=2, cùng BaseUrl, không thêm header),
+// lưu bền ở symbol_income_quarters, chỉ lấy cho đúng mã được hỏi.
+builder.Services.AddScoped<InvestmentApp.Application.Interfaces.ISymbolIncomeStore, InvestmentApp.Infrastructure.Repositories.SymbolIncomeStore>();
+builder.Services.AddHttpClient<InvestmentApp.Application.Interfaces.IIncomeHistorySource, InvestmentApp.Infrastructure.Services.Valuation.HmoneyIncomeHistorySource>(client =>
+{
+    client.BaseAddress = new Uri(mdpConfig["BaseUrl"]!);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+    client.Timeout = TimeSpan.FromSeconds(mdpConfig.GetValue<int>("TimeoutSeconds", 15));
+});
+builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IValuationPictureService, InvestmentApp.Infrastructure.Services.Valuation.ValuationPictureService>();
 
 // 24hmoney comprehensive data provider (for AI comprehensive analysis)
 builder.Services.AddHttpClient<InvestmentApp.Infrastructure.Services.Hmoney.HmoneyComprehensiveDataProvider>(client =>
@@ -353,6 +363,7 @@ builder.Services.AddOptions<InvestmentApp.Application.Common.SettlementOptions>(
 builder.Services.Configure<TradingFeesConfig>(builder.Configuration.GetSection("TradingFees"));
 builder.Services.AddScoped<IFeeConfiguration, FeeConfiguration>();
 builder.Services.AddScoped<IFeeCalculationService, FeeCalculationService>();
+builder.Services.AddScoped<InvestmentApp.Application.TradePlans.Services.PlanSnapshotCapture>();   // chụp MoodAtReady/KellyAtLock trước lần khớp đầu (FIFO #23 P1a, ADR-0025)
 builder.Services.AddScoped<IPerformanceMetricsService, PerformanceMetricsService>();
 builder.Services.AddScoped<IStrategyPerformanceService, StrategyPerformanceService>();
 builder.Services.AddScoped<IAlertEvaluationService, AlertEvaluationService>();
@@ -532,6 +543,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.Logger.LogInformation("{Message}", InvestmentApp.Infrastructure.Services.Flow.CafefSourceConfig.Describe(builder.Configuration["ExternalApis:Cafef:BaseUrl"]));
 
 // Seed template data on startup
 using (var scope = app.Services.CreateScope())

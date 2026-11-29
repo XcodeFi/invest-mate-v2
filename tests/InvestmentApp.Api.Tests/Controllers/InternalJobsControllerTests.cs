@@ -20,6 +20,7 @@ public class InternalJobsControllerTests
     private readonly Mock<ISnapshotService> _snapshotService = new();
     private readonly Mock<ICurrencyService> _currencyService = new();
     private readonly Mock<IScenarioEvaluationService> _scenarioService = new();
+    private readonly Mock<IDailyFlowWarmup> _flowWarmup = new();
     private readonly InternalJobsController _sut;
 
     public InternalJobsControllerTests()
@@ -29,6 +30,7 @@ public class InternalJobsControllerTests
             _snapshotService.Object,
             _currencyService.Object,
             _scenarioService.Object,
+            _flowWarmup.Object,
             NullLogger<InternalJobsController>.Instance);
     }
 
@@ -85,5 +87,86 @@ public class InternalJobsControllerTests
 
         var ok = result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().BeEquivalentTo(new { TriggeredCount = 2 });
+    }
+
+    [Fact]
+    public async Task RunDailyFlow_CallsTheWarmupOnce_AndReturnsItsOutcome()
+    {
+        var expected = new DailyFlowWarmupOutcome(Symbols: 8, Calls: 24, Note: "ok");
+        _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>())).ReturnsAsync(expected);
+
+        var result = await _sut.RunDailyFlow(CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>().Which.Value.Should().Be(expected);
+        _flowWarmup.Verify(w => w.RunAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _priceJob.VerifyNoOtherCalls();
+        _snapshotService.VerifyNoOtherCalls();
+    }
+
+    private InternalJobsController WithFlowTimeout(TimeSpan t) => new(
+        _priceJob.Object, _snapshotService.Object, _currencyService.Object, _scenarioService.Object,
+        _flowWarmup.Object, NullLogger<InternalJobsController>.Instance, t);
+
+    [Fact]
+    public void RunDailyFlow_DefaultDeadlineIsTheSameAsThePricesJobFlowTimeout()
+    {
+        InternalJobsController.FlowTimeout.Should().Be(InvestmentApp.Infrastructure.Services.PriceSnapshotJobService.DefaultFlowTimeout);
+    }
+
+    [Fact]
+    public void RunDailyFlow_WithoutAnExplicitTimeout_TheInstanceUsesTheDefault()
+    {
+        var field = typeof(InternalJobsController).GetField("_flowTimeout", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        field.Should().NotBeNull();
+        field!.GetValue(_sut).Should().Be(InvestmentApp.Infrastructure.Services.PriceSnapshotJobService.DefaultFlowTimeout);
+    }
+
+    [Fact]
+    public async Task RunDailyFlow_WhenTheWarmupOutlivesTheDeadline_Returns200WithTimedOutNote()
+    {
+        _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>()))
+            .Returns<CancellationToken>(async t => { await Task.Delay(Timeout.Infinite, t); return new DailyFlowWarmupOutcome(0, 0, "never"); });
+
+        var result = await WithFlowTimeout(TimeSpan.FromMilliseconds(50)).RunDailyFlow(CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().BeOfType<DailyFlowWarmupOutcome>().Which.Note.Should().Be("timed-out");
+    }
+
+    [Fact]
+    public async Task RunDailyFlow_WhenTheCallerCancelsDuringTheRun_Rethrows()
+    {
+        using var cts = new CancellationTokenSource();
+        _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>()))
+            .Returns<CancellationToken>(async t => { cts.Cancel(); await Task.Delay(Timeout.Infinite, t); return new DailyFlowWarmupOutcome(0, 0, "never"); });
+
+        var act = () => WithFlowTimeout(TimeSpan.FromHours(1)).RunDailyFlow(cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task RunDailyFlow_PropagatesCancellation()
+    {
+        _flowWarmup.Setup(w => w.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new OperationCanceledException());
+
+        var act = () => _sut.RunDailyFlow(new CancellationToken(true));
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public void Controller_RequiresTheGcpOidcSchemeAndPolicy_AndNothingIsAnonymous()
+    {
+        var type = typeof(InternalJobsController);
+        var authorize = type.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), inherit: true)
+            .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Should().ContainSingle().Subject;
+        authorize.AuthenticationSchemes.Should().Be(InvestmentApp.Api.Auth.GcpOidcExtensions.SchemeName);
+        authorize.Policy.Should().Be(InvestmentApp.Api.Auth.GcpOidcExtensions.PolicyName);
+
+        type.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute), inherit: true).Should().BeEmpty();
+        foreach (var m in type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
+            m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute), inherit: true).Should().BeEmpty($"{m.Name} must stay behind the scheduler policy");
     }
 }

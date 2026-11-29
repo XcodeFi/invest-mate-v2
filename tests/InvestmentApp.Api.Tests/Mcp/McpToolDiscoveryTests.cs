@@ -55,8 +55,12 @@ public class McpToolDiscoveryTests
         "get_signal_setups",
         // Sàng lọc cổ phiếu toàn thị trường (ADR-0020)
         "screen_stocks",
+        // Bức tranh đắt/rẻ một mã (ADR-0024)
+        "get_valuation_picture",
         // Tâm trạng tự chấm (ADR-0013): chỉ đọc lịch sử
-        "get_mood_history"
+        "get_mood_history",
+        // Routine hàng ngày: chỉ đọc, không tạo ngày
+        "get_daily_routine"
     };
 
     private static readonly string[] WriteTools =
@@ -119,12 +123,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_89_Tools()
+    public void Registers_All_91_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(89);
+        (ReadTools.Length + WriteTools.Length).Should().Be(91);
     }
 
     [Fact]
@@ -294,6 +298,7 @@ public class McpToolDiscoveryTests
         Required(schema["import_vn30"]).Should().BeEmpty();
         Required(schema["update_journal"]).Should().BeEquivalentTo(new[] { "id" });
         Required(schema["update_trade_plan"]).Should().BeEquivalentTo(new[] { "id" });
+        Required(schema["set_trade_plan_status"]).Should().BeEquivalentTo(new[] { "id", "status" }, "purpose/hypothesis là tuỳ chọn (FIFO #23 P1a)");
         // reason là tuỳ chọn ở tầng schema — bắt buộc hay không do entity quyết theo chiều dời SL,
         // nên đánh dấu required ở đây sẽ chặn cả trường hợp siết SL vốn không cần lý do.
         Required(schema["move_stop_loss"]).Should().BeEquivalentTo(new[] { "id", "newStopLoss" });

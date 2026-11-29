@@ -19,13 +19,16 @@ public class SwitchTemplateCommandHandler
 {
     private readonly IDailyRoutineRepository _routineRepo;
     private readonly IRoutineTemplateRepository _templateRepo;
+    private readonly IMoodCheckInRepository _moodRepo;
 
     public SwitchTemplateCommandHandler(
         IDailyRoutineRepository routineRepo,
-        IRoutineTemplateRepository templateRepo)
+        IRoutineTemplateRepository templateRepo,
+        IMoodCheckInRepository moodRepo)
     {
         _routineRepo = routineRepo;
         _templateRepo = templateRepo;
+        _moodRepo = moodRepo;
     }
 
     public async Task<DailyRoutineDto> Handle(SwitchTemplateCommand request, CancellationToken ct)
@@ -49,7 +52,7 @@ public class SwitchTemplateCommandHandler
             // Update in-place — preserves the document (no duplicate key issue)
             existing.ResetFromTemplate(template);
             await _routineRepo.UpdateAsync(existing, ct);
-            return GetOrCreateTodayRoutine.GetOrCreateTodayRoutineCommandHandler.MapToDto(existing);
+            return await RoutineDtoMapper.MapAsync(existing, _moodRepo, ct);
         }
 
         // Clean up any soft-deleted routine for today
@@ -60,6 +63,6 @@ public class SwitchTemplateCommandHandler
         // Create new
         var routine = DailyRoutine.CreateFromTemplate(request.UserId, today, template, 0, 0);
         await _routineRepo.AddAsync(routine, ct);
-        return GetOrCreateTodayRoutine.GetOrCreateTodayRoutineCommandHandler.MapToDto(routine);
+        return await RoutineDtoMapper.MapAsync(routine, _moodRepo, ct);
     }
 }

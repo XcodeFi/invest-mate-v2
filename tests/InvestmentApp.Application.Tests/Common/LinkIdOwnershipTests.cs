@@ -276,8 +276,8 @@ public class LinkIdOwnershipTests
         return t;
     }
 
-    private GetOrCreateTodayRoutineCommandHandler TodayHandler() => new(_routineRepo.Object, _templateRepo.Object);
-    private SwitchTemplateCommandHandler SwitchHandler() => new(_routineRepo.Object, _templateRepo.Object);
+    private GetOrCreateTodayRoutineCommandHandler TodayHandler() => new(_routineRepo.Object, _templateRepo.Object, new Mock<IMoodCheckInRepository>().Object);
+    private SwitchTemplateCommandHandler SwitchHandler() => new(_routineRepo.Object, _templateRepo.Object, new Mock<IMoodCheckInRepository>().Object);
 
     [Fact]
     public async Task GetOrCreateToday_ForeignCustomTemplate_Throws_NothingSaved()

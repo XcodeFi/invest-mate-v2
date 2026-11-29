@@ -11,4 +11,8 @@ public class RoutineItem
     public DateTime? CompletedAt { get; set; }
     public string? Note { get; set; }
     public string? Emoji { get; set; }
+    /// <summary>Một dòng "vì sao" hiện dưới nhãn (null = không có).</summary>
+    public string? Hint { get; set; }
+    /// <summary>Khoá tự xác nhận (xem <see cref="RoutineAutoCheck"/>); suy ra lúc đọc, không lưu kết quả.</summary>
+    public string? AutoCheck { get; set; }
 }

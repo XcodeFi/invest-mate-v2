@@ -15,6 +15,13 @@ export interface RoutineItem {
   completedAt?: string;
   note?: string;
   emoji?: string;
+  /** Một dòng "vì sao". */
+  hint?: string | null;
+  /** Khoá tự xác nhận (hiện chỉ MoodLoggedToday). */
+  autoCheck?: string | null;
+  /** Suy ra ở server lúc đọc; KHÔNG làm mục thành hoàn thành. */
+  autoChecked?: boolean;
+  autoCheckedAt?: string | null;
 }
 
 export interface DailyRoutine {
@@ -25,6 +32,9 @@ export interface DailyRoutine {
   items: RoutineItem[];
   completedCount: number;
   totalCount: number;
+  /** Tiến độ và chuỗi chỉ tính mục bắt buộc; thiếu ở backend cũ. */
+  requiredCount?: number;
+  requiredCompletedCount?: number;
   progressPercent: number;
   isFullyCompleted: boolean;
   currentStreak: number;
@@ -39,6 +49,8 @@ export interface RoutineItemTemplate {
   link?: string;
   isRequired: boolean;
   emoji?: string;
+  hint?: string | null;
+  autoCheck?: string | null;
 }
 
 export interface RoutineTemplate {
@@ -109,6 +121,15 @@ export class DailyRoutineService {
     return this.http.patch<DailyRoutine>(
       `${this.API_URL}/${id}/items/${index}`,
       { isCompleted },
+      { headers: this.getHeaders() }
+    ).pipe(catchError(this.handleError));
+  }
+
+  /** Ghi chú một mục của ngày; chuỗi trống thì xoá. */
+  setItemNote(id: string, index: number, note: string): Observable<DailyRoutine> {
+    return this.http.put<DailyRoutine>(
+      `${this.API_URL}/${id}/items/${index}/note`,
+      { note },
       { headers: this.getHeaders() }
     ).pipe(catchError(this.handleError));
   }
