@@ -28,7 +28,7 @@ public static class IncomeReportParser
         if (string.IsNullOrWhiteSpace(json)) throw new FormatException("Thân phản hồi rỗng");
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("status", out var st) || !st.TryGetInt32(out var code) || code != 200
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("status", out var st) || st.ValueKind != JsonValueKind.Number || !st.TryGetInt32(out var code) || code != 200
             || !root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object
             || !data.TryGetProperty("headers", out var headers) || headers.ValueKind != JsonValueKind.Array
             || !data.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array)

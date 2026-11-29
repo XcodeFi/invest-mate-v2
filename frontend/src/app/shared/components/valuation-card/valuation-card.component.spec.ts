@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { MarketDataService, ValuationPicture } from '../../../core/services/market-data.service';
 import { ValuationCardComponent } from './valuation-card.component';
+import { INDUSTRY_NOTE } from '../../valuation/valuation-text';
 
 const ok = { status: 'ok', huge: false };
 const PICTURE: ValuationPicture = {
@@ -140,6 +141,93 @@ describe('ValuationCardComponent', () => {
     setup(true, of({ ...PICTURE, industry: { ...PICTURE.industry, group: '8301', isFinance: true } }));
 
     expect(q('val-finance')!.textContent).toContain('P/B đứng đầu');
+  });
+
+  it('changing the symbol clears the loaded card, the error and the button state, and autoLoad fetches the NEW symbol only', () => {
+    setup(true);
+    expect(q('val-summary')).not.toBeNull();
+
+    svc.getValuationPicture.and.returnValue(of({ ...PICTURE, symbol: 'VNM', summary: 'tóm tắt của VNM' }));
+    fixture.componentRef.setInput('symbol', 'VNM');
+    fixture.detectChanges();
+
+    expect(svc.getValuationPicture.calls.allArgs()).toEqual([['FPT'], ['VNM']]);
+    expect(q('val-summary')!.textContent).toContain('tóm tắt của VNM');
+  });
+
+  it('changing the symbol without autoLoad drops the old picture and offers the button again (no stale numbers under a new code)', () => {
+    setup(false);
+    q('val-load')!.click();
+    fixture.detectChanges();
+    expect(q('val-summary')).not.toBeNull();
+
+    fixture.componentRef.setInput('symbol', 'VNM');
+    fixture.detectChanges();
+
+    expect(q('val-summary')).toBeNull();
+    expect(q('val-error')).toBeNull();
+    expect(q('val-load')).not.toBeNull();
+    expect(svc.getValuationPicture).toHaveBeenCalledTimes(1);
+  });
+
+  it('after an error a symbol change clears the error message', () => {
+    setup(false, throwError(() => new Error('x')) as any);
+    q('val-load')!.click();
+    fixture.detectChanges();
+    expect(q('val-error')).not.toBeNull();
+
+    fixture.componentRef.setInput('symbol', 'VNM');
+    fixture.detectChanges();
+
+    expect(q('val-error')).toBeNull();
+    expect(q('val-load')).not.toBeNull();
+  });
+
+  it('a second press while a request is in flight does not send a second request', () => {
+    const pending = new Subject<ValuationPicture>();
+    setup(false, pending as any);
+
+    fixture.componentInstance.load();
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+
+    expect(svc.getValuationPicture).toHaveBeenCalledTimes(1);
+    expect(q('val-loading')).not.toBeNull();
+    expect(q('val-load')).toBeNull();
+
+    pending.next(PICTURE);
+    pending.complete();
+    fixture.detectChanges();
+    expect(q('val-loading')).toBeNull();
+    expect(q('val-summary')).not.toBeNull();
+  });
+
+  it('load does nothing without a symbol', () => {
+    setup(false);
+    fixture.componentRef.setInput('symbol', '');
+    fixture.detectChanges();
+
+    fixture.componentInstance.load();
+
+    expect(svc.getValuationPicture).not.toHaveBeenCalled();
+  });
+
+  it('server notes other than the fixed industry note are listed one by one; the fixed one is not repeated', () => {
+    setup(true, of({ ...PICTURE, notes: [INDUSTRY_NOTE, 'Chưa lấy được số liệu LNST và doanh thu theo quý.', 'Kho dữ liệu sàng lọc chưa có: x.'] }));
+
+    const notes = all('val-extra-note').map(n => n.textContent!.trim());
+    expect(notes).toEqual(['Chưa lấy được số liệu LNST và doanh thu theo quý.', 'Kho dữ liệu sàng lọc chưa có: x.']);
+  });
+
+  it('only the fixed note, or no notes at all, adds nothing and does not break', () => {
+    setup(true, of({ ...PICTURE, notes: [INDUSTRY_NOTE] }));
+    expect(all('val-extra-note').length).toBe(0);
+
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    setup(true, of({ ...PICTURE, notes: undefined as any }));
+    expect(all('val-extra-note').length).toBe(0);
+    expect(q('val-summary')).not.toBeNull();
   });
 
   it('a failed request shows an alert and keeps the button usable', () => {

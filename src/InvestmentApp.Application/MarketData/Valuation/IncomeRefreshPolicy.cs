@@ -10,6 +10,30 @@ public static class IncomeRefreshPolicy
     public const int ReportingLagDays = 45;
     public const int CheckEveryDays = 7;
 
+    /// <summary>Nguồn lỗi hoặc trả khác 200: không thử lại trong 1 giờ.</summary>
+    public static readonly TimeSpan FailureBackoff = TimeSpan.FromHours(1);
+
+    /// <summary>Nguồn trả rỗng (mã không có báo cáo): không thử lại trong 24 giờ.</summary>
+    public static readonly TimeSpan EmptyBackoff = TimeSpan.FromHours(24);
+
+    /// <summary>Thời gian chờ sau một lần kiểm không thành công; null khi kết quả là thành công.</summary>
+    public static TimeSpan? BackoffFor(string outcome) => outcome switch
+    {
+        InvestmentApp.Application.Interfaces.IncomeOutcome.Failed => FailureBackoff,
+        InvestmentApp.Application.Interfaces.IncomeOutcome.Empty => EmptyBackoff,
+        _ => null
+    };
+
+    /// <summary>
+    /// Giờ kiểm "giả" để chính sách 7 ngày hiện hành tự chờ đúng <paramref name="backoff"/> rồi mới cho gọi lại
+    /// (dùng khi đã có số liệu cũ và nguồn lỗi/rỗng: vẫn phục vụ bản cũ, nhưng không gọi lại mỗi lần xem).
+    /// </summary>
+    public static DateTime CheckedAtForBackoff(DateTime nowUtc, TimeSpan backoff) => nowUtc - TimeSpan.FromDays(CheckEveryDays) + backoff;
+
+    /// <summary>Bản ghi âm còn trong thời gian chờ: không được gọi nguồn.</summary>
+    public static bool InBackoff(string outcome, DateTime checkedAtUtc, DateTime nowUtc)
+        => BackoffFor(outcome) is { } w && nowUtc - checkedAtUtc < w;
+
     /// <summary>Chỉ số quý (năm × 4 + quý − 1) mới nhất mà theo hạn công bố lẽ ra đã có tại <paramref name="todayVn"/>.</summary>
     public static int ExpectedLatestQuarterIndex(DateTime todayVn)
     {

@@ -81,6 +81,24 @@ public class ValuationQueryAndScreenerTests
     }
 
     [Fact]
+    public void HOSE_rows_held_back_as_unverified_also_carry_their_industry_comparison()
+    {
+        var rows = Enumerable.Range(0, 6).Select(i => R($"S{i}", "2000", 5m + i)).ToList();
+        // Chưa kiểm được danh sách diện đặc biệt (Hose = null): mọi mã HOSE đạt tiêu chí nằm ở unverifiedHose, không ở passed.
+        var snapshot = new ScreenerSnapshot { Rows = rows, AsOf = DateTimeOffset.UtcNow, Hose = null };
+
+        var result = ScreenerRules.Evaluate(snapshot, new ScreenerCriteria().Clamped());
+
+        result.Passed.Should().BeEmpty();
+        result.UnverifiedHose.Should().HaveCount(6);
+        var s0 = result.UnverifiedHose.Single(p => p.Symbol == "S0");
+        s0.Industry.Should().NotBeNull();
+        s0.Industry!.Group.Should().Be("2000");
+        s0.Industry.GroupSize.Should().Be(6);
+        s0.Industry.Metrics.Single(m => m.Key == "pe4q").Percentile.Should().Be(8);
+    }
+
+    [Fact]
     public void An_unavailable_snapshot_still_returns_without_industry_work()
     {
         var result = ScreenerRules.Evaluate(new ScreenerSnapshot { UnavailableReason = "x" }, new ScreenerCriteria().Clamped());

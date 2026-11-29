@@ -62,7 +62,8 @@ public class ValuationPictureService : IValuationPictureService
             : new IndustryComparison { HasGroup = false };
         var inUniverse = snapshot.Rows.Any(r => string.Equals(r.Symbol, sym, StringComparison.OrdinalIgnoreCase));
 
-        var income = await EnsureIncomeAsync(sym, ct);
+        // Mã ngoài kho sàng lọc (hoặc kho chưa có): KHÔNG gọi nguồn; chỉ phục vụ số liệu đã lưu nếu có.
+        var income = await EnsureIncomeAsync(sym, inUniverse, ct);
         if (!inUniverse && income == null) return null;
 
         var growth = income == null ? new IncomeGrowthResult() : IncomeGrowth.Compute(income.Quarters);
@@ -72,7 +73,7 @@ public class ValuationPictureService : IValuationPictureService
         return picture;
     }
 
-    private async Task<CachedIncome?> EnsureIncomeAsync(string sym, CancellationToken ct)
+    private async Task<CachedIncome?> EnsureIncomeAsync(string sym, bool mayFetch, CancellationToken ct)
     {
         CachedIncome? cached = null;
         try { cached = await _store.GetAsync(sym, ct); }
@@ -80,13 +81,22 @@ public class ValuationPictureService : IValuationPictureService
         { _logger.LogWarning(ex, "Valuation: không đọc được số liệu quý đã lưu của {Symbol}", sym); }
 
         var now = _time.GetUtcNow().UtcDateTime;
-        int? latest = cached is { Quarters.Count: > 0 } ? cached.Quarters.Max(q => q.Index) : null;
-        if (!IncomeRefreshPolicy.ShouldRefresh(latest, cached?.CheckedAtUtc, now)) return cached;
+        // Bản ghi âm không mang số liệu: chỉ còn quyết định có gọi lại hay chưa.
+        var data = cached is { Quarters.Count: > 0 } ? cached : null;
+        if (!mayFetch) return data;
+        if (cached != null && data == null && IncomeRefreshPolicy.InBackoff(cached.Outcome, cached.CheckedAtUtc, now)) return null;
+        int? latest = data?.Quarters.Max(q => q.Index);
+        if (data != null && !IncomeRefreshPolicy.ShouldRefresh(latest, data.CheckedAtUtc, now)) return data;
 
         try
         {
             var history = await _source.FetchAsync(sym, ct);
-            if (history.Quarters.Count == 0) throw new FormatException("Nguồn không trả quý nào");
+            if (history.Quarters.Count == 0)
+            {
+                // Nguồn trả rỗng: 24 giờ không hỏi lại. Có số liệu cũ thì vẫn phục vụ.
+                await RememberAsync(sym, data, IncomeOutcome.Empty, IncomeRefreshPolicy.EmptyBackoff, now, ct);
+                return data;
+            }
             var fresh = new CachedIncome(sym, now, now, history.Quarters, history.RevenueLabel);
             await TrySaveAsync(fresh, ct);
             return fresh;
@@ -95,12 +105,17 @@ public class ValuationPictureService : IValuationPictureService
                                       or TaskCanceledException or InvalidOperationException or ArgumentException)
         {
             _logger.LogWarning(ex, "Valuation: lấy số liệu quý của {Symbol} lỗi, dùng bản đã lưu nếu có", sym);
-            if (cached != null)
-                // Lỗi: thử lại sau ~1 ngày, không phải ở mỗi lần xem.
-                await TrySaveAsync(cached with { CheckedAtUtc = now.AddDays(-(IncomeRefreshPolicy.CheckEveryDays - 1)) }, ct);
-            return cached;
+            // Lỗi hay khác 200: 1 giờ không thử lại, kể cả khi chưa có bản lưu nào (nếu không thì mỗi lần xem là một lệnh gọi).
+            await RememberAsync(sym, data, IncomeOutcome.Failed, IncomeRefreshPolicy.FailureBackoff, now, ct);
+            return data;
         }
     }
+
+    /// <summary>Nhớ lần kiểm không thành công. Có số liệu cũ: giữ nguyên số liệu và đẩy giờ kiểm để chính sách tự chờ; chưa có: ghi bản ghi âm.</summary>
+    private Task RememberAsync(string sym, CachedIncome? data, string outcome, TimeSpan backoff, DateTime now, CancellationToken ct)
+        => TrySaveAsync(data != null
+            ? data with { CheckedAtUtc = IncomeRefreshPolicy.CheckedAtForBackoff(now, backoff) }
+            : new CachedIncome(sym, now, now, Array.Empty<QuarterlyIncome>(), null, outcome), ct);
 
     private async Task TrySaveAsync(CachedIncome income, CancellationToken ct)
     {

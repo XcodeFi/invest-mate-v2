@@ -30,6 +30,19 @@ public class IndustryComparerTests
         => IndustryComparer.MidRankPercentile(new decimal[] { 1, 2, 3, 4, 5 }, value).Should().Be(expected);
 
     [Fact]
+    public void MidRankPercentile_rounds_a_half_up_not_to_even()
+    {
+        // 8 mã, giá trị đứng đầu với một mã bằng nó: 100 × (0 + 2/2) / 8 = 12,5 → 13 (làm tròn xa số 0; làm tròn chẵn sẽ ra 12)
+        IndustryComparer.MidRankPercentile(new decimal[] { 5, 5, 6, 7, 8, 9, 10, 11 }, 5).Should().Be(13);
+        // 8 mã, hai mã nhỏ hơn và một mã bằng: 100 × (2 + 0,5) / 8 = 31,25 → 31 (không bị đẩy lên)
+        IndustryComparer.MidRankPercentile(new decimal[] { 1, 2, 5, 7, 8, 9, 10, 11 }, 5).Should().Be(31);
+        // ba mã nhỏ hơn và một mã bằng: 100 × (3 + 0,5) / 8 = 43,75 → 44
+        IndustryComparer.MidRankPercentile(new decimal[] { 1, 2, 3, 5, 8, 9, 10, 11 }, 5).Should().Be(44);
+        // đúng .5 ở số lẻ: 100 × (1 + 0,5) / 12 = 12,5 → 13
+        IndustryComparer.MidRankPercentile(new decimal[] { 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 }, 5).Should().Be(13);
+    }
+
+    [Fact]
     public void MidRankPercentile_ties_count_half()
         => IndustryComparer.MidRankPercentile(new decimal[] { 2, 2, 2, 2 }, 2).Should().Be(50);
 

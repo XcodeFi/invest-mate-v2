@@ -26,6 +26,6 @@ public class GetValuationPictureQueryHandler : IRequestHandler<GetValuationPictu
             throw new ArgumentException("Mã chứng khoán không hợp lệ: 3 đến 10 chữ hoặc số, ví dụ FPT.", nameof(request));
 
         return await _service.GetAsync(symbol, ct)
-            ?? throw new KeyNotFoundException($"Không có dữ liệu cho mã {symbol}.");
+            ?? throw new KeyNotFoundException($"Mã {symbol} không có trong dữ liệu sàng lọc.");
     }
 }

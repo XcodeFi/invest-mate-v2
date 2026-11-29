@@ -81,6 +81,41 @@ describe('ScreenerComponent: so sánh nhóm ngành', () => {
     expect(market.getValuationPicture).not.toHaveBeenCalled();
   });
 
+  it('the P/E tag lives in the SAME cell as the P/E value, the ROE tag with ROE and the cap tag with the cap', () => {
+    setup(result([row('AAA')]));
+
+    const cellOf = (id: string) => qa(id)[0].closest('td') as HTMLElement;
+    expect(cellOf('screener-tag-pe').textContent).toContain('7');
+    expect(cellOf('screener-tag-pe').textContent).toContain('P20 (n=20)');
+    expect(cellOf('screener-tag-pe')).not.toBe(cellOf('screener-tag-roe'));
+    expect(cellOf('screener-tag-roe').textContent).toContain('18');
+    expect(cellOf('screener-tag-roe').textContent).toContain('P80');
+    expect(cellOf('screener-tag-cap').textContent).toContain('lớn thứ 3/34');
+    expect(cellOf('screener-tag-pe').textContent).not.toContain('P80');
+  });
+
+  it('a row without P/E shows a dash with no number, and still shows why it cannot be compared', () => {
+    const ind = industry();
+    ind.metrics[0] = { key: 'pe4q', value: null, peerCount: 20, comparable: false, reason: 'not_applicable_loss' };
+    setup(result([row('AAA', { pe: null as any, industry: ind })]));
+
+    const cell = qa('screener-tag-pe')[0].closest('td') as HTMLElement;
+    expect(cell.textContent).toContain('—');
+    expect(cell.textContent).toContain('không áp dụng (lỗ hoặc vốn chủ âm)');
+  });
+
+  it('the P/E value keeps one decimal and each row carries its own tag', () => {
+    const ind2 = industry();
+    ind2.metrics[0] = { key: 'pe4q', value: 12.34, peerCount: 20, comparable: true, median: 9.8, p25: 7, p75: 14, percentile: 77, vsMedianPct: 25.9 };
+    setup(result([row('AAA'), row('BBB', { pe: 12.34, industry: ind2 })]));
+
+    const tags = qa('screener-tag-pe');
+    expect(tags.length).toBe(2);
+    expect(tags[0].textContent).toContain('P20');
+    expect(tags[1].textContent).toContain('P77');
+    expect((tags[1].closest('td') as HTMLElement).textContent).toMatch(/12[.,]3(?!\d)/);
+  });
+
   it('a row from an older backend without industry shows no tags and does not break', () => {
     setup(result([row('AAA', { industry: undefined })]));
 

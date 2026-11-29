@@ -10,6 +10,10 @@
 - Chỉ là số đo, không điểm số, không "rẻ/đắt", không khuyến nghị. So sánh thô vì nguồn chỉ có 11 nhóm ngành cấp 1; ngân hàng so riêng, nhóm tài chính dẫn bằng P/B; P/E chỉ so trong (0, 100]; số 0 từ nguồn là chưa có dữ liệu, lỗ ghi "không áp dụng"; cơ sở âm hoặc gần 0 thì không tính phần trăm.
 - **MCP**: công cụ mới `get_valuation_picture` (một mã) và `screen_stocks` có thêm `industry` cho từng mã đạt. REST: `GET /market/{symbol}/valuation`.
 
+### Sửa lỗi
+
+- Số đo đắt/rẻ không còn gọi nguồn dữ liệu ở mỗi lần xem khi nguồn lỗi hoặc mã chưa có số liệu: mã ngoài dữ liệu sàng lọc không gọi nguồn (hiện "không có trong dữ liệu sàng lọc"); nguồn lỗi thì 1 giờ không thử lại, nguồn trả rỗng thì 24 giờ (ghi bền, qua khởi động lại).
+
 ---
 
 ## [v2.129.0] — 2026-11-28 · Tần suất lịch sử khi giá vượt đỉnh 20 / 55 phiên

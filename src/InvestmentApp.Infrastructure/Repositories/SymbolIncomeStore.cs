@@ -24,6 +24,9 @@ public class SymbolIncomeDocument
 
     /// <summary>Tên dòng doanh thu theo nguồn; bản ghi cũ không có thì null.</summary>
     public string? RevenueLabel { get; set; }
+
+    /// <summary>ok | failed | empty. Bản ghi cũ không có thì null (= ok). failed/empty là bản ghi âm: không có quý, chỉ có CheckedAt.</summary>
+    public string? Outcome { get; set; }
 }
 
 public class QuarterlyIncomeDocument
@@ -71,11 +74,13 @@ public class SymbolIncomeStore : ISymbolIncomeStore
             CheckedAt = DateTime.SpecifyKind(c.CheckedAtUtc, DateTimeKind.Utc),
             Quarters = c.Quarters.OrderByDescending(q => q.Index).Take(8)
                 .Select(q => new QuarterlyIncomeDocument { Year = q.Year, Quarter = q.Quarter, Revenue = q.Revenue, NetProfit = q.NetProfit }).ToList(),
-            RevenueLabel = c.RevenueLabel
+            RevenueLabel = c.RevenueLabel,
+            Outcome = c.Outcome == IncomeOutcome.Ok ? null : c.Outcome
         };
     }
 
     public static CachedIncome ToCached(SymbolIncomeDocument d) => new(
         d.Symbol, DateTime.SpecifyKind(d.FetchedAt, DateTimeKind.Utc), DateTime.SpecifyKind(d.CheckedAt, DateTimeKind.Utc),
-        d.Quarters.Select(q => new QuarterlyIncome(q.Year, q.Quarter, q.Revenue, q.NetProfit)).ToList(), d.RevenueLabel);
+        d.Quarters.Select(q => new QuarterlyIncome(q.Year, q.Quarter, q.Revenue, q.NetProfit)).ToList(), d.RevenueLabel,
+        d.Outcome ?? IncomeOutcome.Ok);
 }

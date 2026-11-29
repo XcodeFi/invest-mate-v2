@@ -1,3 +1,4 @@
+using System.Net;
 using FluentAssertions;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.MarketData.Screener;
@@ -127,6 +128,83 @@ public class ValuationInfraTests
     public void A_malformed_body_throws(string body)
         => FluentActions.Invoking(() => IncomeReportParser.Parse(body)).Should().Throw<Exception>();
 
+    [Theory]
+    [InlineData("""{"status":500,"data":{"headers":[],"rows":[]}}""")]
+    [InlineData("""{"status":"200","data":{"headers":[],"rows":[]}}""")]
+    [InlineData("""{"data":{"headers":[],"rows":[]}}""")]
+    [InlineData("""{"status":200}""")]
+    [InlineData("""{"status":200,"data":[]}""")]
+    [InlineData("""{"status":200,"data":{"headers":{},"rows":[]}}""")]
+    [InlineData("""{"status":200,"data":{"headers":[],"rows":{}}}""")]
+    [InlineData("   ")]
+    public void A_body_with_a_non_200_status_or_a_wrong_shape_is_a_FormatException_never_a_partial_result(string body)
+        => FluentActions.Invoking(() => IncomeReportParser.ParseReport(body)).Should().Throw<FormatException>();
+
+    [Fact]
+    public void A_header_without_a_quarter_is_a_FormatException_and_a_row_without_values_too()
+    {
+        FluentActions.Invoking(() => IncomeReportParser.ParseReport("""{"status":200,"data":{"headers":[{"year":2026}],"rows":[]}}"""))
+            .Should().Throw<FormatException>();
+        FluentActions.Invoking(() => IncomeReportParser.ParseReport("""{"status":200,"data":{"headers":[{"year":2026,"quarter":1}],"rows":[{"key":"isa3","name":"Doanh thu"}]}}"""))
+            .Should().Throw<FormatException>();
+    }
+
+    private sealed class StubHandler(HttpStatusCode code, string body) : HttpMessageHandler
+    {
+        public List<string> Urls = new();
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Urls.Add(request.RequestUri!.ToString());
+            return Task.FromResult(new HttpResponseMessage(code) { Content = new StringContent(body) });
+        }
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task The_source_turns_any_non_success_http_status_into_an_HttpRequestException(HttpStatusCode code)
+    {
+        var handler = new StubHandler(code, Fx("financial-report-view2-FPT.json"));   // thân hợp lệ vẫn không được tin khi trạng thái lỗi
+        var source = new HmoneyIncomeHistorySource(new HttpClient(handler) { BaseAddress = new Uri("https://example.invalid") });
+
+        var act = () => source.FetchAsync("FPT");
+
+        await act.Should().ThrowAsync<HttpRequestException>();
+        handler.Urls.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task The_source_makes_exactly_one_plain_get_for_the_validated_upper_case_symbol_and_parses_it()
+    {
+        var handler = new StubHandler(HttpStatusCode.OK, Fx("financial-report-view2-FPT.json"));
+        var source = new HmoneyIncomeHistorySource(new HttpClient(handler) { BaseAddress = new Uri("https://example.invalid") });
+
+        var h = await source.FetchAsync(" fpt ");
+
+        handler.Urls.Should().ContainSingle().Which.Should().Contain("symbol=FPT&view=2&period=2");
+        h.Quarters.Should().HaveCount(8);
+        h.RevenueLabel.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("F&PT")]
+    [InlineData("FPT/../x")]
+    [InlineData("FPT%26x")]
+    [InlineData("")]
+    [InlineData("ABCDEFGHIJKLM")]
+    public async Task A_symbol_that_could_alter_the_url_never_reaches_the_network(string bad)
+    {
+        var handler = new StubHandler(HttpStatusCode.OK, "{}");
+        var source = new HmoneyIncomeHistorySource(new HttpClient(handler) { BaseAddress = new Uri("https://example.invalid") });
+
+        var act = () => source.FetchAsync(bad);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+        handler.Urls.Should().BeEmpty();
+    }
+
     [Fact]
     public void The_request_path_is_view_2_by_quarter_with_no_start_date_and_the_symbol_is_validated()
     {
@@ -216,12 +294,17 @@ public class ValuationInfraTests
         public Dictionary<string, CachedIncome> Data = new();
         public int Saves;
         public bool ThrowOnRead;
+        public bool ThrowOnSave;
         public Task<CachedIncome?> GetAsync(string symbol, CancellationToken ct = default)
         {
             if (ThrowOnRead) throw new InvalidOperationException("mongo");
             return Task.FromResult(Data.GetValueOrDefault(symbol));
         }
-        public Task SaveAsync(CachedIncome income, CancellationToken ct = default) { Saves++; Data[income.Symbol] = income; return Task.CompletedTask; }
+        public Task SaveAsync(CachedIncome income, CancellationToken ct = default)
+        {
+            if (ThrowOnSave) throw new InvalidOperationException("mongo ghi");
+            Saves++; Data[income.Symbol] = income; return Task.CompletedTask;
+        }
     }
 
     /// <summary>8 quý kết thúc ở (y, q), mới nhất trước.</summary>
@@ -346,6 +429,199 @@ public class ValuationInfraTests
         source.Fail = () => new HttpRequestException("404");
 
         (await sut.GetAsync("ZZZ")).Should().BeNull();
+        source.Calls.Should().Be(0, "mã ngoài kho sàng lọc thì không gọi nguồn");
+    }
+
+    // ---- bộ nhớ âm (rà soát #235 vòng 1): không có bản lưu thì mỗi lần xem KHÔNG được là một lệnh gọi
+
+    [Fact]
+    public async Task A_symbol_outside_the_screener_universe_makes_no_upstream_call_ever_and_writes_nothing()
+    {
+        var (sut, source, store, _, _) = Build(Peers());
+
+        for (var i = 0; i < 3; i++) (await sut.GetAsync("ZZZ")).Should().BeNull();
+
+        source.Calls.Should().Be(0);
+        store.Saves.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task An_outside_symbol_that_already_has_stored_numbers_serves_them_without_a_call()
+    {
+        var (sut, source, store, _, _) = Build(Peers());
+        store.Data["ZZZ"] = new CachedIncome("ZZZ", Now.UtcDateTime.AddDays(-60), Now.UtcDateTime.AddDays(-60), Quarters(2026, 2));
+
+        var p = await sut.GetAsync("ZZZ");
+
+        p!.IncomeDataThrough.Should().Be("Q2/2026");
+        source.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task When_the_screener_has_nothing_the_service_does_not_call_the_source_for_anyone()
+    {
+        var (sut, source, _, _, screener) = Build();
+        screener.Unavailable = "Dữ liệu sàng lọc quá cũ";
+
+        (await sut.GetAsync("FPT")).Should().BeNull();
+        source.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Two_views_after_a_failure_with_no_cache_make_one_call_and_the_failure_is_persisted()
+    {
+        var (sut, source, store, _, _) = Build(Peers());
+        source.Fail = () => new HttpRequestException("500");
+
+        await sut.GetAsync("P1");
+        await sut.GetAsync("P1");
+
+        source.Calls.Should().Be(1);
+        store.Data["P1"].Quarters.Should().BeEmpty("bản ghi âm không mang số liệu");
+        store.Data["P1"].Outcome.Should().Be("failed");
+        store.Data["P1"].CheckedAtUtc.Should().Be(Now.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task A_failure_is_retried_after_one_hour_and_not_before()
+    {
+        var (sut, source, _, time, _) = Build(Peers());
+        source.Fail = () => new HttpRequestException("500");
+        await sut.GetAsync("P1");
+
+        time.Advance(TimeSpan.FromMinutes(59));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(1, "chưa đủ 1 giờ");
+
+        time.Advance(TimeSpan.FromMinutes(2));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(2, "qua 1 giờ thì gọi lại đúng một lần");
+
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(2, "lần lỗi mới lại bắt đầu cửa sổ chờ mới");
+    }
+
+    [Fact]
+    public async Task An_empty_reply_is_not_asked_again_for_24_hours_then_once_more()
+    {
+        var (sut, source, store, time, _) = Build(Peers());
+        source.Result = () => Array.Empty<QuarterlyIncome>();
+
+        var p = await sut.GetAsync("P1");
+        p!.IncomeDataThrough.Should().BeNull();
+        store.Data["P1"].Outcome.Should().Be("empty");
+
+        time.Advance(TimeSpan.FromHours(23));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(1, "trong 24 giờ");
+
+        time.Advance(TimeSpan.FromHours(2));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(2, "hết 24 giờ");
+    }
+
+    [Fact]
+    public async Task The_negative_record_survives_a_restart_because_it_lives_in_the_store()
+    {
+        var (sut, source, store, time, screener) = Build(Peers());
+        source.Fail = () => new HttpRequestException("500");
+        await sut.GetAsync("P1");
+
+        // "instance khác": dịch vụ mới, cùng kho, cùng nguồn
+        var other = new ValuationPictureService(screener, source, store, time, NullLogger<ValuationPictureService>.Instance);
+        await other.GetAsync("P1");
+
+        source.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_source_that_comes_back_after_the_window_replaces_the_negative_record_with_numbers()
+    {
+        var (sut, source, store, time, _) = Build(Peers());
+        source.Fail = () => new HttpRequestException("500");
+        await sut.GetAsync("P1");
+        source.Fail = null;
+        time.Advance(TimeSpan.FromHours(2));
+
+        var p = await sut.GetAsync("P1");
+
+        p!.IncomeDataThrough.Should().Be("Q2/2026");
+        store.Data["P1"].Outcome.Should().Be("ok");
+        store.Data["P1"].Quarters.Should().HaveCount(8);
+    }
+
+    [Fact]
+    public async Task An_empty_reply_with_older_numbers_keeps_serving_them_and_waits_24_hours()
+    {
+        var (sut, source, store, time, _) = Build(Peers());
+        store.Data["P1"] = new CachedIncome("P1", Now.UtcDateTime.AddDays(-100), Now.UtcDateTime.AddDays(-100), Quarters(2026, 2));
+        source.Result = () => Array.Empty<QuarterlyIncome>();
+
+        var p = await sut.GetAsync("P1");
+        p!.IncomeDataThrough.Should().Be("Q2/2026");
+        time.Advance(TimeSpan.FromHours(23));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(1);
+
+        time.Advance(TimeSpan.FromHours(2));
+        await sut.GetAsync("P1");
+        source.Calls.Should().Be(2);
+        store.Data["P1"].Quarters.Should().HaveCount(8, "số liệu cũ không bị xoá bởi một lần trả rỗng");
+    }
+
+    [Fact]
+    public async Task A_failing_source_with_older_numbers_waits_one_hour_not_a_day()
+    {
+        var (sut, source, store, time, _) = Build(Peers());
+        store.Data["P1"] = new CachedIncome("P1", Now.UtcDateTime.AddDays(-100), Now.UtcDateTime.AddDays(-100), Quarters(2026, 2));
+        source.Fail = () => new HttpRequestException("500");
+
+        await sut.GetAsync("P1");
+        time.Advance(TimeSpan.FromMinutes(61));
+        await sut.GetAsync("P1");
+
+        source.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_save_failure_is_swallowed_and_the_picture_still_comes_back()
+    {
+        var (sut, _, store, _, _) = Build(Peers());
+        store.ThrowOnSave = true;
+
+        var p = await sut.GetAsync("P1");
+
+        p!.IncomeDataThrough.Should().Be("Q2/2026");
+    }
+
+    [Fact]
+    public async Task A_save_failure_while_remembering_a_failed_call_is_also_swallowed()
+    {
+        var (sut, source, store, _, _) = Build(Peers());
+        store.ThrowOnSave = true;
+        source.Fail = () => new HttpRequestException("500");
+
+        var p = await sut.GetAsync("P1");
+
+        p!.Industry.HasGroup.Should().BeTrue();
+    }
+
+    [Fact]
+    public void The_negative_record_round_trips_through_real_bson_bytes_and_an_old_document_reads_as_ok()
+    {
+        var neg = new CachedIncome("ZZZ", Now.UtcDateTime, Now.UtcDateTime, Array.Empty<QuarterlyIncome>(), null, "empty");
+        var bytes = MongoDB.Bson.BsonExtensionMethods.ToBson(SymbolIncomeStore.ToDocument(neg));
+        var back = SymbolIncomeStore.ToCached(MongoDB.Bson.Serialization.BsonSerializer.Deserialize<SymbolIncomeDocument>(bytes));
+        back.Outcome.Should().Be("empty");
+        back.Quarters.Should().BeEmpty();
+
+        var old = new MongoDB.Bson.BsonDocument { { "_id", "OLD" }, { "Symbol", "OLD" }, { "FetchedAt", Now.UtcDateTime }, { "CheckedAt", Now.UtcDateTime },
+            { "Quarters", new MongoDB.Bson.BsonArray { new MongoDB.Bson.BsonDocument { { "Year", 2026 }, { "Quarter", 2 }, { "Revenue", MongoDB.Bson.Decimal128.Parse("13788.5035") } } } } };
+        var cached = SymbolIncomeStore.ToCached(MongoDB.Bson.Serialization.BsonSerializer.Deserialize<SymbolIncomeDocument>(old));
+        cached.Outcome.Should().Be("ok");
+        cached.Quarters[0].Revenue.Should().Be(13788.5035m);
+        cached.Quarters[0].NetProfit.Should().BeNull("trường thiếu là null, không phải 0");
+        SymbolIncomeStore.ToDocument(cached).Outcome.Should().BeNull("bản thành công không ghi Outcome");
     }
 
     [Fact]
