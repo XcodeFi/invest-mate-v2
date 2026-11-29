@@ -84,7 +84,7 @@ public interface IFlowTrackedSymbols
 
 public sealed record DailyFlowWarmupOutcome(int Symbols, int Calls, string Note);
 
-/// <summary>Lượt làm mới dòng tiền chạy theo job giá có sẵn, chỉ sau 15:30 giờ Việt Nam. Mọi lỗi đều không được làm hỏng job gọi nó.</summary>
+/// <summary>Lượt làm mới dòng tiền chạy theo job dòng tiền riêng, chỉ sau 15:30 giờ Việt Nam. Mọi lỗi đều không được làm hỏng job gọi nó.</summary>
 public interface IDailyFlowWarmup
 {
     Task<DailyFlowWarmupOutcome> RunAsync(CancellationToken ct = default);

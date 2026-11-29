@@ -42,6 +42,16 @@
 #          --oidc-token-audience="${API_URL}"
 #      (repeat for snapshot + exchange-rate + scenario-eval)
 #
+#      Dòng tiền (ADR-0023) cần job RIÊNG, chạy SAU giờ đóng cửa (warmup chỉ làm việc sau 15:30 giờ Việt Nam,
+#      còn cron của job giá dừng lúc 14:45 giờ Việt Nam):
+#        gcloud scheduler jobs create http invest-mate-daily-flow \
+#          --schedule="*/15 8-10 * * 1-5" --time-zone="UTC" \
+#          --uri="${API_URL}/internal/jobs/daily-flow" --http-method=POST \
+#          --oidc-service-account-email=${SCHEDULER_SA} \
+#          --oidc-token-audience="${API_URL}"
+#      (Lần đầu đầy kho mất khoảng 2 ngày vì trần 200 GET mỗi ngày: 60 mã x 6 GET = 360; trạng thái ổn định chỉ 180 GET.)
+#      (15:00-17:45 giờ Việt Nam; hai lượt 15:00 và 15:15 bị cổng giờ chặn, còn 10 lượt x 8 mã >= 60 mã theo dõi)
+#
 #      Then update API env vars with the SA email + audience:
 #        gcloud run services update invest-mate-api --region=${_REGION} \
 #          --update-env-vars=Jobs__AllowedSchedulerSAs=${SCHEDULER_SA},Jobs__ExpectedAudience=${API_URL}

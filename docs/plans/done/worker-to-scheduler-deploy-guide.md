@@ -130,6 +130,14 @@ gcloud scheduler jobs create http invest-mate-exchange-rate \
   --uri="${API_URL}/internal/jobs/exchange-rate" --http-method=POST \
   --oidc-service-account-email=$SCHEDULER_SA \
   --oidc-token-audience="${API_URL}"
+
+# Dòng tiền (ADR-0023): job riêng, chạy sau giờ đóng cửa (15:00-17:45 giờ Việt Nam)
+gcloud scheduler jobs create http invest-mate-daily-flow \
+  --location=$SCHED_REGION \
+  --schedule="*/15 8-10 * * 1-5" --time-zone="UTC" \
+  --uri="${API_URL}/internal/jobs/daily-flow" --http-method=POST \
+  --oidc-service-account-email=$SCHEDULER_SA \
+  --oidc-token-audience="$API_URL"
 ```
 
 → `state: ENABLED`, created `2026-04-26T08:19:52Z`.

@@ -1,0 +1,226 @@
+[
+  {
+    "symbol": "BSR",
+    "icb_group_in_technical_filter": "0001",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Dầu khí",
+        "icb_code": "1"
+      },
+      {
+        "icb_name": "Sản xuất Dầu khí",
+        "icb_code": "530"
+      },
+      {
+        "icb_name": "Sản xuất và Khai thác dầu khí",
+        "icb_code": "533"
+      }
+    ]
+  },
+  {
+    "symbol": "HPG",
+    "icb_group_in_technical_filter": "1000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Nguyên vật liệu",
+        "icb_code": "1000"
+      },
+      {
+        "icb_name": "Tài nguyên Cơ bản",
+        "icb_code": "1700"
+      },
+      {
+        "icb_name": "Kim loại",
+        "icb_code": "1750"
+      },
+      {
+        "icb_name": "Thép và sản phẩm thép",
+        "icb_code": "1757"
+      }
+    ]
+  },
+  {
+    "symbol": "ACV",
+    "icb_group_in_technical_filter": "2000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Công nghiệp",
+        "icb_code": "2000"
+      },
+      {
+        "icb_name": "Hàng & Dịch vụ Công nghiệp",
+        "icb_code": "2700"
+      },
+      {
+        "icb_name": "Vận tải",
+        "icb_code": "2770"
+      },
+      {
+        "icb_name": "Kho bãi, hậu cần và bảo dưỡng",
+        "icb_code": "2777"
+      }
+    ]
+  },
+  {
+    "symbol": "MCH",
+    "icb_group_in_technical_filter": "3000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Hàng Tiêu dùng",
+        "icb_code": "3000"
+      },
+      {
+        "icb_name": "Thực phẩm và đồ uống",
+        "icb_code": "3500"
+      },
+      {
+        "icb_name": "Sản xuất thực phẩm",
+        "icb_code": "3570"
+      },
+      {
+        "icb_name": "Thực phẩm",
+        "icb_code": "3577"
+      }
+    ]
+  },
+  {
+    "symbol": "DHG",
+    "icb_group_in_technical_filter": "4000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Dược phẩm và Y tế",
+        "icb_code": "4000"
+      },
+      {
+        "icb_name": "Y tế",
+        "icb_code": "4500"
+      },
+      {
+        "icb_name": "Dược phẩm",
+        "icb_code": "4570"
+      }
+    ]
+  },
+  {
+    "symbol": "VPL",
+    "icb_group_in_technical_filter": "5000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Dịch vụ Tiêu dùng",
+        "icb_code": "5000"
+      },
+      {
+        "icb_name": "Du lịch và Giải trí",
+        "icb_code": "5700"
+      },
+      {
+        "icb_name": "Du lịch & Giải trí",
+        "icb_code": "5750"
+      },
+      {
+        "icb_name": "Dịch vụ giải trí",
+        "icb_code": "5755"
+      }
+    ]
+  },
+  {
+    "symbol": "VGI",
+    "icb_group_in_technical_filter": "6000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Viễn thông",
+        "icb_code": "6000"
+      },
+      {
+        "icb_name": "Viễn thông di động",
+        "icb_code": "6570"
+      }
+    ]
+  },
+  {
+    "symbol": "GAS",
+    "icb_group_in_technical_filter": "7000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Tiện ích Cộng đồng",
+        "icb_code": "7000"
+      },
+      {
+        "icb_name": "Điện, nước & xăng dầu khí đốt",
+        "icb_code": "7500"
+      },
+      {
+        "icb_name": "Nước & Khí đốt",
+        "icb_code": "7570"
+      },
+      {
+        "icb_name": "Phân phối xăng dầu & khí đốt",
+        "icb_code": "7573"
+      }
+    ]
+  },
+  {
+    "symbol": "VIC",
+    "icb_group_in_technical_filter": "8000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Tài chính",
+        "icb_code": "8000"
+      },
+      {
+        "icb_name": "Bất động sản",
+        "icb_code": "8600"
+      }
+    ]
+  },
+  {
+    "symbol": "VCB",
+    "icb_group_in_technical_filter": "8301",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Ngân hàng",
+        "icb_code": "8301"
+      }
+    ]
+  },
+  {
+    "symbol": "FPT",
+    "icb_group_in_technical_filter": "9000",
+    "fetched_on": "2026-11-29",
+    "endpoint": "/v2/ios/companies/index",
+    "group_industry": [
+      {
+        "icb_name": "Công nghệ Thông tin",
+        "icb_code": "9000"
+      },
+      {
+        "icb_name": "Phần mềm & Dịch vụ Máy tính",
+        "icb_code": "9530"
+      },
+      {
+        "icb_name": "Phần mềm",
+        "icb_code": "9537"
+      }
+    ]
+  }
+]

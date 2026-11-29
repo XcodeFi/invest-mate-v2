@@ -13,6 +13,9 @@ namespace InvestmentApp.Application.TradePlans.Queries.GetStrategyExpectancy;
 public class GetStrategyExpectancyQuery : IRequest<StrategyExpectancyDto>
 {
     public string UserId { get; set; } = null!;
+
+    /// <summary>Loại các kế hoạch Experiment đã khoá TRƯỚC lần khớp (đầu vào của Kelly). Mặc định false: thống kê kỳ vọng vẫn gồm mọi lệnh.</summary>
+    public bool ExcludeLockedExperiments { get; set; }
 }
 
 public class StrategyExpectancyDto
@@ -114,6 +117,7 @@ public class GetStrategyExpectancyQueryHandler : IRequestHandler<GetStrategyExpe
             .Where(p => p.UserId == request.UserId
                         && !p.IsDeleted
                         && p.Status == TradePlanStatus.Reviewed
+                        && !(request.ExcludeLockedExperiments && p.IsExcludedFromKellyInput)
                         && string.Equals(p.Direction, "Buy", StringComparison.OrdinalIgnoreCase))
             .Select(p => (Plan: p, R: RMath.ClosedRealizedR(p)))
             .Where(x => x.R.HasValue)

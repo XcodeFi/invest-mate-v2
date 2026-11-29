@@ -206,6 +206,13 @@ describe('ExpectancyRBlockComponent', () => {
     expect(row.textContent).toContain('bạn đã ghi lý do');
   });
 
+  it('the Passed hint says EV above zero AT LOCK, exactly', () => {
+    setup(withEv());
+
+    const row = evRows().find(r => (r.textContent ?? '').includes('Qua cổng'))!;
+    expect(row.textContent).toContain('EV > 0 lúc khoá');
+  });
+
   it('renders the reasons as plain text, never as HTML', () => {
     setup(withEv({ overrideReasons: [{ planId: 'p', symbol: 'VNM', reason: '<img src=x onerror=alert(1)>', realizedR: 1 }] }));
 

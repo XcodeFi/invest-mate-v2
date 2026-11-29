@@ -146,6 +146,15 @@ export interface TradePlan {
   exitStrategyMode?: string;
   scenarioNodes?: ScenarioNodeDto[];
   timeHorizon?: string;
+  /** Core (mặc định) hoặc Experiment; khoá ở lần khớp đầu. Kế hoạch cũ: Core. */
+  purpose?: 'Core' | 'Experiment';
+  /** Giả thuyết của kế hoạch Experiment (≥ 10 ký tự). */
+  hypothesis?: string | null;
+  /** Tâm trạng đã chấm của ngày lúc chốt; vắng mặt nếu hôm đó chưa chấm. */
+  moodAtReady?: string | null;
+  /** Gợi ý Half-Kelly lúc khoá; vắng mặt khi dưới 20 lệnh. */
+  kellyAtLock?: { n: number; suggestionFraction?: number | null; wilsonLowerBound: number } | null;
+  snapshotLockedAt?: string | null;
   reviewData?: CampaignReviewDataDto;
   status: string;
   tradeId?: string;
@@ -206,6 +215,8 @@ export interface CreateTradePlanRequest {
   exitStrategyMode?: string;
   scenarioNodes?: ScenarioNodeDto[];
   timeHorizon?: string;
+  purpose?: string;
+  hypothesis?: string;
   status?: string;
   tradeId?: string;
 }
@@ -237,11 +248,16 @@ export interface UpdateTradePlanRequest {
   exitStrategyMode?: string;
   scenarioNodes?: ScenarioNodeDto[];
   timeHorizon?: string;
+  purpose?: string;
+  hypothesis?: string;
 }
 
 export interface UpdateTradePlanStatusRequest {
   status: string;
   tradeId?: string;
+  /** Core hoặc Experiment (kèm hypothesis), áp khi chuyển ready. */
+  purpose?: string;
+  hypothesis?: string;
   /** Bắt buộc khi chuyển ready mà EV ≤ 0 hoặc chưa ước lượng (≥ 10 ký tự). */
   evGateReason?: string;
 }

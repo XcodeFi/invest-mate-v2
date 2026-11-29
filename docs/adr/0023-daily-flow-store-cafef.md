@@ -28,9 +28,22 @@ Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-l
 - `CafefFlowParser` chuẩn hoá về đồng đầy đủ và số cổ phiếu (tỷ đồng × 1e9), khoá bằng bản chụp thật của test. Trang sai dạng hoặc `Success` khác true là ném lỗi, không trả một phần.
 - `DailyFlowBar`: số CHƯA điều chỉnh; trường thiếu là null; gộp ba nguồn theo ngày bằng hàm thuần (bỏ qua, không điền 0, ngày thiếu ở một phía); gộp vào bản đã lưu theo ngày (trường mới ghi đè, trường nguồn tạm thiếu giữ bản cũ).
 - Collection `daily_flow_series`, mỗi mã một bản ghi (`_id` = mã), PascalCase, Decimal128, tối đa 600 phiên.
-- Làm mới CHỈ ở job giá có sẵn (cùng đường với lấy trước chuỗi giá), CHỈ sau 15:30 giờ Việt Nam (đồng hồ phiên của ADR-0022), mỗi mã tối đa một lần mỗi ngày giao dịch. Mã theo dõi: VN30 + mọi watchlist + vị thế mở, tối đa 60. Lần đầu một mã: tối đa 2 trang × 3 nguồn; các lần sau 1 trang nhỏ × 3 nguồn (trang hai chỉ khi trang một không chạm ngày đã lưu).
+- (Thay đổi: xem Cập nhật 2026-11-29) Làm mới CHỈ ở job giá có sẵn (cùng đường với lấy trước chuỗi giá), CHỈ sau 15:30 giờ Việt Nam (đồng hồ phiên của ADR-0022), mỗi mã tối đa một lần mỗi ngày giao dịch. Mã theo dõi: VN30 + mọi watchlist + vị thế mở, tối đa 60. Lần đầu một mã: tối đa 2 trang × 3 nguồn; các lần sau 1 trang nhỏ × 3 nguồn (trang hai chỉ khi trang một không chạm ngày đã lưu).
 - Ngân sách: trần 200 GET mỗi ngày Việt Nam, đếm bền ở `job_state` (nguyên tử). Hết ngân sách hoặc gặp lỗi nguồn là dừng lượt, không thử lại trong lượt. Mã chỉ được ghi khi cả ba nguồn xong.
 - Không có đường đọc API trong F1 (không thể trả 500 vì nguồn chết). Phần đọc dành cho F2 sẽ chỉ đọc kho, kèm "dữ liệu dòng tiền đến ngày X" và ẩn êm khi nguồn tạm không có.
+
+## Cập nhật F2a (2026-11-29): đường đọc đầu tiên
+
+- Kho giờ có người đọc: `GetTechnicalSeriesQueryHandler` đọc `IDailyFlowStore.GetAsync` (chỉ kho, không bao giờ gọi nguồn) và ghép theo NGÀY vào chuỗi kỹ thuật: `foreignNetVal`, `propNetVal`, `putThroughVal` (đồng đầy đủ, chưa điều chỉnh, cùng độ dài với `dates`), kèm `flowStatus` (`ok` | `none` | `unavailable`), `flowAsOf` và `flowNote`.
+- Ngày thiếu ở một phía là null, không bao giờ 0 (đã ghim bằng test). Kho đọc lỗi thì `unavailable` và chuỗi giá vẫn nguyên (không bao giờ 500); mã chưa có bản lưu thì `none`. Lỗi huỷ bỏ của người gọi vẫn được ném lại.
+- `flowNote` (cũng nằm trong mô tả MCP) bắt buộc đi kèm mọi nơi trích dẫn: đây là AI đã giao dịch, không phải ai đúng; khối ngoại ròng thường lẫn ETF và cơ cấu chỉ số, tự doanh có thể là tạo lập thị trường/phòng hộ.
+- Biểu đồ: ba tầng cuối của nhóm 💰 Dòng tiền (khối ngoại ròng, tự doanh ròng, thoả thuận; tỷ đồng) chỉ khi `flowStatus = ok`; trạng thái khác thì một ghi chú êm. Chưa có phát hiện phân kỳ hay thẻ (F2b, sau hiệu chỉnh).
+
+## Cập nhật (2026-11-29): làm mới có job riêng
+
+- Quyết định "làm mới CHỈ ở job giá" sai trên môi trường thật: cron job giá là `*/15 2-7 * * 1-5` UTC (09:00-14:45 giờ Việt Nam), còn warmup chỉ làm việc sau 15:30 giờ Việt Nam, nên lượt gọi cuối job giá luôn trả "before-close" và kho không bao giờ đầy.
+- Nay làm mới do endpoint riêng `POST /internal/jobs/daily-flow` kích hoạt (cùng xác thực OIDC của `InternalJobsController`), chỉ gọi `IDailyFlowWarmup.RunAsync`. Cron đề xuất `*/15 8-10 * * 1-5` UTC (15:00-17:45 giờ Việt Nam): hai lượt đầu bị cổng giờ chặn, còn 10 lượt x 8 mã = 80 >= 60 mã theo dõi.
+- Giữ nguyên: lượt gọi ở cuối job giá (vô hại, bị cổng chặn), cổng 15:30, mỗi mã một lần mỗi ngày, trần 200 GET, không đổi cấu hình nào.
 
 ## Consequences
 

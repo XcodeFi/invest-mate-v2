@@ -41,11 +41,22 @@ Cờ dựa trên **xếp hạng tương đối**, không phải đánh giá rủ
 
 ## Đọc kết quả
 
-- **Mã đạt tiêu chí**: bảng chính. Bấm **Vì sao đạt** để xem từng tầng đã qua. Dòng HNX/UPCOM có ghi chú *chưa kiểm được danh sách cảnh báo*.
+- **Mã đạt tiêu chí**: bảng chính. Cột **Ngành (mã ICB)** ghi dạng **"Tên ngành (mã)"**, ví dụ "Ngân hàng (8301)"; mã chưa có tên thì chỉ ghi "(mã)" và rê chuột vào sẽ thấy "chưa có tên ngành" (tên chỉ được thêm khi đã đối chiếu với nguồn dữ liệu, không đoán theo chuẩn ICB; mã của nguồn không trùng chuẩn ICB 2019). Bấm **Vì sao đạt** để xem từng tầng đã qua. Dòng HNX/UPCOM có ghi chú *chưa kiểm được danh sách cảnh báo*.
 - **Chưa kiểm được trạng thái (HOSE)**: nếu không đọc được danh sách diện đặc biệt của HOSE, các mã HOSE qua mọi tầng được tách riêng ở đây và **không** xếp vào danh sách đạt, vì chưa biết chúng có bị cảnh báo hay không.
-- **Mã bị loại theo lý do** và **theo ngành**: để thấy tiêu chí đang loại nhiều nhất ở đâu, và có nghiêng về ngành nào không (ví dụ ROE ≥ 12% loại nhiều mã ngành xây dựng, bất động sản).
+- **Mã bị loại theo lý do** và **theo ngành** (cũng ghi dạng "Tên ngành (mã)"): để thấy tiêu chí đang loại nhiều nhất ở đâu, và có nghiêng về ngành nào không (ví dụ ROE ≥ 12% loại nhiều mã ngành xây dựng, bất động sản).
 - Dòng **"N mã bị loại vì định giá/chất lượng nhưng xu hướng tốt"**: những mã chỉ trượt tầng chất lượng hoặc trần P/E. Muốn xem thì bật "Bỏ qua tầng chất lượng" hoặc nới ROE.
 - **Vì sao mã X không có?**: nhập một mã để biết nó đạt, bị loại (kèm lý do) hay không có trong dữ liệu.
+
+## So sánh với nhóm ngành và cùng kỳ
+
+Dưới **P/E 4 quý**, **ROE** và **vốn hoá** của mỗi mã có một dòng chữ nhỏ cho biết mã đang đứng ở đâu so với **nhóm ngành cấp 1** của nó, ví dụ "nhóm ngành 9,8 · thấp hơn 28,6% · P20 (n=34)": trung vị của nhóm, chênh so với trung vị, vị trí trong nhóm (P20 nghĩa là thấp hơn khoảng 80% mã cùng nhóm) và số mã dùng để so (n). Bấm **So sánh** ở một dòng để mở thẻ đầy đủ của đúng mã đó: bảng trung vị, P25–P75, vị trí của P/E 4 quý, P/B, ROE, vốn hoá, và **tăng trưởng LNST, doanh thu** của quý gần nhất so với cùng quý năm trước, 4 quý so với 4 quý trước (kèm "đến quý …": nguồn có thể chậm một quý).
+
+- **Chỉ là số đo**, không phải điểm hay kết luận "rẻ" hay "đắt". Mã rẻ hơn nhóm có thể vì chất lượng thấp hơn, hoặc vì lợi nhuận sắp giảm; thẻ chỉ nêu các số, bạn tự đọc.
+- **So sánh thô**: nguồn chỉ có 11 nhóm ngành cấp 1 (ví dụ nhóm 2000 có gần 700 mã khác nhau), chưa có ngành chi tiết. Ngân hàng (mã 8301) chỉ so trong nhóm ngân hàng; nhóm tài chính dẫn bằng P/B.
+- **P/E**: là P/E 4 quý của nguồn, chỉ so P/E từ 0 đến 100. Lỗ thì ghi "không áp dụng (lỗ hoặc vốn chủ âm)"; số 0 từ nguồn là chưa có dữ liệu, không phải lỗ. Nhóm dưới 5 mã dùng được thì ghi "nhóm ngành quá ít mã để so".
+- **Tăng trưởng**: cơ sở âm hoặc gần 0 thì không tính phần trăm, chỉ ghi chênh tuyệt đối; thay đổi trên 300% được ghi "biến động rất lớn".
+- Không có P/E hay vốn hoá của một năm trước (không có nguồn lịch sử).
+- Trợ lý AI đọc cùng số liệu qua công cụ `get_valuation_picture` (một mã) và trường `industry` của `screen_stocks`.
 
 ## Gửi mã sang Bảng giá nhanh
 
