@@ -116,6 +116,8 @@ Nhấn nút **"Copy Prompt"** → AI tạo prompt đầy đủ + copy vào clipb
 
 ## Symbol Timeline (`/symbol-timeline/:symbol`)
 
+**Mở từ menu (chưa có mã):** mục **Dòng thời gian mã** mở màn chọn mã thay vì trang trống. Gõ mã (tự viết hoa) rồi nhấn Enter hoặc **Xem** để sang `/symbol-timeline/:mã`. Bên dưới có các chip bấm nhanh, nhóm nào rỗng thì ẩn: **Gần đây** (8 mã bạn mở gần nhất, lưu trong trình duyệt), **Đang nắm giữ** (vị thế đang mở) và **Watchlist** (10 mã đầu của watchlist mặc định). Khi chưa chọn mã, biểu đồ, dòng thời gian, bảng luận điểm và các nút (Ghi nhật ký, Sự kiện, Cập nhật tin tức, AI Review) đều ẩn và không gọi dữ liệu nào.
+
 Xem lịch sử toàn bộ hoạt động liên quan đến 1 mã CP:
 - Nhật ký, giao dịch, sự kiện thị trường, cảnh báo
 - Sắp xếp theo thời gian

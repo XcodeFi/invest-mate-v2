@@ -1,6 +1,7 @@
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.MarketData.Trend;
 using InvestmentApp.Application.MarketData.Patterns;
+using InvestmentApp.Application.MarketData.Scenarios;
 using InvestmentApp.Infrastructure.Services.Signals;
 
 using static InvestmentApp.Infrastructure.Services.IndicatorMath;
@@ -25,6 +26,13 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
     /// </summary>
     internal const int IndicatorHistoryMonths = 36;
 
+    /// <summary>Thẻ kịch bản hiện tại trên các phiên ĐÃ đóng (bỏ nến đang hình thành); chuỗi chưa điều chỉnh hoặc quá ngắn thì thẻ ghi lý do. Không gọi thêm nguồn dữ liệu nào.</summary>
+    private CurrentScenario ScenarioCard(string symbol, IReadOnlyList<StockPriceData> prices)
+    {
+        var closed = FormingBar.DropIfForming(prices.OrderBy(p => p.Date).ToList(), p => p.Date, _time.GetUtcNow());
+        return CurrentScenarioBuilder.Build(symbol, closed, _time.GetUtcNow(), ScenarioStatsBuilder.Snapshot);
+    }
+
     /// <summary>
     /// <c>months</c> chỉ quyết định phạm vi của các mốc "trong N tháng gần nhất" (hỗ trợ, kháng cự, Fibonacci) và số nến trả về của chuỗi;
     /// chỉ báo được tính trên toàn bộ lịch sử cố định (<see cref="IndicatorHistoryMonths"/>), nên không đổi theo <c>months</c>.
@@ -46,6 +54,7 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
                 Adjusted = AdjustedFlag(prices),
                 AdjustedAsOf = AdjustedAsOf(prices),
                 HistoricalStats = HistoricalStatsBuilder.Current(_time.GetUtcNow()),
+                CurrentScenario = ScenarioCard(symbol, prices),
                 OverallSignal = "hold",
                 OverallSignalVi = "Không đủ dữ liệu"
             };
@@ -63,6 +72,7 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
             Adjusted = AdjustedFlag(prices),
             AdjustedAsOf = AdjustedAsOf(prices),
             HistoricalStats = HistoricalStatsBuilder.Current(_time.GetUtcNow()),
+            CurrentScenario = ScenarioCard(symbol, prices),
             CurrentPrice = current.Close,
             CurrentVolume = current.Volume
         };

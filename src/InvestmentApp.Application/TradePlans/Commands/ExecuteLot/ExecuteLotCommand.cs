@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using InvestmentApp.Application.Common;
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.TradePlans.Services;
 using MediatR;
 
 namespace InvestmentApp.Application.TradePlans.Commands.ExecuteLot;
@@ -22,10 +23,12 @@ public class ExecuteLotCommandHandler : IRequestHandler<ExecuteLotCommand, Unit>
     private readonly ITradePlanRepository _tradePlanRepository;
     private readonly ITradeRepository _tradeRepository;
     private readonly IPortfolioRepository _portfolioRepository;
+    private readonly PlanSnapshotCapture? _capture;
 
     public ExecuteLotCommandHandler(ITradePlanRepository tradePlanRepository, ITradeRepository tradeRepository,
-        IPortfolioRepository portfolioRepository)
+        IPortfolioRepository portfolioRepository, PlanSnapshotCapture? capture = null)
     {
+        _capture = capture;
         _tradePlanRepository = tradePlanRepository;
         _tradeRepository = tradeRepository;
         _portfolioRepository = portfolioRepository;
@@ -41,6 +44,7 @@ public class ExecuteLotCommandHandler : IRequestHandler<ExecuteLotCommand, Unit>
         // Kiểm quyền trade TRƯỚC khi đổi plan: bị từ chối thì plan không giữ liên kết nào
         var trade = await TradeOwnership.LoadOwnedAsync(request.TradeId, request.UserId, _tradeRepository, _portfolioRepository, cancellationToken);
 
+        if (_capture != null) await _capture.BeforeFillAsync(plan, cancellationToken);   // không làm gì khi đã khoá (các lô sau)
         plan.ExecuteLot(request.LotNumber, request.TradeId, request.ActualPrice);
 
         // Link trade back to plan

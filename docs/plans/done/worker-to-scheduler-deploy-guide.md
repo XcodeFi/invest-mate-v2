@@ -134,6 +134,18 @@ gcloud scheduler jobs create http invest-mate-exchange-rate \
 
 → `state: ENABLED`, created `2026-04-26T08:19:52Z`.
 
+### 5.4 Cập nhật 2026-11-29: kéo dài lịch job giá tới 17:45 (dòng tiền, ADR-0023)
+
+Free tier Cloud Scheduler chỉ có 3 job, nên KHÔNG tạo job thứ tư cho dòng tiền. Lượt làm mới dòng tiền đã nằm trong job giá nhưng chỉ làm việc sau 15:30 giờ Việt Nam, trong khi lịch gốc dừng lúc 14:45. Kéo dài lịch (một lần, do chủ hệ thống chạy):
+
+```bash
+gcloud scheduler jobs update http invest-mate-prices \
+  --location=$SCHED_REGION \
+  --schedule="*/15 2-10 * * 1-5" --time-zone="UTC"
+```
+
+09:00-17:45 giờ Việt Nam, 36 lượt mỗi ngày (trước là 24). Endpoint `POST /internal/jobs/daily-flow` vẫn còn, chỉ để kích hoạt tay hoặc khi lên gói trả phí.
+
 ### Verify
 
 ```bash
@@ -142,7 +154,7 @@ gcloud scheduler jobs list --location=$SCHED_REGION
 
 ```
 ID                          SCHEDULE          STATE
-invest-mate-prices          */15 2-7 * * 1-5  ENABLED
+invest-mate-prices          */15 2-10 * * 1-5 ENABLED
 invest-mate-snapshot        0 0 * * *         ENABLED
 invest-mate-exchange-rate   0 1 * * *         ENABLED
 ```

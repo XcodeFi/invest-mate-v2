@@ -138,6 +138,19 @@ public class TechnicalIndicatorServicePatternTests
     }
 
     [Fact]
+    public async Task the_service_hands_the_builder_the_real_snapshot_so_the_card_carries_the_matching_historical_row()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, FlatThen(103m)));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        var state = result.CurrentScenario!.States.Should().ContainSingle().Subject;
+        state.HistoricalMatch.Should().NotBeNull("snapshot null thì thẻ luôn ghi 'Chưa có số liệu lịch sử'");
+        state.HistoricalMatchNote.Should().BeNull();
+        (state.HistoricalMatch!.Episodes, state.HistoricalMatch.Clusters).Should().Be((226, 60), "đúng dòng breakout-55 nhóm tuổi 0 của lần chạy 29/11/2026");
+    }
+
+    [Fact]
     public async Task an_unadjusted_series_gets_no_trap_events_because_a_split_gap_would_fake_a_breakout()
     {
         Prices(RangeThenFailedBreakout(adjusted: false));
@@ -225,5 +238,83 @@ public class TechnicalIndicatorServicePatternTests
 
         result.HistoricalStats!.IsStale.Should().BeTrue();
         result.HistoricalStats.StaleWarning.Should().Contain("28/11/2026");
+    }
+
+    // ---------------- kịch bản hiện tại
+
+    private static List<StockPriceData> ScenarioBars(DateTime lastDate, bool adjusted, params decimal[] closes)
+        => closes.Select((c, i) => new StockPriceData
+        {
+            Symbol = "TST", Date = lastDate.AddDays(i - (closes.Length - 1)), Open = c, High = c * 1.004m, Low = c * 0.996m, Close = c, Volume = 1_000_000, IsAdjusted = adjusted
+        }).ToList();
+
+    private static decimal[] FlatThen(params decimal[] tail) => Enumerable.Repeat(100m, 60).Concat(tail).ToArray();
+
+    [Fact]
+    public async Task an_adjusted_series_that_just_broke_out_returns_the_current_scenario_with_its_invalidation_level()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, FlatThen(103m)));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        var state = result.CurrentScenario!.States.Should().ContainSingle().Subject;
+        (state.Key, state.AgeSessions, state.InvalidationLevel).Should().Be(("breakout-55", 0, 100.4m));
+        result.CurrentScenario.IsVn30.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task an_unadjusted_series_gets_a_scenario_card_that_explains_why_there_is_none()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), false, FlatThen(103m)));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        result.CurrentScenario!.States.Should().BeEmpty();
+        result.CurrentScenario.Reason.Should().Be("unadjusted");
+    }
+
+    [Fact]
+    public async Task too_little_data_still_gets_a_scenario_card_with_the_insufficient_history_reason()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, Enumerable.Repeat(100m, 30).ToArray()));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        result.CurrentScenario!.Reason.Should().Be("insufficient-history");
+    }
+
+    [Fact]
+    public async Task fewer_than_twenty_bars_also_gets_the_scenario_card_not_a_missing_field()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, Enumerable.Repeat(100m, 10).ToArray()));
+
+        var result = await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        result.CurrentScenario.Should().NotBeNull();
+        result.CurrentScenario!.Reason.Should().Be("insufficient-history");
+    }
+
+    [Fact]
+    public async Task the_forming_bar_of_today_is_not_used_so_a_breakout_candle_still_in_progress_is_not_a_scenario()
+    {
+        // 27/11/2026 11:00 giờ Việt Nam (04:00Z): nến ngày 27/11 còn đang hình thành
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, FlatThen(103m)));
+
+        var during = await Sut(new DateTimeOffset(2026, 11, 27, 4, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+        var after = await Sut(new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        during.CurrentScenario!.States.Should().BeEmpty();
+        after.CurrentScenario!.States.Should().ContainSingle().Which.Key.Should().Be("breakout-55");
+    }
+
+    [Fact]
+    public async Task the_scenario_adds_no_data_call_the_series_is_read_once_through_the_existing_path()
+    {
+        Prices(ScenarioBars(new DateTime(2026, 11, 27), true, FlatThen(103m)));
+
+        await Sut(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero)).AnalyzeAsync("FPT");
+
+        _market.Verify(m => m.GetHistoricalPricesAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+        _market.VerifyNoOtherCalls();
     }
 }
