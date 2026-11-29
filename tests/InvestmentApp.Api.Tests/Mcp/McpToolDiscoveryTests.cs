@@ -55,6 +55,8 @@ public class McpToolDiscoveryTests
         "get_signal_setups",
         // Sàng lọc cổ phiếu toàn thị trường (ADR-0020)
         "screen_stocks",
+        // Bức tranh đắt/rẻ một mã (ADR-0024)
+        "get_valuation_picture",
         // Tâm trạng tự chấm (ADR-0013): chỉ đọc lịch sử
         "get_mood_history"
     };
@@ -119,12 +121,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_89_Tools()
+    public void Registers_All_90_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(89);
+        (ReadTools.Length + WriteTools.Length).Should().Be(90);
     }
 
     [Fact]

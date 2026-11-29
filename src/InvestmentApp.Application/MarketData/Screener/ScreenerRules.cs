@@ -1,4 +1,5 @@
 using System.Globalization;
+using InvestmentApp.Application.MarketData.Valuation;
 
 namespace InvestmentApp.Application.MarketData.Screener;
 
@@ -43,6 +44,8 @@ public static class ScreenerRules
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var delisted = snapshot.Hose?.Delistings.Select(d => d.Symbol).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        // So ngành tính MỘT lần trên toàn kho (bộ nhớ, không gọi nguồn); mỗi dòng đạt nhận phần của mình.
+        var industry = IndustryComparer.CompareAll(snapshot.Rows);
         var passed = new List<ScreenerPassedRow>();
         var unverified = new List<ScreenerPassedRow>();
         var excluded = new List<ScreenerExcludedRow>();
@@ -72,12 +75,12 @@ public static class ScreenerRules
             }
             else if (hoseUnverified)
             {
-                unverified.Add(ToPassed(row, criteria));
+                unverified.Add(ToPassed(row, criteria, industry));
                 state = "unverified_hose";
             }
             else
             {
-                passed.Add(ToPassed(row, criteria));
+                passed.Add(ToPassed(row, criteria, industry));
                 sectorCount.Passed++;
                 state = "passed";
             }
@@ -195,7 +198,7 @@ public static class ScreenerRules
         return failures;
     }
 
-    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c)
+    private static ScreenerPassedRow ToPassed(ScreenerRow row, ScreenerCriteria c, IReadOnlyDictionary<string, IndustryComparison> industry)
     {
         var reasons = new List<string>
         {
@@ -224,7 +227,8 @@ public static class ScreenerRules
         {
             Symbol = row.Symbol, Floor = row.Floor, Sector = row.IcbGroup, SectorName = IcbNames.NameOf(row.IcbGroup), AdtvBn = row.AdtvBn, MarketCapBn = row.MarketCapBn,
             PriceVnd = row.PriceVnd, Roe = row.Roe, Pe = row.Pe4Q, Rs3m = row.Rs3m,
-            Reasons = reasons, Flags = flags, Notes = notes
+            Reasons = reasons, Flags = flags, Notes = notes,
+            Industry = industry.GetValueOrDefault(row.Symbol)
         };
     }
 

@@ -19,6 +19,7 @@ import { firstStarredGroup } from '../../shared/indicators/ta-group-stars';
 import { IndicatorGroupBarComponent } from '../../shared/components/indicator-group-bar/indicator-group-bar.component';
 import { IndicatorGuideComponent } from '../../shared/components/indicator-guide/indicator-guide.component';
 import { TrendTemplateCardComponent } from '../../shared/components/trend-template-card/trend-template-card.component';
+import { ValuationCardComponent } from '../../shared/components/valuation-card/valuation-card.component';
 import { PatternCardComponent } from '../../shared/patterns/pattern-card.component';
 import { PatternStatsCardComponent } from '../../shared/patterns/pattern-stats-card.component';
 import { CurrentScenarioCardComponent } from '../../shared/patterns/current-scenario-card.component';
@@ -79,7 +80,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
   selector: 'app-symbol-timeline',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, ThesisCardComponent, VndCurrencyPipe, NumMaskDirective, AiChatPanelComponent,
-    IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent, SymbolPickerComponent],
+    IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent, SymbolPickerComponent, ValuationCardComponent],
   template: `
     <!-- Chưa có mã (mở từ menu): chỉ chọn mã, không biểu đồ, không dòng thời gian, không nút thao tác, không gọi dữ liệu -->
     <app-symbol-picker *ngIf="!symbol"></app-symbol-picker>
@@ -339,6 +340,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         <app-trend-template-card *ngIf="selectedGroup === 'xu-huong'" [template]="trendTemplate"></app-trend-template-card>
         <app-pattern-card [candidate]="patternCandidate" [showOnChart]="showPattern" [chartReady]="!!series" (showOnChartChange)="setShowPattern($event)"></app-pattern-card>
         <app-pattern-stats-card *ngIf="selectedGroup === 'xu-huong'" [stats]="historicalStats"></app-pattern-stats-card>
+        <app-valuation-card *ngIf="symbol" [symbol]="symbol"></app-valuation-card>
       </div>
 
       <!-- Emotion Summary Panel (7C.2) -->

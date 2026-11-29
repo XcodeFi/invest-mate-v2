@@ -39,6 +39,25 @@ public class ExceptionMiddlewareTests
     }
 
     [Fact]
+    public async Task DataSourceUnavailableException_Returns_503_With_The_Retry_Message_Not_404_Or_500()
+    {
+        var (status, body) = await InvokeAsync(new InvestmentApp.Application.Common.DataSourceUnavailableException("Dữ liệu sàng lọc tạm thời chưa có, thử lại sau."));
+
+        status.Should().Be((int)HttpStatusCode.ServiceUnavailable);
+        using var doc = JsonDocument.Parse(body);
+        doc.RootElement.GetProperty("status").GetInt32().Should().Be(503);
+        doc.RootElement.GetProperty("detail").GetString().Should().Be("Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.");
+    }
+
+    [Fact]
+    public async Task A_plain_KeyNotFoundException_is_still_404()
+    {
+        var (status, _) = await InvokeAsync(new KeyNotFoundException("x"));
+
+        status.Should().Be((int)HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task ValidationException_Returns_400_With_Errors_Dict()
     {
         var failures = new[]
