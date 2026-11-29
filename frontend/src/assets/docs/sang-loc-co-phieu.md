@@ -64,6 +64,15 @@ Tick các mã (tối đa 30), chọn watchlist (mặc định là watchlist mặ
 
 Trợ lý AI nối qua khoá API có công cụ `add_watchlist_items` (thêm tối đa 30 mã một lần, mã đã có thì bỏ qua) và `screen_stocks` (mỗi dòng đạt có cờ `inWatchlist`). Gợi ý cách chạy: **sau giờ đóng cửa (khoảng 16:00)**, khi dữ liệu đã phản ánh phiên vừa xong, trợ lý gọi `screen_stocks`, **bỏ qua lần chạy nếu `status` khác `ok` hoặc `stale` là true** (và báo lại), tìm hoặc tạo watchlist riêng tên **"🔎 Từ sàng lọc"**, rồi thêm các mã đạt vào đó với ghi chú "Từ sàng lọc dd/MM". Đầu phiên sáng dữ liệu vẫn là của phiên trước, nên lúc đó chỉ nên xem lại danh sách. Trợ lý chỉ thêm vào watchlist riêng của nó, không xoá gì và không ghi vào danh sách bạn tự quản lý. Việc đặt lịch chạy là việc của bạn với trợ lý (ứng dụng không tự chạy lịch).
 
+## Bối cảnh thị trường và sức mạnh ngành
+
+Phía trên danh sách có một **biểu ngữ VN-Index** (tính từ nến ngày, ghi rõ "số liệu tới phiên dd/mm") và một **bảng sức mạnh nhóm ngành**. Cả hai chỉ để bạn nhìn toàn cảnh, **không loại mã nào** và không phải dự báo.
+
+- **Thị trường thuận / nghịch / đi ngang**: thuận = chỉ số đóng cửa **trên MA50 hơn 1%** và MA20 đang dốc lên so với 5 phiên trước; nghịch = **dưới MA50 hơn 1%** và MA20 đang dốc xuống; còn lại (kể cả đúng biên 1%) là "đi ngang / chưa rõ". Bấm "Quy tắc và số liệu" để xem đủ các số.
+- **"Chưa có dữ liệu VN-Index"** nghĩa là thiếu dữ liệu hoặc dữ liệu cũ quá 4 ngày; khi đó trang không đoán thị trường thuận hay nghịch.
+- **Bảng ngành**: trung vị xếp hạng sức mạnh 3 tháng (P) của từng ngành so với mặt bằng toàn thị trường. Đây là so sánh **tương đối**, không phải ngành đang tăng hay giảm tuyệt đối. Bảng tính trên một tập mã cố định (đủ thanh khoản, giá, vốn hoá theo ngưỡng mặc định, mọi sàn) nên **không đổi khi bạn đổi tiêu chí**; ngành dưới 15 mã ghi "ít mã, không kết luận". Các ngành xếp theo mã, không xếp hạng.
+- **Hai cờ lệch bối cảnh** (chỉ gắn nhãn, kèm số): **Ngược ngành** = mã có xếp hạng từ P70 trong khi trung vị ngành thấp hơn trung vị toàn thị trường từ 10 điểm; **Mạnh khi thị trường nghịch** = mã từ P70 khi thị trường đang nghịch. Cờ cho bạn thêm một góc nhìn, không phải tín hiệu mua: vẫn cần kế hoạch và mức cắt lỗ.
+
 ## Giới hạn cần biết
 
 - **Nguồn không chính thức**: dữ liệu lấy từ 24hmoney và danh sách công khai của HOSE, có thể trễ hoặc đổi dạng. Dữ liệu được lưu tạm theo phiên giao dịch (giờ Việt Nam): trong phiên 09:00–15:30 làm mới tối đa mỗi 60 phút; sau 15:30 dùng một bản chốt đến 09:00 phiên giao dịch sau; cuối tuần dùng bản chiều thứ Sáu. Bản lưu được giữ cả khi máy chủ khởi động lại.

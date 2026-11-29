@@ -78,3 +78,12 @@ Both are unofficial in the sense that nothing guarantees their shape or availabi
 - Code: `Application/MarketData/Screener/` (`ScreenerRules`, `ScreenerModels`), `Application/MarketData/Queries/ScreenStocks/`, `Infrastructure/Services/Screener/` (`HmoneyScreenerDataSource`, `TechnicalFilterParser`, `HoseStatusParser`, `MarketScreenerService`), `Api/Mcp/MarketDataTools.cs` (`screen_stocks`)
 - Config: `MarketDataProvider:BaseUrl` (the technical-filter host, shared with the existing provider), `Screener:HsxBaseUrl` (HOSE host, default is the public exchange API)
 - Live check: `SCREENER_LIVE=1 dotnet test --filter ScreenerLiveSmoke`
+
+## Addendum — 2026-11-30 (FIFO #26 PR-A): market context is display and labels only
+
+The screener now shows a VN-Index context banner and a sector-strength table, and labels rows with two context flags. This does not change the decision above: **no ranking and no exclusion by regime**.
+
+- The context is shown next to the list and never removes a row. Excluding by market regime would empty the list exactly when the user most needs to see which names are resilient.
+- State rule is fixed (strict inequalities, dead-band of 1% around SMA50, SMA20 slope over 5 sessions). Any missing, stale (> 4 days), short (< 55 sessions) or implausible data (last close outside 200–5000 points after dividing the provider's 1000 scale) yields "Chưa có dữ liệu VN-Index", never a default state.
+- The sector table uses a fixed population independent of user criteria (all floors, default liquidity/price/cap rules only), median RS3T only, minimum 15 ranked rows, ordered by code. Flags compare against the median of the same population.
+- Preset "downturn value" and the `preset` MCP parameter are PR-B, not part of this addendum.

@@ -2,6 +2,20 @@
 
 ---
 
+## [v2.132.0] — 2026-11-30 · Sàng lọc: bối cảnh VN-Index và sức mạnh nhóm ngành
+
+### Thêm mới
+
+- Trang **Sàng lọc cổ phiếu** có **biểu ngữ VN-Index** (thị trường thuận, nghịch hay đi ngang theo quy tắc cố định với MA20 và MA50, kèm số và "số liệu tới phiên dd/mm") và **bảng sức mạnh nhóm ngành** (trung vị xếp hạng sức mạnh 3 tháng so với mặt bằng toàn thị trường, trên một tập mã cố định nên không đổi theo tiêu chí; ngành dưới 15 mã ghi "ít mã, không kết luận"). Mỗi mã đạt hiện thêm trung vị của ngành mình.
+- Hai cờ **chỉ gắn nhãn**: **Ngược ngành** và **Mạnh khi thị trường nghịch**, kèm số. Bối cảnh và cờ **không loại mã nào** và không phải dự báo.
+- **MCP `screen_stocks`** trả thêm `marketContext`, `sectors` và `sectorMedianRs3m`/`sectorN` ở mỗi mã (danh sách trường cố định có test khoá; không thêm tham số).
+
+### Lưu ý
+
+- Thiếu dữ liệu VN-Index, dưới 55 phiên, nến cũ hơn 4 ngày, hoặc chỉ số lệch khoảng hợp lý (nguồn đổi hệ số) thì biểu ngữ ghi "Chưa có dữ liệu VN-Index", không bao giờ mặc định "thuận".
+
+---
+
 ## [v2.130.2] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
 
 ### Sửa lỗi

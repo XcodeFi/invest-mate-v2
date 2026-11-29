@@ -259,6 +259,20 @@ public class MarketContextEvaluatorTests
     }
 
     [Fact]
+    public void a_flat_ma20_slope_below_the_band_is_sideways_not_adverse()
+    {
+        // tổng 5 phiên cuối bằng tổng 5 phiên cách đó 20 phiên -> MA20 hôm nay bằng MA20 của 5 phiên trước, dù đóng cửa thấp hơn MA50 hơn 1%
+        var pts = Flat(60, 1000m);
+        for (var i = 35; i <= 39; i++) pts[i] = 980m;
+        pts[59] = 900m;
+        var c = Eval(pts);
+
+        c.Sma20.Should().Be(c.Sma20Prev5);
+        c.VsSma50Pct.Should().BeLessThan(-1m);
+        c.State.Should().Be("sideways");
+    }
+
+    [Fact]
     public void above_the_band_but_a_falling_ma20_is_sideways()
     {
         // nền 800, bình nguyên 1300, rồi 5 phiên cuối 1200: đóng cửa vẫn trên MA50 (1140) hơn 1% nhưng MA20 (1275) thấp hơn MA20 của 5 phiên trước (1300)

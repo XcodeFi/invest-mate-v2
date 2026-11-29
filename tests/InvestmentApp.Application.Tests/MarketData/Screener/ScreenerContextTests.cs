@@ -121,6 +121,39 @@ public class ScreenerContextTests
         s.Find("1234")!.Name.Should().BeNull();
     }
 
+    [Fact]
+    public void the_population_thresholds_are_inclusive_at_exactly_5_billion_5000_dong_and_1000_billion_cap()
+    {
+        var rows = Sector("1000", Enumerable.Repeat((int?)50, 15), "A").ToList();
+        rows.Add(Row("ADT", "1000", 50, price: 50_000m, vol: 100_000m));     // GTGD đúng 5 tỷ
+        rows.Add(Row("PRC", "1000", 50, price: 5_000m, vol: 1_000_000m));    // giá đúng 5000
+        rows.Add(Row("CAP", "1000", 50, capBn: 1_000m));                     // vốn hoá đúng 1000 tỷ
+
+        SectorStrengthCalculator.Compute(rows).Find("1000")!.N.Should().Be(18);
+    }
+
+    [Fact]
+    public void the_population_counts_rows_missing_the_trend_rank_without_ranking_them()
+    {
+        var rows = Sector("1000", Enumerable.Repeat((int?)50, 15), "A").ToList();
+        rows.Add(Row("N01", "1000", null));
+        rows.Add(Row("N02", "2000", null));
+
+        var s = SectorStrengthCalculator.Compute(rows);
+
+        s.PopulationN.Should().Be(15);
+        s.PopulationMissingTrend.Should().Be(2);
+    }
+
+    [Fact]
+    public void against_the_sector_fires_exactly_on_the_gap_edge()
+    {
+        // ngành 40, ngành kia 60 -> thị trường 50; 40 == 50 - 10 đúng biên, bất đẳng thức không chặt
+        var (rows, ctx) = World(40, 60, 70);
+
+        FlagsOf(rows, ctx, "CAN").Should().Contain(f => f.StartsWith("Ngược ngành"));
+    }
+
     // ---------------- cờ "Ngược ngành"
 
     private static ScreenerContext Ctx(IEnumerable<ScreenerRow> rows, MarketContext? market = null)

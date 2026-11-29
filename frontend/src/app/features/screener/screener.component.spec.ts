@@ -6,7 +6,7 @@ import { MarketDataService, ScreenerPassedRow, ScreenerQuery, ScreenerResult } f
 import { AddItemsResult, WatchlistService, WatchlistSummary } from '../../core/services/watchlist.service';
 
 const KEY = 'imv2.quickBoard.symbols';
-const DISCLAIMER = 'Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro.';
+const DISCLAIMER = 'Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro. Bối cảnh và cờ bối cảnh dựa trên quy tắc cố định và xếp hạng tương đối, không phải dự báo.';
 
 const row = (symbol: string, over: Partial<ScreenerPassedRow> = {}): ScreenerPassedRow => ({
   symbol, floor: 'HOSE', sector: '8000', adtvBn: 12.5, marketCapBn: 20000, priceVnd: 50000, roe: 18, pe: 12, rs3m: 70,

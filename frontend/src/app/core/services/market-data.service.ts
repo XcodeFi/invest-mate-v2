@@ -197,6 +197,10 @@ export interface ScreenerPassedRow {
   pe?: number | null;
   /** Xếp hạng sức mạnh 3 tháng P1–P99 trong toàn bộ mã niêm yết (không phải tỉ suất sinh lời). */
   rs3m?: number | null;
+  /** Trung vị RS3T của ngành của mã (tập cố định); vắng khi ngành ít mã hoặc chưa có bối cảnh. */
+  sectorMedianRs3m?: number | null;
+  /** Số mã có RS3T trong ngành của mã; vắng khi chưa có bối cảnh (backend cũ). */
+  sectorN?: number | null;
   reasons: string[];
   flags: string[];
   notes: string[];
@@ -209,6 +213,46 @@ export interface ScreenerLookup {
   /** passed | unverified_hose | excluded | not_in_universe */
   state: string;
   reason?: string | null;
+}
+
+/** Bối cảnh VN-Index (chỉ hiển thị, không loại mã). available = false thì mọi số đo vắng và KHÔNG được hiểu là thuận. */
+export interface MarketContext {
+  available: boolean;
+  unavailableReason?: string | null;
+  unavailableCode?: string | null;
+  /** thuan | nghich | sideways */
+  state?: 'thuan' | 'nghich' | 'sideways' | null;
+  stateLabel?: string | null;
+  rule?: string | null;
+  banner?: string | null;
+  asOf?: string | null;
+  close?: number | null;
+  sma20?: number | null;
+  sma50?: number | null;
+  sma20Prev5?: number | null;
+  vsSma50Pct?: number | null;
+  return20Pct?: number | null;
+  drawdownFrom50HighPct?: number | null;
+  sessions?: number | null;
+}
+
+export interface SectorStrengthRow {
+  code: string;
+  name?: string | null;
+  n: number;
+  missingTrend: number;
+  /** Vắng khi conclusive = false (ngành dưới 15 mã: ít mã, không kết luận). */
+  medianRs3m?: number | null;
+  conclusive: boolean;
+}
+
+export interface SectorStrength {
+  populationN: number;
+  populationMissingTrend: number;
+  populationMedianRs3m?: number | null;
+  sectors: SectorStrengthRow[];
+  minSectorN: number;
+  note: string;
 }
 
 export interface ScreenerResult {
@@ -229,6 +273,9 @@ export interface ScreenerResult {
   excludedTotal?: number | null;
   excluded?: { symbol: string; floor: string; reason: string }[] | null;
   lookup?: ScreenerLookup | null;
+  /** Vắng ở backend cũ hoặc khi kho dữ liệu không dùng được. */
+  marketContext?: MarketContext | null;
+  sectors?: SectorStrength | null;
   notes: string[];
   disclaimer: string;
 }
