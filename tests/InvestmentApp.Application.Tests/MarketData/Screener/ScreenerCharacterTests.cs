@@ -67,6 +67,21 @@ public class ScreenerCharacterTests
     }
 
     [Fact]
+    public void A_finance_group_row_gets_the_value_tag_from_pb_alone_through_the_real_industry_comparison()
+    {
+        var snap = Snap(NoFlags(),
+            RowPePb("BANKLOW", "8301", 60m, 0.5m),   // P/E cao nhưng không dùng: nhóm tài chính dẫn bằng P/B
+            RowPePb("B1", "8301", 8m, 1.0m), RowPePb("B2", "8301", 9m, 1.2m), RowPePb("B3", "8301", 10m, 1.4m),
+            RowPePb("B4", "8301", 11m, 1.6m), RowPePb("B5", "8301", 12m, 1.8m), RowPePb("B6", "8301", 13m, 2.0m));
+
+        var tag = Run(snap).Passed.Single(r => r.Symbol == "BANKLOW").Character!.Tags.Single(t => t.Key == "value-vs-industry");
+
+        tag.Label.Should().Be("Giá trị so ngành");
+        tag.Numbers.Should().Equal("P/B: P7 trong nhóm ngành (n=7)");
+        tag.Rule.Should().StartWith("Với nhóm tài chính, dẫn bằng P/B");
+    }
+
+    [Fact]
     public void The_character_filter_selects_the_value_row_and_names_the_value_tag_in_the_reason_of_the_others()
     {
         var r = Run(ValueSnapshot(), new ScreenerCriteria { CharacterTags = new[] { "value-vs-industry" }, IncludeExcluded = true });
