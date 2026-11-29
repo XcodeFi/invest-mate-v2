@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, SimpleChanges } from '@angular/core';
-import { MarketDataService, ValuationPicture } from '../../../core/services/market-data.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { IndustryMetric, MarketDataService, ValuationPicture } from '../../../core/services/market-data.service';
 import { INDUSTRY_NOTE, growthText, industryTag, capRankTag, metric, metricLabel } from '../../valuation/valuation-text';
 
 /**
@@ -7,6 +8,20 @@ import { INDUSTRY_NOTE, growthText, industryTag, capRankTag, metric, metricLabel
  * Chỉ số đo và sự kiện, KHÔNG có điểm số, kết luận hay khuyến nghị. Thiếu dữ liệu thì ghi lý do, không bao giờ là 0.
  * Tải khi người dùng bấm (hoặc autoLoad), mỗi lần chỉ MỘT mã: không toả ra cả danh sách.
  */
+const GENERIC_ERROR = 'Không tải được số đo, thử lại sau.';
+
+/**
+ * 404 (mã ngoài dữ liệu sàng lọc) và 503 (kho sàng lọc tạm thời chưa có) là câu có nghĩa với người dùng nên hiện đúng chữ của API (`detail`);
+ * mọi lỗi khác (500, mất mạng, không có detail) chỉ hiện câu chung, không lộ chi tiết máy chủ.
+ */
+export function errorText(err: unknown): string {
+  if (err instanceof HttpErrorResponse && (err.status === 404 || err.status === 503)) {
+    const detail = (err.error as { detail?: unknown } | null)?.detail;
+    if (typeof detail === 'string' && detail.trim()) return detail.trim();
+  }
+  return GENERIC_ERROR;
+}
+
 @Component({
   selector: 'app-valuation-card',
   standalone: true,
@@ -39,7 +54,7 @@ import { INDUSTRY_NOTE, growthText, industryTag, capRankTag, metric, metricLabel
                 <th class="py-1 font-medium">Vị trí trong nhóm</th>
               </tr></thead>
               <tbody>
-                @for (m of p.industry.metrics; track m.key) {
+                @for (m of metricRows(p); track m.key) {
                   <tr class="border-b border-gray-100" data-testid="val-metric-row" [attr.data-key]="m.key">
                     <td class="py-1 pr-3 text-gray-800">{{ label(m.key) }}</td>
                     <td class="py-1 pr-3 text-right tabular-nums text-gray-800">{{ m.value != null ? fmt(m.value) : '—' }}</td>
@@ -102,8 +117,15 @@ export class ValuationCardComponent implements OnChanges {
     this.error = '';
     this.marketData.getValuationPicture(this.symbol).subscribe({
       next: p => { this.picture = p; this.loaded = true; this.loading = false; this.cdr.markForCheck(); },
-      error: () => { this.loading = false; this.error = 'Không tải được số đo, thử lại sau.'; this.cdr.markForCheck(); }
+      error: err => { this.loading = false; this.error = errorText(err); this.cdr.markForCheck(); }
     });
+  }
+
+  /** Nhóm tài chính (8xxx) dẫn bằng P/B như câu tóm tắt: P/B lên đầu, còn lại giữ thứ tự máy chủ. */
+  metricRows(p: ValuationPicture): IndustryMetric[] {
+    const metrics = p.industry.metrics ?? [];
+    if (!p.industry.isFinance) return metrics;
+    return [...metrics.filter(m => m.key === 'pb4q'), ...metrics.filter(m => m.key !== 'pb4q')];
   }
 
   label = metricLabel;

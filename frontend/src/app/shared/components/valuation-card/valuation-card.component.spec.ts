@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { MarketDataService, ValuationPicture } from '../../../core/services/market-data.service';
 import { ValuationCardComponent } from './valuation-card.component';
 import { INDUSTRY_NOTE } from '../../valuation/valuation-text';
@@ -228,6 +229,61 @@ describe('ValuationCardComponent', () => {
     setup(true, of({ ...PICTURE, notes: undefined as any }));
     expect(all('val-extra-note').length).toBe(0);
     expect(q('val-summary')).not.toBeNull();
+  });
+
+  const httpError = (status: number, body: unknown) => throwError(() => new HttpErrorResponse({ status, error: body })) as any;
+
+  it('a 404 shows the API detail text (symbol outside the screener data), not the generic line', () => {
+    setup(true, httpError(404, { status: 404, title: 'Not Found', detail: 'Mã ZZZ không có trong dữ liệu sàng lọc.' }));
+
+    expect(q('val-error')!.textContent!.trim()).toBe('Mã ZZZ không có trong dữ liệu sàng lọc.');
+    expect(q('val-error')!.getAttribute('role')).toBe('alert');
+  });
+
+  it('a 503 shows the API detail text (screener temporarily unavailable, retry later)', () => {
+    setup(true, httpError(503, { status: 503, detail: 'Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.' }));
+
+    expect(q('val-error')!.textContent!.trim()).toBe('Dữ liệu sàng lọc tạm thời chưa có, thử lại sau.');
+  });
+
+  it('a 500 keeps the generic text and never leaks the server detail', () => {
+    setup(true, httpError(500, { status: 500, detail: 'Chi tiết nội bộ không được hiện' }));
+
+    expect(q('val-error')!.textContent!.trim()).toBe('Không tải được số đo, thử lại sau.');
+    expect(el().textContent).not.toContain('Chi tiết nội bộ');
+  });
+
+  it('a network failure (status 0) and a 404/503 without a detail keep the generic text', () => {
+    setup(true, httpError(0, null));
+    expect(q('val-error')!.textContent!.trim()).toBe('Không tải được số đo, thử lại sau.');
+
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    setup(true, httpError(404, {}));
+    expect(q('val-error')!.textContent!.trim()).toBe('Không tải được số đo, thử lại sau.');
+
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    setup(true, throwError(() => new Error('x')) as any);
+    expect(q('val-error')!.textContent!.trim()).toBe('Không tải được số đo, thử lại sau.');
+  });
+
+  it('the API detail is shown as plain text, never as HTML', () => {
+    setup(true, httpError(404, { detail: '<img src=x onerror=alert(1)>' }));
+
+    expect(el().querySelector('img')).toBeNull();
+    expect(q('val-error')!.textContent).toContain('<img src=x');
+  });
+
+  it('for a finance group (8xxx) the metric table lists P/B first, like the summary; other groups keep the server order', () => {
+    const fin = { ...PICTURE, industry: { ...PICTURE.industry, isFinance: true, group: '8301' } };
+    setup(true, of(fin));
+    expect(all('val-metric-row').map(r => r.getAttribute('data-key'))).toEqual(['pb4q', 'pe4q', 'roe', 'marketCap']);
+
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    setup(true, of(PICTURE));
+    expect(all('val-metric-row').map(r => r.getAttribute('data-key'))).toEqual(['pe4q', 'pb4q', 'roe', 'marketCap']);
   });
 
   it('a failed request shows an alert and keeps the button usable', () => {

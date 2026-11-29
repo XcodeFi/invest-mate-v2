@@ -14,6 +14,7 @@
 
 - Số đo đắt/rẻ không còn gọi nguồn dữ liệu ở mỗi lần xem khi nguồn lỗi hoặc mã chưa có số liệu: mã ngoài dữ liệu sàng lọc không gọi nguồn (hiện "không có trong dữ liệu sàng lọc"); nguồn lỗi thì 1 giờ không thử lại, nguồn trả rỗng thì 24 giờ (ghi bền, qua khởi động lại).
 - Khi dữ liệu sàng lọc tạm thời chưa có, số đo đắt/rẻ báo "Dữ liệu sàng lọc tạm thời chưa có, thử lại sau." (mã 503) thay vì nói nhầm là mã không có trong dữ liệu sàng lọc (404 chỉ dành cho mã thật sự ngoài dữ liệu).
+- Thẻ đắt/rẻ hiện đúng câu của máy chủ cho lỗi 404 và 503 (các lỗi khác vẫn hiện câu chung); ở trang Sàng lọc, thẻ so sánh mở ra nằm dưới bảng (ngoài khung cuộn ngang) nên không còn bị cắt chữ ở màn hình hẹp; nhóm tài chính (8xxx) liệt kê P/B trước P/E trong bảng chi tiết như câu tóm tắt.
 
 ---
 

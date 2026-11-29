@@ -168,6 +168,43 @@ describe('ScreenerComponent: so sánh nhóm ngành', () => {
     expect(market.getValuationPicture).toHaveBeenCalledTimes(1);
   });
 
+  it('the opened comparison card is NOT inside the table scroll box, so it can use the full width at 400px', () => {
+    setup(result([row('AAA'), row('BBB')]));
+    const host = el();
+    host.style.display = 'block';
+    host.style.width = '400px';
+    document.body.appendChild(host);
+
+    (qa('screener-compare-toggle')[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const card = qa('screener-compare-row')[0];
+    expect(card.closest('.overflow-x-auto')).toBeNull();
+    expect(card.closest('table')).toBeNull();
+    expect(card.querySelector('[data-testid="val-card"]')).not.toBeNull();
+    expect(card.getBoundingClientRect().width).toBeLessThanOrEqual(400);
+    expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
+    host.remove();
+  });
+
+  it('each opened card says which symbol it belongs to, and closing it removes only that card', () => {
+    setup(result([row('AAA'), row('BBB')]));
+
+    (qa('screener-compare-toggle')[0] as HTMLButtonElement).click();
+    (qa('screener-compare-toggle')[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const cards = qa('screener-compare-row');
+    expect(cards.length).toBe(2);
+    expect(cards[0].textContent).toContain('AAA');
+    expect(cards[1].textContent).toContain('BBB');
+
+    (cards[0].querySelector('[data-testid="screener-compare-close"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(qa('screener-compare-row').length).toBe(1);
+    expect(qa('screener-compare-row')[0].textContent).toContain('BBB');
+  });
+
   it('two rows can be open at once, each fetching only itself', () => {
     setup(result([row('AAA'), row('BBB')]));
 

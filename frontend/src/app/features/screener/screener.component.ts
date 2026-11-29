@@ -167,14 +167,20 @@ const MAX_SELECTION = 30;
                       (click)="toggleCompare(r.symbol)" class="mt-1 text-xs text-blue-700 underline">{{ expanded.has(r.symbol) ? 'Ẩn so sánh' : 'So sánh' }}</button>
                   </td>
                 </tr>
-                <tr *ngIf="expanded.has(r.symbol)" class="border-b" data-testid="screener-compare-row">
-                  <td colspan="10" class="py-2">
-                    <app-valuation-card [symbol]="r.symbol" [autoLoad]="true"></app-valuation-card>
-                  </td>
-                </tr>
                 </ng-container>
               </tbody>
             </table>
+          </div>
+
+          <!-- Thẻ so sánh nằm NGOÀI khung cuộn ngang của bảng: ở 400px bảng rộng hơn màn hình nên thẻ trong bảng bị cắt chữ -->
+          <div *ngIf="expandedRows.length > 0" class="mt-3 space-y-3" data-testid="screener-compare-panel">
+            <div *ngFor="let r of expandedRows; trackBy: trackSymbol" class="rounded-lg border border-gray-200 p-2" data-testid="screener-compare-row">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-sm font-semibold text-gray-800">So sánh: {{ r.symbol }}</span>
+                <button type="button" data-testid="screener-compare-close" (click)="toggleCompare(r.symbol)" class="text-xs text-blue-700 underline">Ẩn so sánh</button>
+              </div>
+              <app-valuation-card [symbol]="r.symbol" [autoLoad]="true"></app-valuation-card>
+            </div>
           </div>
         </div>
 
@@ -359,6 +365,11 @@ export class ScreenerComponent implements OnInit {
 
   tag(r: ScreenerPassedRow, key: string): string { return industryTag(metric(r.industry, key)); }
   capTag(r: ScreenerPassedRow): string { return capRankTag(r.industry); }
+
+  /** Các mã đang mở so sánh, theo thứ tự đang hiện trong bảng. */
+  get expandedRows(): ScreenerPassedRow[] {
+    return this.rows.filter(r => this.expanded.has(r.symbol));
+  }
 
   toggleCompare(symbol: string): void {
     const next = new Set(this.expanded);
