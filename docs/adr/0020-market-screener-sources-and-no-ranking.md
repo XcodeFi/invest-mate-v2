@@ -79,7 +79,7 @@ Both are unofficial in the sense that nothing guarantees their shape or availabi
 - Config: `MarketDataProvider:BaseUrl` (the technical-filter host, shared with the existing provider), `Screener:HsxBaseUrl` (HOSE host, default is the public exchange API)
 - Live check: `SCREENER_LIVE=1 dotnet test --filter ScreenerLiveSmoke`
 
-## Addendum — 2026-11-30 (FIFO #26 PR-A): market context is display and labels only
+## Addendum — 2026-11-29 (FIFO #26 PR-A): market context is display and labels only
 
 The screener now shows a VN-Index context banner and a sector-strength table, and labels rows with two context flags. This does not change the decision above: **no ranking and no exclusion by regime**.
 

@@ -232,7 +232,7 @@ Tóm tắt 3 trụ:
 - Dòng tiền là số CHƯA điều chỉnh: không bao giờ chia cho giá điều chỉnh. Gộp theo ngày bỏ qua (không điền 0) ngày thiếu ở một phía; ghi một ngày lại không được xoá trường mà nguồn tạm thiếu.
 - Nguồn không tài liệu có thể đổi dạng hoặc chặn bất kỳ lúc nào: mỗi GET đếm ngân sách ngày (bền, cho cả lần khởi động lại), gặp lỗi là dừng lượt và không thử lại trong lượt, ghi mã chỉ khi cả ba nguồn đã xong, không đổi StartDate để đào sâu. Chưa có địa chỉ gốc trong cấu hình thì nguồn tắt êm (không phải lỗi khởi động).
 
-### Sàng lọc: bối cảnh VN-Index, chỉ số bị nhân 1000 và bảng ngành tính trên tập cố định (FIFO #26 PR-A, 2026-11-30)
+### Sàng lọc: bối cảnh VN-Index, chỉ số bị nhân 1000 và bảng ngành tính trên tập cố định (FIFO #26 PR-A, 2026-11-29)
 
 - **Thăm dò thật trước khi xây**: `VNINDEX_LIVE=1 dotnet test --filter VnIndexLiveSmoke` (một GET trơn, chỉ đọc) cho 744 nến ngày đủ OHLC và khối lượng, đã điều chỉnh, nến cuối cách 2 ngày; đường UDF của provider dùng được cho chỉ số. Ngưỡng dùng: ≥ 55 nến và nến cuối ≤ 4 ngày lịch.
 - **Bẫy đơn vị**: provider nhân MỌI giá với 1000 (giá cổ phiếu tính bằng nghìn đồng), nên VN-Index 1.653,9 điểm về là 1.653.900. Không đổi hệ số của provider (beta và các chỗ khác dựa vào tỉ lệ); mã bối cảnh chia lại bằng hằng số có tên và CHỐT khoảng [200, 5000] điểm: lệch thì "Chưa có dữ liệu VN-Index" kèm log Warning (đóng khi hệ số đổi, không in mức chỉ số sai). Tỉ số, SMA, độ dốc, lợi suất, sụt giảm không bị ảnh hưởng; chỉ mức hiển thị phải chia.

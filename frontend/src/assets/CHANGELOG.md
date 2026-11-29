@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.132.0] — 2026-11-30 · Sàng lọc: bối cảnh VN-Index và sức mạnh nhóm ngành
+## [v2.132.0] — 2026-11-29 · Sàng lọc: bối cảnh VN-Index và sức mạnh nhóm ngành
 
 ### Thêm mới
 
