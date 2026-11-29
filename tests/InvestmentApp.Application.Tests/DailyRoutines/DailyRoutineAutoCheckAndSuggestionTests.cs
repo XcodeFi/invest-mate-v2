@@ -292,6 +292,25 @@ public class DailyRoutineAutoCheckAndSuggestionTests
         list.Single().IsSuggested.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(2026, 11, 28, 17, DateTimeKind.Utc)]          // dạng thật trên Mongo: nửa đêm giờ VN 29/11 là 17:00Z ngày 28/11
+    [InlineData(2026, 11, 29, 0, DateTimeKind.Unspecified)]   // dạng chỉ-ngày
+    public async Task the_mood_is_looked_up_by_the_vietnam_calendar_date_of_the_routine_in_both_stored_shapes(int y, int m, int d, int h, DateTimeKind kind)
+    {
+        var r = DailyRoutine.CreateFromTemplate(Me, Day, Template(), 0, 0);
+        // CreateFromTemplate cắt về .Date; dạng thật trên Mongo (17:00Z) chỉ có khi đọc từ DB, nên đặt trực tiếp như bộ đọc làm.
+        typeof(DailyRoutine).GetProperty(nameof(DailyRoutine.Date))!.SetValue(r, new DateTime(y, m, d, h, 0, 0, kind));
+        var checkedAt = new DateTime(2026, 11, 29, 2, 0, 0, DateTimeKind.Utc);
+        _moods.Setup(x => x.GetByUserAndDateAsync(Me, "2026-11-29", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MoodCheckIn.Create(Me, "2026-11-29", MoodState.Calm, checkedAt, MoodChange.SourceWeb));
+
+        var dto = await RoutineDtoMapper.MapAsync(r, _moods.Object, default);
+
+        dto.Items[0].AutoChecked.Should().BeTrue();
+        dto.Items[0].AutoCheckedAt.Should().Be(checkedAt);
+        _moods.Verify(x => x.GetByUserAndDateAsync(Me, "2026-11-28", It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public void a_template_without_required_items_reports_progress_over_all_items()
     {

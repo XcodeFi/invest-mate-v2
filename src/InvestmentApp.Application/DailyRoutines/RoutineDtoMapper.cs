@@ -1,3 +1,4 @@
+using InvestmentApp.Application.Common;
 using InvestmentApp.Application.DailyRoutines.Dtos;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Domain.Entities;
@@ -19,7 +20,7 @@ public static class RoutineDtoMapper
         => Map(r, await LoadMoodAsync(r, moods, ct));
 
     public static Task<MoodCheckIn?> LoadMoodAsync(DailyRoutine r, IMoodCheckInRepository moods, CancellationToken ct)
-        => moods.GetByUserAndDateAsync(r.UserId, r.Date.ToString("yyyy-MM-dd"), ct);
+        => moods.GetByUserAndDateAsync(r.UserId, VietnamDate.ToDateKey(r.Date), ct);
 
     public static DailyRoutineDto Map(DailyRoutine r, MoodCheckIn? mood)
     {
