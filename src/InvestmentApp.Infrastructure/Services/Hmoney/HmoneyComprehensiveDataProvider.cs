@@ -50,6 +50,10 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
 
     public async Task<ComprehensiveStockData?> GetComprehensiveDataAsync(
         string symbol, CancellationToken ct = default)
+        => (await GetComprehensiveFetchAsync(symbol, ct)).Data;
+
+    public async Task<ComprehensiveFetch> GetComprehensiveFetchAsync(
+        string symbol, CancellationToken ct = default)
     {
         symbol = symbol.ToUpperInvariant().Trim();
 
@@ -82,24 +86,17 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
         var company = ValueOf(companyTask);
         var identity = ValueOf(identityTask);
 
-        // At minimum we need indicators or company data
+        // At minimum we need indicators or company data. Lỗi từng khối vẫn đi kèm kết quả null: lệch hợp đồng toàn phần không được im lặng.
         if (indicators == null && company == null)
         {
             _logger.LogWarning("No data available for symbol {Symbol}", symbol);
-            return null;
+            var failures = new ComprehensiveStockData { Symbol = symbol };
+            NoteAll(failures, indicatorsTask, companyTask, identityTask, incomeTask, peersTask, dividendTask, planTask, reportsTask, foreignTask, indexTask);
+            return new ComprehensiveFetch(null, failures.SectionFailures);
         }
 
         var result = new ComprehensiveStockData { Symbol = symbol };
-        Note(result, "indicators", indicatorsTask);
-        Note(result, "companyDetail", companyTask);
-        Note(result, "stockIdentity", identityTask);
-        Note(result, "incomeStatements", incomeTask);
-        Note(result, "peers", peersTask);
-        Note(result, "dividendEvents", dividendTask);
-        Note(result, "businessPlan", planTask);
-        Note(result, "analystReports", reportsTask);
-        Note(result, "foreignTrading", foreignTask);
-        Note(result, "marketIndex", indexTask);
+        NoteAll(result, indicatorsTask, companyTask, identityTask, incomeTask, peersTask, dividendTask, planTask, reportsTask, foreignTask, indexTask);
 
         // Map company overview
         if (company != null || indicators != null)
@@ -190,7 +187,7 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
         if (ValueOf(indexTask) is { } indexValue)
             result.MarketIndex = indexValue;
 
-        return result;
+        return ComprehensiveFetch.Of(result);
     }
 
     /// <summary>Người dùng huỷ (ct đã huỷ) không phải lỗi nguồn: ngoại lệ đi tiếp, không log, không đếm. Hết hạn của HttpClient (ct chưa huỷ) vẫn là lỗi nguồn.</summary>
@@ -217,6 +214,25 @@ public class HmoneyComprehensiveDataProvider : IComprehensiveStockDataProvider
     {
         if (task.IsCompletedSuccessfully && task.Result.Failure != SectionFailure.None)
             result.SectionFailures[section] = new SectionFailureInfo(task.Result.Failure, task.Result.Detail);
+    }
+
+    /// <summary>Ghi lỗi của cả 10 khối (khoá = tên khối của provider) vào <paramref name="result"/>.</summary>
+    private static void NoteAll(ComprehensiveStockData result,
+        Task<SectionOutcome<HmoneyFinanceIndicators>> indicators, Task<SectionOutcome<HmoneyCompanyDetail>> company, Task<SectionOutcome<HmoneyShareDetail>> identity,
+        Task<SectionOutcome<List<IncomeStatementItem>>> income, Task<SectionOutcome<List<PeerStock>>> peers, Task<SectionOutcome<List<DividendEvent>>> dividend,
+        Task<SectionOutcome<CompanyPlan>> plan, Task<SectionOutcome<List<AnalystReport>>> reports, Task<SectionOutcome<ForeignTradingSummary>> foreign,
+        Task<SectionOutcome<MarketIndexSnapshot>> index)
+    {
+        Note(result, "indicators", indicators);
+        Note(result, "companyDetail", company);
+        Note(result, "stockIdentity", identity);
+        Note(result, "incomeStatements", income);
+        Note(result, "peers", peers);
+        Note(result, "dividendEvents", dividend);
+        Note(result, "businessPlan", plan);
+        Note(result, "analystReports", reports);
+        Note(result, "foreignTrading", foreign);
+        Note(result, "marketIndex", index);
     }
 
     /// <summary>Giá trị của một khối đã chạy xong; khối ném ngoại lệ (huỷ) thì null như trước.</summary>

@@ -35,7 +35,7 @@ public class GetCompanyFundamentalsHealthTests
 
     private Task<CompanyFundamentalsDto> Run(ComprehensiveStockData data, string symbol = "HPG")
     {
-        _provider.Setup(p => p.GetComprehensiveDataAsync(symbol, It.IsAny<CancellationToken>())).ReturnsAsync(data);
+        _provider.Setup(p => p.GetComprehensiveFetchAsync(symbol, It.IsAny<CancellationToken>())).ReturnsAsync(ComprehensiveFetch.Of(data));
         return Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = symbol }, default);
     }
 
@@ -150,12 +150,48 @@ public class GetCompanyFundamentalsHealthTests
     public async Task a_wrong_symbol_gives_two_empty_core_shells_and_that_is_not_drift()
     {
         var data = new ComprehensiveStockData { Symbol = "ZZZZ", Company = new CompanyOverview(), Indicators = new FinanceIndicators() };
-        _provider.Setup(p => p.GetComprehensiveDataAsync("ZZZZ", It.IsAny<CancellationToken>())).ReturnsAsync(data);
+        _provider.Setup(p => p.GetComprehensiveFetchAsync("ZZZZ", It.IsAny<CancellationToken>())).ReturnsAsync(ComprehensiveFetch.Of(data));
 
         var act = () => Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "ZZZZ" }, default);
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
         NothingRecorded();
+    }
+
+    [Fact]
+    public async Task failures_reach_the_tracker_even_when_the_provider_has_no_data_to_return()
+    {
+        var failures = new Dictionary<string, SectionFailureInfo>
+        {
+            ["indicators"] = new(SectionFailure.ContractDrift, "$.data là mảng"),
+            ["companyDetail"] = new(SectionFailure.ContractDrift, "$.data là mảng"),
+            ["peers"] = new(SectionFailure.Upstream, "timeout"),
+            ["analystReports"] = new(SectionFailure.NoData, null)
+        };
+        _provider.Setup(p => p.GetComprehensiveFetchAsync("HPG", It.IsAny<CancellationToken>())).ReturnsAsync(new ComprehensiveFetch(null, failures));
+
+        var act = () => Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "HPG" }, default);
+
+        (await act.Should().ThrowAsync<KeyNotFoundException>()).WithMessage("Không tìm thấy mã HPG");
+        _health.Verify(h => h.Record("indicators", SectionFailure.ContractDrift, "HPG", "$.data là mảng"), Times.Once);
+        _health.Verify(h => h.Record("company", SectionFailure.ContractDrift, "HPG", "$.data là mảng"), Times.Once);
+        _health.Verify(h => h.Record("peers", SectionFailure.Upstream, "HPG", "timeout"), Times.Once);
+        _health.Verify(h => h.Record("analystReports", It.IsAny<SectionFailure>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task reported_failures_are_recorded_when_both_core_sections_are_empty_shells_but_the_shells_are_not()
+    {
+        var data = new ComprehensiveStockData { Symbol = "HPG", Company = new CompanyOverview(), Indicators = new FinanceIndicators() };
+        data.SectionFailures["peers"] = new SectionFailureInfo(SectionFailure.ContractDrift, "x");
+        _provider.Setup(p => p.GetComprehensiveFetchAsync("HPG", It.IsAny<CancellationToken>())).ReturnsAsync(ComprehensiveFetch.Of(data));
+
+        var act = () => Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "HPG" }, default);
+
+        await act.Should().ThrowAsync<KeyNotFoundException>().WithMessage("*không lấy được dữ liệu doanh nghiệp*");
+        _health.Verify(h => h.Record("peers", SectionFailure.ContractDrift, "HPG", "x"), Times.Once);
+        _health.Verify(h => h.Record("company", It.IsAny<SectionFailure>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
+        _health.Verify(h => h.Record("indicators", It.IsAny<SectionFailure>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
     }
 
     [Fact]

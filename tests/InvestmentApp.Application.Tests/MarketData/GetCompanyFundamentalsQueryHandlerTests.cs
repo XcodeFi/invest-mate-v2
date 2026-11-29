@@ -21,8 +21,8 @@ public class GetCompanyFundamentalsQueryHandlerTests
     private GetCompanyFundamentalsQueryHandler Sut() => new(_provider.Object, _cache, Mock.Of<IMarketDataProvider>(), Mock.Of<IProviderHealthTracker>());
 
     private void Returns(ComprehensiveStockData? data, string symbol = "HPG") =>
-        _provider.Setup(p => p.GetComprehensiveDataAsync(symbol, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(data);
+        _provider.Setup(p => p.GetComprehensiveFetchAsync(symbol, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ComprehensiveFetch.Of(data));
 
     [Fact]
     public async Task WhenProviderReturnsNull_ShouldThrowKeyNotFound()
@@ -218,7 +218,7 @@ public class GetCompanyFundamentalsQueryHandlerTests
         await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "HPG" }, default);
         var second = await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = " hpg " }, default);
 
-        _provider.Verify(p => p.GetComprehensiveDataAsync("HPG", It.IsAny<CancellationToken>()), Times.Once);
+        _provider.Verify(p => p.GetComprehensiveFetchAsync("HPG", It.IsAny<CancellationToken>()), Times.Once);
         second.Indicators!.PE.Should().Be(12.3m);
     }
 
@@ -304,7 +304,7 @@ public class GetCompanyFundamentalsQueryHandlerTests
 
         var dto = await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = " hpg " }, default);
 
-        _provider.Verify(p => p.GetComprehensiveDataAsync("HPG", It.IsAny<CancellationToken>()), Times.Once);
+        _provider.Verify(p => p.GetComprehensiveFetchAsync("HPG", It.IsAny<CancellationToken>()), Times.Once);
         dto.Symbol.Should().Be("HPG");
     }
 }

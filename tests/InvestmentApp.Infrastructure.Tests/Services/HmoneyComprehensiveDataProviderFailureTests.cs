@@ -112,6 +112,23 @@ public class HmoneyComprehensiveDataProviderFailureTests
     }
 
     [Fact]
+    public async Task when_both_core_sections_fail_the_data_is_still_null_but_the_fetch_carries_every_failure()
+    {
+        var provider = With(new()
+        {
+            ["companies/index"] = () => Json("{\"status\":200,\"data\":[1]}"),
+            ["company/detail"] = () => Json("{\"message\":\"boom\"}", HttpStatusCode.InternalServerError)
+        });
+
+        var fetch = await provider.GetComprehensiveFetchAsync("HAH");
+
+        fetch.Data.Should().BeNull("hành vi cũ của GetComprehensiveDataAsync không đổi");
+        (await provider.GetComprehensiveDataAsync("HAH")).Should().BeNull();
+        fetch.Failures["indicators"].Failure.Should().Be(SectionFailure.ContractDrift);
+        fetch.Failures["companyDetail"].Failure.Should().Be(SectionFailure.Upstream);
+    }
+
+    [Fact]
     public async Task a_cancelled_caller_is_rethrown_and_is_not_logged_as_a_source_failure()
     {
         using var cts = new CancellationTokenSource();

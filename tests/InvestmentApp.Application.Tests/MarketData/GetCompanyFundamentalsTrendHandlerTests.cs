@@ -28,7 +28,7 @@ public class GetCompanyFundamentalsTrendHandlerTests
     };
 
     private void Provider(ComprehensiveStockData data) =>
-        _provider.Setup(p => p.GetComprehensiveDataAsync("FPT", It.IsAny<CancellationToken>())).ReturnsAsync(data);
+        _provider.Setup(p => p.GetComprehensiveFetchAsync("FPT", It.IsAny<CancellationToken>())).ReturnsAsync(ComprehensiveFetch.Of(data));
 
     private void Price(decimal? vnd) =>
         _prices.Setup(p => p.GetCurrentPriceAsync("FPT", It.IsAny<CancellationToken>()))
@@ -145,7 +145,7 @@ public class GetCompanyFundamentalsTrendHandlerTests
         await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "FPT" }, default);
         await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "FPT" }, default);
 
-        _provider.Verify(p => p.GetComprehensiveDataAsync("FPT", It.IsAny<CancellationToken>()), Times.Once);
+        _provider.Verify(p => p.GetComprehensiveFetchAsync("FPT", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -160,7 +160,7 @@ public class GetCompanyFundamentalsTrendHandlerTests
         await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "FPT" }, default);
 
         _prices.Verify(p => p.GetCurrentPriceAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-        _provider.Verify(p => p.GetComprehensiveDataAsync("FPT", It.IsAny<CancellationToken>()), Times.Once);
+        _provider.Verify(p => p.GetComprehensiveFetchAsync("FPT", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class GetCompanyFundamentalsTrendHandlerTests
         await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "FPT" }, default);
         await Sut().Handle(new GetCompanyFundamentalsQuery { Symbol = "FPT" }, default);
 
-        _provider.Verify(p => p.GetComprehensiveDataAsync("FPT", It.IsAny<CancellationToken>()), Times.Once);
+        _provider.Verify(p => p.GetComprehensiveFetchAsync("FPT", It.IsAny<CancellationToken>()), Times.Once);
         _prices.Verify(p => p.GetCurrentPriceAsync("FPT", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

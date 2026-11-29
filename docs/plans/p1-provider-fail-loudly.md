@@ -195,5 +195,5 @@ Bước 3 quan trọng hơn vẻ ngoài của nó: ngưỡng đặt trên giấy
 - A2: vỏ rỗng nâng lên ContractDrift ở tầng query bằng `HasAnyValue`. Ngoại lệ so với plan: `foreignTrading` không bị coi là vỏ rỗng (giá trị 0 là số thật); hai phần lõi cùng rỗng là mã sai, không tính.
 - A3: `IProviderHealthTracker` singleton (IMemoryCache và TimeProvider), cửa sổ trượt theo mã phân biệt, ngưỡng và cửa sổ ở mục cấu hình `ProviderHealth` (3 mã, 6 giờ; kẹp 2 đến 50 và 1 đến 48).
 - A4: `IOpsAlertChannel` và `LogOpsAlertChannel` (Error).
-- Khác với plan: provider không có IMemoryCache sẵn nên bộ đếm là singleton riêng; chỉ query nuôi sổ (hai nơi dùng provider khác thì không). Khoảng hở: hai phần lõi cùng hỏng thì provider trả null và không có thông tin lỗi tới sổ.
+- Khác với plan: provider không có IMemoryCache sẵn nên bộ đếm là singleton riêng; chỉ query nuôi sổ (hai nơi dùng provider khác thì không). Lệch hợp đồng toàn phần (cả hai phần lõi hỏng, dữ liệu null) vẫn tới sổ qua `GetComprehensiveFetchAsync` (ComprehensiveFetch = dữ liệu kèm lỗi từng khối); `GetComprehensiveDataAsync` giữ hành vi cũ cho AiAssistantService và RiskCalculationService.
 - Việc còn lại: bước 3 (chạy thật vài ngày với kênh log, xem tần suất), rồi Phần B (Telegram, FIFO #25 PR-C).
