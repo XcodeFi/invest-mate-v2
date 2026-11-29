@@ -27,7 +27,7 @@ export function errorText(err: unknown): string {
   standalone: true,
   host: { class: 'block' },
   template: `
-    <section class="mb-4 rounded-lg border border-gray-200 bg-white px-4 py-3" data-testid="val-card">
+    <section class="mb-4 rounded-lg border border-gray-200 bg-white px-2 sm:px-4 py-3" data-testid="val-card">
       <h3 class="text-sm font-bold text-gray-800">Đắt hay rẻ: số đo so với nhóm ngành cấp 1 và cùng kỳ</h3>
       <p class="mt-0.5 text-xs text-gray-600" data-testid="val-note">{{ note }}</p>
 
@@ -49,18 +49,18 @@ export function errorText(err: unknown): string {
           <div class="overflow-x-auto">
             <table class="mt-1 min-w-full text-sm" data-testid="val-metrics">
               <thead><tr class="text-left text-gray-600 border-b">
-                <th class="py-1 pr-3 font-medium">Chỉ số</th><th class="py-1 pr-3 text-right font-medium">Của mã</th>
-                <th class="py-1 pr-3 text-right font-medium">Trung vị nhóm</th><th class="py-1 pr-3 text-right font-medium">P25 – P75</th>
-                <th class="py-1 font-medium">Vị trí trong nhóm</th>
+                <th class="py-1 pr-1 sm:pr-3 font-medium">Chỉ số</th><th class="py-1 pr-1 sm:pr-3 text-right font-medium">Của mã</th>
+                <th class="py-1 pr-1 sm:pr-3 text-right font-medium">Trung vị nhóm</th><th class="py-1 pr-1 sm:pr-3 text-right font-medium">P25 – P75</th>
+                <th class="py-1 font-medium">Vị trí <br>trong nhóm</th>
               </tr></thead>
               <tbody>
                 @for (m of metricRows(p); track m.key) {
                   <tr class="border-b border-gray-100" data-testid="val-metric-row" [attr.data-key]="m.key">
-                    <td class="py-1 pr-3 text-gray-800">{{ label(m.key) }}</td>
-                    <td class="py-1 pr-3 text-right tabular-nums text-gray-800">{{ m.value != null ? fmt(m.value) : '—' }}</td>
-                    <td class="py-1 pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.median != null ? fmt(m.median) : '—' }}</td>
-                    <td class="py-1 pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.p25 != null && m.p75 != null ? fmt(m.p25) + ' – ' + fmt(m.p75) : '—' }}</td>
-                    <td class="py-1 text-gray-700" data-testid="val-metric-tag">{{ tag(m.key, p) }}</td>
+                    <td class="py-1 pr-1 sm:pr-3 text-gray-800">{{ label(m.key) }}</td>
+                    <td class="py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-800">{{ m.value != null ? fmt(m.value) : '—' }}</td>
+                    <td class="py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.median != null ? fmt(m.median) : '—' }}</td>
+                    <td class="py-1 pr-1 sm:pr-3 text-right tabular-nums text-gray-700">{{ m.comparable && m.p25 != null && m.p75 != null ? fmt(m.p25) + ' – ' + fmt(m.p75) : '—' }}</td>
+                    <td class="py-1 text-gray-700 whitespace-normal break-words min-w-0" data-testid="val-metric-tag">{{ tag(m.key, p) }}</td>
                   </tr>
                 }
               </tbody>

@@ -286,6 +286,41 @@ describe('ValuationCardComponent', () => {
     expect(all('val-metric-row').map(r => r.getAttribute('data-key'))).toEqual(['pe4q', 'pb4q', 'roe', 'marketCap']);
   });
 
+  it('at 400px (the 285px box root measured inside the screener panel) the detail table needs no horizontal pan: nothing is clipped', () => {
+    setup(true);
+    const host = el();
+    host.style.display = 'block';
+    host.style.width = '285px';
+    document.body.appendChild(host);
+    fixture.detectChanges();
+
+    const box = q('val-metrics')!.parentElement as HTMLElement;
+    expect(q('val-metrics')!.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    host.remove();
+  });
+
+  it('below sm the table gutters and the card side padding are tight (pr-1 / px-2) and sm and up keep the old ones (pr-3 / px-4): 1366px unchanged', () => {
+    setup(true);
+
+    const cells = Array.from(el().querySelectorAll('[data-testid="val-metrics"] th, [data-testid="val-metrics"] td:not(:last-child)')) as HTMLElement[];
+    cells.filter(c => c.className.includes('pr-')).forEach(c => {
+      expect(c.className).withContext(c.textContent!.trim()).toContain('pr-1');
+      expect(c.className).withContext(c.textContent!.trim()).toContain('sm:pr-3');
+    });
+    expect(q('val-card')!.className).toContain('px-2');
+    expect(q('val-card')!.className).toContain('sm:px-4');
+  });
+
+  it('the last column header breaks onto two lines and its cells may wrap (no nowrap)', () => {
+    setup(true);
+
+    const th = Array.from(el().querySelectorAll('th')).find(t => (t.textContent ?? '').includes('Vị trí'))!;
+    expect(th.textContent!.replace(/\s+/g, ' ').trim()).toBe('Vị trí trong nhóm');
+    expect(th.querySelector('br')).not.toBeNull();
+    all('val-metric-tag').forEach(c => expect(getComputedStyle(c).whiteSpace).not.toBe('nowrap'));
+  });
+
   it('a failed request shows an alert and keeps the button usable', () => {
     setup(true, throwError(() => new Error('x')) as any);
 
