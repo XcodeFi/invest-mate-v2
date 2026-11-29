@@ -169,4 +169,45 @@ describe('HeaderComponent: thanh trên gọn, menu điện thoại đọc từ c
       expect(devLink()).toBeUndefined();
     });
   });
+
+  describe('dòng Admin trong menu điện thoại (huy hiệu ADMIN ở thanh trên ẩn dưới 768px nên điện thoại không có đường tới /admin)', () => {
+    const adminLink = () => el().querySelector('[data-testid="mobile-admin-link"]') as HTMLAnchorElement | null;
+
+    it('an admin sees an Admin row linking to /admin in the mobile menu', () => {
+      token = jwt({ role: 'Admin' });
+      fixture.detectChanges();
+      openMobile();
+
+      expect(adminLink()).not.toBeNull();
+      expect(adminLink()!.getAttribute('href')).toBe('/admin');
+      expect(adminLink()!.textContent).toContain('Admin');
+    });
+
+    it('tapping the row closes the mobile menu', () => {
+      token = jwt({ role: 'Admin' });
+      fixture.detectChanges();
+      openMobile();
+
+      adminLink()!.click();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.mobileMenuOpen).toBeFalse();
+    });
+
+    it('an admin who is impersonating another user does not see it', () => {
+      token = jwt({ role: 'Admin', amr: 'impersonate' });
+      fixture.detectChanges();
+      openMobile();
+
+      expect(adminLink()).toBeNull();
+    });
+
+    it('a regular user does not see it', () => {
+      token = jwt({ role: 'User' });
+      fixture.detectChanges();
+      openMobile();
+
+      expect(adminLink()).toBeNull();
+    });
+  });
 });
