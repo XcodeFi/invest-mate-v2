@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.130.2] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
+
+### Sửa lỗi
+
+- Mở **Dòng thời gian mã** từ menu (chưa có mã) không còn ra trang trống ("— Dòng thời gian", "Đang tải biểu đồ..." mãi, "Chưa có dữ liệu timeline cho "). Nay là màn chọn mã: ô nhập mã (tự viết hoa, Enter hoặc **Xem**) và các chip **Gần đây** (8 mã mở gần nhất), **Đang nắm giữ**, **Watchlist** (10 mã đầu); nhóm rỗng thì ẩn. Biểu đồ, dòng thời gian, bảng luận điểm và các nút thao tác ẩn, không gọi dữ liệu nào cho đến khi có mã.
+
+---
+
 ## [v2.130.1] — 2026-11-29 · Sàng lọc: cột Ngành hiện tên ngành kèm mã
 
 ### Sửa lỗi

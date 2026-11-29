@@ -26,6 +26,8 @@ describe('SymbolTimelineComponent — mốc hồ sơ', () => {
   });
 
   function withItems(items: any[]) {
+    fixture.detectChanges();   // ngOnInit (không có mã trên route)
+    component.symbol = 'HPG';   // có mã thì mới hiện trang (không có mã là màn chọn mã)
     component.timeline = {
       symbol: 'HPG',
       items,
