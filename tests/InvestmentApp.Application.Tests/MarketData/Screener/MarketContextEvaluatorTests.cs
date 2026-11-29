@@ -172,6 +172,17 @@ public class MarketContextEvaluatorTests
         c.DrawdownFrom50HighPct.Should().Be(-9.09m);   // 1000 / 1100 - 1
     }
 
+    [Fact]
+    public void the_fifty_session_window_includes_the_bar_exactly_fifty_back_and_excludes_the_one_before_it()
+    {
+        var pts = Flat(60, 1000m);
+        pts[9] = 2000m;      // 51 phiên trước: ngoài cửa sổ
+        pts[10] = 1100m;     // đúng 50 phiên (chỉ số n-50): vẫn trong cửa sổ
+        var c = Eval(pts);
+
+        c.DrawdownFrom50HighPct.Should().Be(-9.09m);
+    }
+
     // ---------------- quy tắc ở biên
 
     private static List<decimal> Series(decimal level, int n, decimal tail20Start, decimal tail20End)

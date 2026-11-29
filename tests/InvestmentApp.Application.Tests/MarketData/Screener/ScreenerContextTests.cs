@@ -186,6 +186,53 @@ public class ScreenerContextTests
     }
 
     [Fact]
+    public void asking_for_the_excluded_list_keeps_the_market_context_and_the_sector_table()
+    {
+        var (rows, ctx) = World(30, 70, 70);
+        var adverse = new ScreenerContext(Market("nghich"), ctx.Sectors);
+
+        var r = ScreenerRules.Evaluate(Snap(rows), new ScreenerCriteria { MinRs3m = 1, IncludeExcluded = true }.Clamped(), adverse);
+
+        r.Excluded.Should().NotBeNull();
+        r.MarketContext.Should().BeSameAs(adverse.Market);
+        r.Sectors.Should().BeSameAs(adverse.Sectors);
+    }
+
+    [Fact]
+    public void an_unverified_hose_row_gets_both_context_flags_like_a_passed_row()
+    {
+        var (rows, ctx) = World(30, 70, 70);
+        var adverse = new ScreenerContext(Market("nghich"), ctx.Sectors);
+        var snap = new ScreenerSnapshot { Rows = rows, AsOf = Now, Hose = null, HoseAsOf = null };
+
+        var r = ScreenerRules.Evaluate(snap, new ScreenerCriteria { MinRs3m = 1 }.Clamped(), adverse);
+
+        r.Passed.Should().BeEmpty();
+        var flags = r.UnverifiedHose.Single(p => p.Symbol == "CAN").Flags;
+        flags.Should().Contain(f => f.StartsWith("Ngược ngành: RS3T 70/99"));
+        flags.Should().Contain("Mạnh khi thị trường nghịch: RS3T 70/99");
+    }
+
+    [Fact]
+    public async Task the_sector_table_is_built_from_the_whole_snapshot_not_from_the_rows_that_pass_or_the_first_ten()
+    {
+        var rows = Sector("1000", Enumerable.Repeat((int?)40, 20), "A");
+        var service = new Mock<IMarketScreenerService>();
+        service.Setup(s => s.GetSnapshotAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Snap(rows));
+        var market = new Mock<IMarketContextService>();
+        market.Setup(m => m.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Market("sideways"));
+        var handler = new ScreenStocksQueryHandler(service.Object, new Mock<IWatchlistRepository>().Object, market.Object);
+
+        var result = await handler.Handle(new ScreenStocksQuery { MinRs3m = 99 }, CancellationToken.None);
+
+        result.Passed.Should().BeEmpty("tiêu chí người dùng loại hết, bảng ngành vẫn tính trên cả tập");
+        var sec = result.Sectors!.Find("1000")!;
+        sec.N.Should().Be(20);
+        sec.Conclusive.Should().BeTrue();
+        sec.MedianRs3m.Should().Be(40m);
+    }
+
+    [Fact]
     public void against_the_sector_does_not_fire_just_above_the_gap_edge()
     {
         // ngành 41, ngành kia 59 -> thị trường 50; 41 > 40 nên chưa đủ lệch

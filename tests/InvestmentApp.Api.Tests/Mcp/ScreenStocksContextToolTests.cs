@@ -113,5 +113,9 @@ public class ScreenStocksContextToolTests
         desc.Should().Contain("available = false").And.Contain("đừng suy ra thị trường thuận");
         desc.Should().Contain("ít mã, không kết luận").And.Contain("KHÔNG xếp hạng ngành");
         desc.Should().Contain("Ngược ngành").And.Contain("Mạnh khi thị trường nghịch");
+        desc.Should().Contain("tập mã cố định").And.Contain("không đổi theo tiêu chí bạn đặt");
+        desc.Should().Contain("RS3T của mã từ 70").And.Contain("thấp hơn trung vị toàn thị trường từ 10 điểm").And.Contain("ngành đủ 15 mã");
+        desc.Should().Contain("RS3T từ 70 khi state = nghich");
+        desc.Should().Contain("cờ chỉ gắn nhãn kèm số, không loại mã");
     }
 }
