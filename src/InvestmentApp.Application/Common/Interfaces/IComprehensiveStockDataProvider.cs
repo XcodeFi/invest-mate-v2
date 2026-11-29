@@ -8,6 +8,20 @@ namespace InvestmentApp.Application.Interfaces;
 public interface IComprehensiveStockDataProvider
 {
     Task<ComprehensiveStockData?> GetComprehensiveDataAsync(string symbol, CancellationToken ct = default);
+
+    /// <summary>
+    /// Như <see cref="GetComprehensiveDataAsync"/> nhưng KÈM lỗi từng khối ngay cả khi không có dữ liệu để trả (cả hai phần lõi hỏng thì dữ liệu là null).
+    /// Dành cho sổ sức khoẻ provider (ADR-0027): lệch hợp đồng toàn phần là ca phải ra tiếng nhất, nên lỗi không được mất cùng với kết quả null.
+    /// </summary>
+    Task<ComprehensiveFetch> GetComprehensiveFetchAsync(string symbol, CancellationToken ct = default);
+}
+
+/// <summary>Dữ liệu (null khi không có gì dùng được) kèm vì sao từng khối không lấy được. Không đi ra DTO nào.</summary>
+public sealed record ComprehensiveFetch(ComprehensiveStockData? Data, IReadOnlyDictionary<string, SectionFailureInfo> Failures)
+{
+    /// <summary>Bọc một kết quả đã có: lỗi lấy từ <see cref="ComprehensiveStockData.SectionFailures"/> (rỗng khi dữ liệu null).</summary>
+    public static ComprehensiveFetch Of(ComprehensiveStockData? data)
+        => new(data, data?.SectionFailures ?? new Dictionary<string, SectionFailureInfo>());
 }
 
 public class ComprehensiveStockData
@@ -36,7 +50,16 @@ public class ComprehensiveStockData
 
     // Section 7: Market Index (VN-Index)
     public MarketIndexSnapshot? MarketIndex { get; set; }
+
+    /// <summary>
+    /// Vì sao từng khối không lấy được (khoá = tên khối của provider; chỉ có khối lỗi hoặc rỗng). Chỉ cho tầng query ghi nhận sức khoẻ provider (ADR-0027):
+    /// KHÔNG được đưa vào DTO REST hay MCP nào.
+    /// </summary>
+    public Dictionary<string, SectionFailureInfo> SectionFailures { get; } = new();
 }
+
+/// <summary>Loại lỗi và một câu ngắn (không stack trace) của một khối.</summary>
+public sealed record SectionFailureInfo(SectionFailure Failure, string? Detail);
 
 public class CompanyOverview
 {

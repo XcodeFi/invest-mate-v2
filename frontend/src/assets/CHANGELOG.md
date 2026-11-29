@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.137.0] — 2026-11-29 · Dòng tiền: chỉ theo dõi mã bạn quan tâm, mã khác lấy khi bạn mở
+## [v2.139.0] — 2026-11-29 · Dòng tiền: chỉ theo dõi mã bạn quan tâm, mã khác lấy khi bạn mở
 
 ### Tính năng mới
 
@@ -12,6 +12,52 @@
 ### Thay đổi
 
 - Rổ VN30 không còn được theo dõi dòng tiền mặc định: mã không nằm trong ba nhóm trên sẽ không có dữ liệu cho tới khi có người mở xem.
+
+---
+
+## [v2.138.0] — 2026-11-29 · Sàng lọc: bối cảnh VN-Index và sức mạnh nhóm ngành
+
+### Thêm mới
+
+- Trang **Sàng lọc cổ phiếu** có **biểu ngữ VN-Index** (thị trường thuận, nghịch hay đi ngang theo quy tắc cố định với MA20 và MA50, kèm số và "số liệu tới phiên dd/mm") và **bảng sức mạnh nhóm ngành** (trung vị xếp hạng sức mạnh 3 tháng so với mặt bằng toàn thị trường, trên một tập mã cố định nên không đổi theo tiêu chí; ngành dưới 15 mã ghi "ít mã, không kết luận"). Mỗi mã đạt hiện thêm trung vị của ngành mình.
+- Hai cờ **chỉ gắn nhãn**: **Ngược ngành** và **Mạnh khi thị trường nghịch**, kèm số. Bối cảnh và cờ **không loại mã nào** và không phải dự báo.
+- **MCP `screen_stocks`** trả thêm `marketContext`, `sectors` và `sectorMedianRs3m`/`sectorN` ở mỗi mã (danh sách trường cố định có test khoá; không thêm tham số).
+
+### Lưu ý
+
+- Thiếu dữ liệu VN-Index, dưới 55 phiên, nến cũ hơn 4 ngày, hoặc chỉ số lệch khoảng hợp lý (nguồn đổi hệ số) thì biểu ngữ ghi "Chưa có dữ liệu VN-Index", không bao giờ mặc định "thuận".
+
+---
+
+## [v2.137.0] — 2026-11-29 · Số liệu doanh nghiệp: lỗi nguồn dữ liệu được ghi nhận rõ hơn
+
+### Nội bộ
+
+- Khi nguồn số liệu doanh nghiệp đổi cấu trúc dữ liệu, hệ thống nay phân biệt "nguồn đổi cấu trúc" với "nguồn lỗi tạm thời" và "mã này không có dữ liệu", và ghi một cảnh báo lỗi cho người vận hành khi cùng một phần hỏng ở ít nhất 3 mã khác nhau trong 6 giờ. Người dùng không thấy gì khác đi: các phần thiếu vẫn hiện "không lấy được dữ liệu" như trước.
+
+---
+
+## [v2.136.4] — 2026-11-29 · Admin: có đường vào trên điện thoại
+
+### Sửa lỗi
+
+- Tài khoản quản trị mở menu trên điện thoại giờ có dòng **Admin** dẫn tới trang quản trị (trước đây huy hiệu ADMIN ở thanh trên bị ẩn dưới 768px nên không có đường vào). Dòng này ẩn khi đang xem dưới danh nghĩa người dùng khác.
+
+---
+
+## [v2.136.3] — 2026-11-29 · Cảnh báo giá nay thật sự được kiểm tra
+
+### Sửa lỗi
+
+- **Cảnh báo do bạn tạo trước đây không bao giờ bắn** (không có nơi nào gọi bộ đánh giá). Nay mọi quy tắc đang bật được kiểm tra **mỗi lần job giá chạy**, ngay sau khi giá được lưu. Job giá cũng lấy giá cho mã của quy tắc cảnh báo giá và của kế hoạch đang chạy, kể cả mã bạn chưa có giao dịch.
+- **Giá cũ không còn kích hoạt cảnh báo**: chỉ dùng giá của phiên gần nhất đã kết thúc (sau 15:30, thứ Hai đến thứ Sáu); giá cũ hơn thì quy tắc ghi "chưa có giá mới" và không bắn.
+- **Bắn một lần**: quy tắc bắn xong thì chuyển "Đã bắn: cần theo dõi lại"; bấm **Theo dõi lại** (hoặc đổi ngưỡng/điều kiện) để bắn tiếp, không còn lặp lại mỗi lần job chạy.
+- **Ngưỡng được điều chỉnh theo sự kiện quyền** (chia tách, thưởng, cổ tức tiền) có ngày GDKHQ sau lúc bạn đặt ngưỡng, như cắt lỗ của vị thế, để không báo nhầm sau ngày điều chỉnh giá. Chỉ dùng sự kiện của danh mục của chính bạn.
+- Nội dung cảnh báo ghi giá và **"Giá cập nhật lúc job dd/MM HH:mm"**. Nhãn trạng thái nay trung thực: **"Đang theo dõi — kiểm tra mỗi lần job giá chạy"** (thay cho "Active"), kèm dòng giải thích rằng đây không phải cảnh báo thời gian thực (cần báo giá tức thời thì dùng ứng dụng 24hmoney), và lần kiểm tra gần nhất của từng quy tắc.
+- Kênh **Email** không có bộ gửi nên đã bỏ khỏi form; quy tắc cũ chọn Email vẫn chạy như Trong ứng dụng.
+- **MCP** `list_alert_rules` có thêm `isArmed`, `lastCheckedAt`, `lastCheckNote` và mô tả trung thực về thời điểm kiểm tra.
+
+---
 
 ## [v2.136.2] — 2026-11-29 · Dòng tiền: lấy đủ lịch sử khối ngoại và thoả thuận
 

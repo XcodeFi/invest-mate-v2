@@ -149,6 +149,18 @@ Nếu bấm Hủy (✕ trên banner hoặc nút Hủy) sẽ thoát chế độ �
 
 ---
 
+## Cảnh báo (`/alerts`)
+
+Trang **Hệ thống Cảnh báo** có các quy tắc cảnh báo giá, drawdown và giá trị danh mục của bạn. Điều cần biết:
+
+- **Không phải cảnh báo thời gian thực.** Quy tắc chỉ được kiểm tra **mỗi lần job giá chạy** (vài lần mỗi ngày), bằng giá đã lưu của phiên giao dịch gần nhất. Cần báo giá tức thời thì dùng ứng dụng 24hmoney; Investment Mate chỉ kiểm tra theo lịch job.
+- Nhãn **"Đang theo dõi — kiểm tra mỗi lần job giá chạy"** nghĩa là quy tắc còn hiệu lực. Dưới mỗi quy tắc có dòng **lần kiểm tra gần nhất**; nếu giá đã lưu cũ hơn phiên gần nhất thì ghi **"chưa có giá mới"** và quy tắc **không bắn**.
+- **Bắn một lần.** Bắn xong quy tắc chuyển **"Đã bắn: cần theo dõi lại"**; bấm **Theo dõi lại** (hoặc đổi ngưỡng, điều kiện) để nó bắn tiếp. Nội dung cảnh báo ghi giá và **"Giá cập nhật lúc job dd/MM HH:mm"**.
+- **Ngưỡng tự điều chỉnh theo sự kiện quyền** (chia tách, thưởng cổ phiếu, cổ tức tiền) có ngày GDKHQ sau lúc bạn đặt ngưỡng, dựa trên sự kiện bạn đã ghi ở các danh mục của mình; nhờ vậy không báo nhầm sau ngày giá bị điều chỉnh.
+- Mã của quy tắc giá và của kế hoạch đang chạy được job giá lấy giá dù bạn chưa có giao dịch mã đó.
+- Chỉ còn kênh **Trong ứng dụng** (Email chưa có bộ gửi; quy tắc cũ chọn Email vẫn chạy như Trong ứng dụng).
+- Trợ lý AI đọc các quy tắc qua `list_alert_rules` (`isArmed`, `lastCheckedAt`, `lastCheckNote`).
+
 ## Chiến lược (`/strategies`)
 
 Thư viện chiến lược giao dịch:
