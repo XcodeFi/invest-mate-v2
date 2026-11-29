@@ -200,9 +200,10 @@ public class ScreenerRulesTests
     }
 
     [Theory]
-    [InlineData(1.8, false)]
+    [InlineData(1.79, false)]
+    [InlineData(1.8, true)]
     [InlineData(1.81, true)]
-    public void beta_flag_is_strictly_above_1_8(double beta, bool flagged)
+    public void beta_flag_is_at_or_above_1_8_the_same_boundary_as_the_character_tag(double beta, bool flagged)
     {
         var flags = Run(Snap(NoHoseFlags(), Row(beta: (decimal)beta))).Passed[0].Flags;
 

@@ -26,6 +26,9 @@ public class ScreenStocksQuery : IRequest<ScreenerResult>
     public int? ExcludedTake { get; set; }
     public string? LookupSymbol { get; set; }
 
+    /// <summary>Lọc theo tính chất (FIFO #21): nhãn cách nhau bởi dấu phẩy, mã phải có MỌI nhãn. Chỉ nhãn tính từ kho (xem <see cref="ScreenerCriteria.AllowedCharacterTags"/>).</summary>
+    public string? CharacterTags { get; set; }
+
     /// <summary>Chủ yêu cầu (từ xác thực, KHÔNG nhận từ đối số): có thì mỗi dòng đạt được gắn cờ InWatchlist theo watchlist của họ.</summary>
     public string? UserId { get; set; }
 }
@@ -57,6 +60,7 @@ public class ScreenStocksQueryHandler : IRequestHandler<ScreenStocksQuery, Scree
         }
 
         // Kiểm tham số TRƯỚC khi chạm tới nguồn: tham số sai không được gây ra lần làm mới nào.
+        var characterTags = ScreenerCriteria.ParseCharacterTags(request.CharacterTags);
         var criteria = new ScreenerCriteria
         {
             Floors = ScreenerCriteria.ParseFloors(request.Floors),
@@ -71,7 +75,8 @@ public class ScreenStocksQueryHandler : IRequestHandler<ScreenStocksQuery, Scree
             IncludeExcluded = request.IncludeExcluded ?? false,
             ExcludedSkip = request.ExcludedSkip ?? 0,
             ExcludedTake = request.ExcludedTake ?? ScreenerCriteria.DefaultExcludedTake,
-            LookupSymbol = lookup
+            LookupSymbol = lookup,
+            CharacterTags = characterTags
         }.Clamped();
 
         var snapshot = await _service.GetSnapshotAsync(ct);

@@ -24,12 +24,12 @@ public class MarketDataControllerScreenerTests
 
         var result = await new MarketDataController(mediator.Object).Screener(
             floors: "HOSE,HNX", includeUpcom: true, minAdtv: 6m, minPrice: 7000m, minCap: 1500m, minRoe: 14m, maxPe: 30m,
-            minRs3m: 55, skipQualityLayer: true, includeExcluded: true, excludedSkip: 10, excludedTake: 50, lookupSymbol: "VNM");
+            minRs3m: 55, skipQualityLayer: true, includeExcluded: true, excludedSkip: 10, excludedTake: 50, lookupSymbol: "VNM", characterTags: "cyclical,bank");
 
         result.Should().BeOfType<OkObjectResult>().Which.Value.Should().BeSameAs(dto);
         (sent!.Floors, sent.IncludeUpcom, sent.MinAdtv, sent.MinPrice, sent.MinCap, sent.MinRoe, sent.MaxPe, sent.MinRs3m,
-            sent.SkipQualityLayer, sent.IncludeExcluded, sent.ExcludedSkip, sent.ExcludedTake, sent.LookupSymbol)
-            .Should().Be(("HOSE,HNX", true, 6m, 7000m, 1500m, 14m, 30m, 55, true, true, 10, 50, "VNM"));
+            sent.SkipQualityLayer, sent.IncludeExcluded, sent.ExcludedSkip, sent.ExcludedTake, sent.LookupSymbol, sent.CharacterTags)
+            .Should().Be(("HOSE,HNX", true, 6m, 7000m, 1500m, 14m, 30m, 55, true, true, 10, 50, "VNM", "cyclical,bank"));
     }
 
     [Fact]

@@ -33,7 +33,7 @@ Mặc định quét **HOSE và HNX**. **UPCOM** chỉ khi bạn tick, vì nhiề
 Mã đạt có thể kèm **cờ biến động**. Cờ **chỉ để bạn cân nhắc, không loại mã**, và mỗi cờ ghi giá trị:
 
 - `RS1T 96/99, vốn hoá nhỏ`: xếp hạng sức mạnh 1 tháng từ 95 và vốn hoá dưới 5.000 tỷ.
-- `beta cao (2.1)`: beta trên 1,8.
+- `beta cao (2.1)`: beta từ 1,8 trở lên.
 - `RS52T 95/99, vốn hoá nhỏ`: xếp hạng sức mạnh 52 tuần từ 90 và vốn hoá dưới 5.000 tỷ.
 - `tăng nóng rồi gãy`: xếp hạng 52 tuần từ 90 nhưng 1 tháng chỉ từ 20 trở xuống.
 
@@ -83,6 +83,13 @@ Phía trên danh sách có một **biểu ngữ VN-Index** (tính từ nến ng�
 - **"Chưa có dữ liệu VN-Index"** nghĩa là thiếu dữ liệu hoặc dữ liệu cũ quá 4 ngày; khi đó trang không đoán thị trường thuận hay nghịch.
 - **Bảng ngành**: trung vị xếp hạng sức mạnh 3 tháng (P) của từng ngành so với mặt bằng toàn thị trường. Đây là so sánh **tương đối**, không phải ngành đang tăng hay giảm tuyệt đối. Bảng tính trên một tập mã cố định (đủ thanh khoản, giá, vốn hoá theo ngưỡng mặc định, mọi sàn) nên **không đổi khi bạn đổi tiêu chí**; ngành dưới 15 mã ghi "ít mã, không kết luận". Các ngành xếp theo mã, không xếp hạng.
 - **Hai cờ lệch bối cảnh** (chỉ gắn nhãn, kèm số): **Ngược ngành** = mã có xếp hạng từ P70 trong khi trung vị ngành thấp hơn trung vị toàn thị trường từ 10 điểm; **Mạnh khi thị trường nghịch** = mã từ P70 khi thị trường đang nghịch. Cờ cho bạn thêm một góc nhìn, không phải tín hiệu mua: vẫn cần kế hoạch và mức cắt lỗ.
+
+## Tính chất cổ phiếu (qua MCP và REST; giao diện sẽ có sau)
+
+- Mỗi mã đạt có thêm **tính chất** (`character`): chu kỳ hoặc phòng thủ (chỉ theo **nhóm ngành cấp 1**, theo siêu ngành của Morningstar; nhiều nhóm lẫn nên không có nhãn này), ngân hàng, **beta cao** (từ 1,8), **beta thấp** (trên 0 và dưới 0,5), quy mô nhỏ / vừa / lớn (ngưỡng 5.000 và 30.000 tỷ là ngưỡng cố định của ứng dụng) và giá trị so ngành. Mỗi nhãn ghi **quy tắc** và **số** làm căn cứ.
+- Đây là **phân loại theo quy tắc** từ số liệu đã công bố, **không phải khuyến nghị**, không phải dự báo hay chiến lược nên dùng.
+- Beta không dương, hoặc mã có thanh khoản trung bình dưới 1 tỷ, không có nhãn beta (beta của mã mỏng không đáng tin); phần ghi chú nói rõ vì sao.
+- Tham số **`characterTags`** lọc danh sách theo nhãn (cách nhau bởi dấu phẩy); mã phải có **mọi** nhãn đã chọn, nên các nhãn mâu thuẫn (ví dụ chu kỳ và phòng thủ) cho danh sách rỗng.
 
 ## Giới hạn cần biết
 
