@@ -20,10 +20,12 @@ public class CompleteRoutineItemCommandHandler
     : IRequestHandler<CompleteRoutineItemCommand, DailyRoutineDto>
 {
     private readonly IDailyRoutineRepository _repo;
+    private readonly IMoodCheckInRepository _moodRepo;
 
-    public CompleteRoutineItemCommandHandler(IDailyRoutineRepository repo)
+    public CompleteRoutineItemCommandHandler(IDailyRoutineRepository repo, IMoodCheckInRepository moodRepo)
     {
         _repo = repo;
+        _moodRepo = moodRepo;
     }
 
     public async Task<DailyRoutineDto> Handle(CompleteRoutineItemCommand request, CancellationToken ct)
@@ -40,6 +42,6 @@ public class CompleteRoutineItemCommandHandler
             routine.UncompleteItem(request.ItemIndex);
 
         await _repo.UpdateAsync(routine, ct);
-        return GetOrCreateTodayRoutine.GetOrCreateTodayRoutineCommandHandler.MapToDto(routine);
+        return await RoutineDtoMapper.MapAsync(routine, _moodRepo, ct);
     }
 }

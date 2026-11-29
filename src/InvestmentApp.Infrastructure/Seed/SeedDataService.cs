@@ -94,28 +94,43 @@ public class SeedDataService
     {
         var collection = _database.GetCollection<RoutineTemplate>("routine_templates");
 
-        var existingCount = await collection.CountDocumentsAsync(
-            FilterDefinition<RoutineTemplate>.Empty, cancellationToken: cancellationToken);
-
-        if (existingCount > 0)
-        {
-            _logger.LogInformation("Routine templates already seeded ({Count} found). Skipping.", existingCount);
-            return;
-        }
-
         var templates = LoadEmbeddedJson<List<RoutineTemplate>>("routine_templates.json");
-        if (templates is { Count: > 0 })
-        {
-            await collection.InsertManyAsync(templates, cancellationToken: cancellationToken);
-            _logger.LogInformation("Seeded {Count} routine templates.", templates.Count);
+        if (templates is not { Count: > 0 }) return;
 
-            var indexKeys = Builders<RoutineTemplate>.IndexKeys;
-            await collection.Indexes.CreateManyAsync(new[]
+        // Upsert theo Id của từng mẫu có sẵn (không còn "bộ sưu tập không rỗng thì bỏ qua"): nội dung mới của mẫu có sẵn đến được cả cơ sở dữ liệu đã seed.
+        // Không đụng mẫu tuỳ chỉnh của người dùng và không đụng các ngày đã tạo; xem RoutineSeedPlanner.
+        var ids = templates.Select(t => t.Id).ToList();
+        var existing = await collection.Find(t => ids.Contains(t.Id)).ToListAsync(cancellationToken);
+        int inserted = 0, replaced = 0, unchanged = 0, skipped = 0;
+        foreach (var step in RoutineSeedPlanner.Plan(templates, existing))
+        {
+            switch (step.Action)
             {
-                new CreateIndexModel<RoutineTemplate>(indexKeys.Ascending(t => t.SortOrder)),
-                new CreateIndexModel<RoutineTemplate>(indexKeys.Ascending(t => t.Category))
-            }, cancellationToken);
+                case RoutineSeedAction.Insert:
+                    await collection.InsertOneAsync(step.Template, cancellationToken: cancellationToken);
+                    inserted++;
+                    break;
+                case RoutineSeedAction.Replace:
+                    await collection.ReplaceOneAsync(t => t.Id == step.Template.Id && t.UserId == null, step.Template, cancellationToken: cancellationToken);
+                    replaced++;
+                    break;
+                case RoutineSeedAction.SkipUserOwned:
+                    _logger.LogWarning("Routine template {Id} exists as a user-owned template; built-in seed skipped for it.", step.Template.Id);
+                    skipped++;
+                    break;
+                default:
+                    unchanged++;
+                    break;
+            }
         }
+        _logger.LogInformation("Routine templates seeded: {Inserted} inserted, {Replaced} replaced, {Unchanged} unchanged, {Skipped} skipped.", inserted, replaced, unchanged, skipped);
+
+        var indexKeys = Builders<RoutineTemplate>.IndexKeys;
+        await collection.Indexes.CreateManyAsync(new[]
+        {
+            new CreateIndexModel<RoutineTemplate>(indexKeys.Ascending(t => t.SortOrder)),
+            new CreateIndexModel<RoutineTemplate>(indexKeys.Ascending(t => t.Category))
+        }, cancellationToken);
     }
 
     private static T? LoadEmbeddedJson<T>(string fileName)

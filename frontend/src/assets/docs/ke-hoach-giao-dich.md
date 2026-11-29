@@ -46,6 +46,15 @@ Hệ thống tự tính dựa trên Risk Profile:
 
 ---
 
+## Mục đích: Core hay Experiment
+
+Ô **Mục đích** ở form kế hoạch cho biết lệnh này là **Core** (lệnh theo hệ thống của bạn, mặc định) hay **Experiment** (bạn thử một giả thuyết mới, ví dụ "mua theo nến đảo chiều có lãi hơn mua theo xu hướng"). Experiment bắt buộc ghi **giả thuyết** (tối thiểu 10 ký tự).
+
+- Chọn được khi kế hoạch còn **Nháp** hoặc **Sẵn sàng**; **khoá ở lần khớp đầu tiên** cùng ước lượng và 1R. Nhãn đặt sau khi biết kết quả sẽ làm sai thống kê nên không cho đổi.
+- Lệnh Experiment đã khoá trước khi khớp **không tính vào gợi ý Half-Kelly** của bạn (thống kê kỳ vọng R vẫn gồm mọi lệnh).
+- Ứng dụng tự chụp thêm **tâm trạng của ngày** (từ chấm tâm trạng, không hỏi lại) và **gợi ý Half-Kelly lúc khoá** (kèm cỡ mẫu và cận dưới Wilson; chỉ có khi từ 20 lệnh thắng/thua). Hai số này khoá cùng lúc và không bao giờ tính lại theo hậu kiến. Kế hoạch cũ không có.
+- Trợ lý AI đọc các trường này ở `purpose`, `hypothesis`, `moodAtReady`, `kellyAtLock` khi xem kế hoạch, và đặt `purpose`/`hypothesis` khi tạo, sửa hoặc chuyển Sẵn sàng.
+
 ## Chia lô (Multi-lot Entry)
 
 3 chế độ vào lệnh:

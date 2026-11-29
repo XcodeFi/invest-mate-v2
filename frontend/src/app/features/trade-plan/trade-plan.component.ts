@@ -79,6 +79,9 @@ interface TradePlanForm {
   expectedReviewDate: string;
   marketCondition: string;
   timeHorizon: string;
+  /** Mục đích: Core hoặc Experiment (kèm giả thuyết). Khoá ở lần khớp đầu. */
+  purpose: 'Core' | 'Experiment';
+  hypothesis: string;
   confidenceLevel: number;
   checklist: ChecklistItem[];
   notes: string;
@@ -594,6 +597,25 @@ interface DossierGateError {
                   <option *ngFor="let th of timeHorizonOptions" [value]="th.value">{{ th.label }}</option>
                 </select>
               </div>
+              <div>
+                <label for="plan-purpose" class="block text-sm font-medium text-gray-700 mb-1">Mục đích</label>
+                <select id="plan-purpose" [(ngModel)]="plan.purpose" data-testid="plan-purpose"
+                  [disabled]="!canEditPurpose"
+                  [ngClass]="readonlyClass(canEditPurpose)"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                  <option value="Core">Lệnh theo hệ thống (Core)</option>
+                  <option value="Experiment">Thử nghiệm một giả thuyết (Experiment)</option>
+                </select>
+              </div>
+            </div>
+            <div *ngIf="plan.purpose === 'Experiment'" class="mt-3" data-testid="plan-hypothesis-block">
+              <label for="plan-hypothesis" class="block text-sm font-medium text-gray-700 mb-1">Giả thuyết đang kiểm chứng (tối thiểu {{ hypothesisMinLength }} ký tự)</label>
+              <input id="plan-hypothesis" type="text" [(ngModel)]="plan.hypothesis" data-testid="plan-hypothesis" maxlength="300"
+                [disabled]="!canEditPurpose" [ngClass]="readonlyClass(canEditPurpose)"
+                placeholder="VD: Mua theo nến đảo chiều sau 3 phiên giảm có lãi hơn mua theo xu hướng"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+              <p *ngIf="canEditPurpose && purposeInvalid" class="text-xs text-red-700 mt-1" data-testid="plan-hypothesis-error" role="alert">Kế hoạch thử nghiệm cần một giả thuyết (tối thiểu {{ hypothesisMinLength }} ký tự).</p>
+              <p class="text-xs text-gray-600 mt-1">Khoá ở lần khớp đầu tiên. Lệnh thử nghiệm đã khoá trước khi khớp không tính vào gợi ý Half-Kelly.</p>
             </div>
 
             <!-- Lot Editor (Chia lô) -->
@@ -2273,7 +2295,7 @@ export class TradePlanComponent implements OnInit, OnDestroy {
     symbol: '', direction: 'Buy', entryPrice: 0, stopLoss: 0, target: 0,
     quantity: 0, strategyId: '', portfolioId: '', thesis: '',
     invalidationCriteria: [], expectedReviewDate: '',
-    marketCondition: 'Trending', timeHorizon: DEFAULT_TIME_HORIZON, confidenceLevel: 5, checklist: [], notes: '',
+    marketCondition: 'Trending', timeHorizon: DEFAULT_TIME_HORIZON, purpose: 'Core', hypothesis: '', confidenceLevel: 5, checklist: [], notes: '',
     entryMode: 'Single', lots: [], exitTargets: []
   };
 
@@ -3577,6 +3599,8 @@ export class TradePlanComponent implements OnInit, OnDestroy {
     this.plan.expectedReviewDate = sp.expectedReviewDate ? sp.expectedReviewDate.substring(0, 10) : '';
     this.plan.marketCondition = sp.marketCondition || 'Trending';
     this.plan.timeHorizon = sp.timeHorizon || DEFAULT_TIME_HORIZON;
+    this.plan.purpose = sp.purpose === 'Experiment' ? 'Experiment' : 'Core';
+    this.plan.hypothesis = sp.hypothesis ?? '';
     this.plan.confidenceLevel = sp.confidenceLevel;
     this.loadedReviewData = sp.reviewData || null;
     this.loadedCurrentSl = sp.stopLoss;
@@ -3708,7 +3732,7 @@ export class TradePlanComponent implements OnInit, OnDestroy {
       symbol: '', direction: 'Buy', entryPrice: 0, stopLoss: 0, target: 0,
       quantity: 0, strategyId: '', portfolioId: '', thesis: '',
       invalidationCriteria: [], expectedReviewDate: '',
-      marketCondition: 'Trending', timeHorizon: DEFAULT_TIME_HORIZON, confidenceLevel: 5, checklist: [], notes: '',
+      marketCondition: 'Trending', timeHorizon: DEFAULT_TIME_HORIZON, purpose: 'Core', hypothesis: '', confidenceLevel: 5, checklist: [], notes: '',
       entryMode: 'Single', lots: [], exitTargets: []
     };
     // Đề xuất của mã cũ không được ở lại: resetForm đặt symbol='' trực tiếp nên stream không bắn.
@@ -3745,7 +3769,26 @@ export class TradePlanComponent implements OnInit, OnDestroy {
     this.savePlan('Ready');
   }
 
+  readonly hypothesisMinLength = 10;
+
+  /** Mục đích đổi được trước lần khớp đầu (Nháp/Sẵn sàng); sau đó khoá. */
+  get canEditPurpose(): boolean { return this.isUnlockedForPlanning(); }
+
+  /** Thử nghiệm mà chưa có giả thuyết đủ dài: không lưu được (máy chủ cũng từ chối). */
+  get purposeInvalid(): boolean {
+    return this.plan.purpose === 'Experiment' && (this.plan.hypothesis ?? '').trim().length < this.hypothesisMinLength;
+  }
+
+  /** Mục đích gửi kèm khi lưu: Core thì không gửi giả thuyết. */
+  private purposePayload(): { purpose: string; hypothesis: string | undefined } {
+    return { purpose: this.plan.purpose, hypothesis: this.plan.purpose === 'Experiment' ? this.plan.hypothesis.trim() : undefined };
+  }
+
   private savePlan(status: string, evGateReason?: string): void {
+    if (this.purposeInvalid) {
+      this.notification.error('Mục đích', `Kế hoạch thử nghiệm cần một giả thuyết (tối thiểu ${this.hypothesisMinLength} ký tự).`);
+      return;
+    }
     // Tighten-SL gate: block save if user loosened SL while plan is InProgress
     const tightenCheck = this.validateTightenSl(this.plan.stopLoss);
     if (!tightenCheck.ok) {
@@ -3771,6 +3814,7 @@ export class TradePlanComponent implements OnInit, OnDestroy {
         strategyId: this.plan.strategyId || undefined,
         marketCondition: this.plan.marketCondition,
         timeHorizon: this.plan.timeHorizon || undefined,
+        ...this.purposePayload(),
         thesis: this.plan.thesis || undefined,
       invalidationCriteria: (this.plan.invalidationCriteria || []).map(r => ({
         trigger: r.trigger, detail: r.detail,
@@ -3828,6 +3872,7 @@ export class TradePlanComponent implements OnInit, OnDestroy {
         strategyId: this.plan.strategyId || undefined,
         marketCondition: this.plan.marketCondition,
         timeHorizon: this.plan.timeHorizon || undefined,
+        ...this.purposePayload(),
         thesis: this.plan.thesis || undefined,
       invalidationCriteria: (this.plan.invalidationCriteria || []).map(r => ({
         trigger: r.trigger, detail: r.detail,
@@ -3888,7 +3933,7 @@ export class TradePlanComponent implements OnInit, OnDestroy {
 
   /** Sau khi lưu bản cập nhật: chuyển Nháp → Sẵn sàng. Cổng kỳ vọng từ chối thì hỏi lý do và chỉ chạy lại bước chuyển trạng thái. */
   private moveToReady(planId: string, evGateReason?: string): void {
-    this.tradePlanService.updateStatus(planId, evGateReason ? { status: 'ready', evGateReason } : { status: 'ready' }).subscribe({
+    this.tradePlanService.updateStatus(planId, { status: 'ready', ...(evGateReason ? { evGateReason } : {}), ...this.purposePayload() }).subscribe({
       next: () => {
         this.saving = false;
         this.selectedPlanStatus = 'Ready';

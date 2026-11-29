@@ -1,4 +1,3 @@
-using InvestmentApp.Application.DailyRoutines.Commands.GetOrCreateTodayRoutine;
 using InvestmentApp.Application.DailyRoutines.Dtos;
 using InvestmentApp.Application.Interfaces;
 using MediatR;
@@ -15,10 +14,12 @@ public class GetTodayRoutineQueryHandler
     : IRequestHandler<GetTodayRoutineQuery, DailyRoutineDto?>
 {
     private readonly IDailyRoutineRepository _repo;
+    private readonly IMoodCheckInRepository _moodRepo;
 
-    public GetTodayRoutineQueryHandler(IDailyRoutineRepository repo)
+    public GetTodayRoutineQueryHandler(IDailyRoutineRepository repo, IMoodCheckInRepository moodRepo)
     {
         _repo = repo;
+        _moodRepo = moodRepo;
     }
 
     public async Task<DailyRoutineDto?> Handle(GetTodayRoutineQuery request, CancellationToken ct)
@@ -28,6 +29,6 @@ public class GetTodayRoutineQueryHandler
             : DateTime.Parse(request.LocalDate).Date;
 
         var routine = await _repo.GetByUserIdAndDateAsync(request.UserId, today, ct);
-        return routine == null ? null : GetOrCreateTodayRoutineCommandHandler.MapToDto(routine);
+        return routine == null ? null : await RoutineDtoMapper.MapAsync(routine, _moodRepo, ct);
     }
 }
