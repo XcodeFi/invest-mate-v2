@@ -2,6 +2,20 @@
 
 ---
 
+## [v2.139.0] — 2026-11-29 · Sàng lọc: tính chất cổ phiếu và bộ lọc theo tính chất
+
+### Thêm mới
+
+- Mỗi mã trong kết quả **Sàng lọc** (qua REST và **MCP** `screen_stocks`) có thêm **tính chất** (`character`): chu kỳ hoặc phòng thủ (theo nhóm ngành cấp 1), ngân hàng, **beta cao** (từ 1,8), **beta thấp** (trên 0 và dưới 0,5), quy mô nhỏ / vừa / lớn và giá trị so ngành. Mỗi nhãn ghi **quy tắc** và **số** làm căn cứ để bạn tự kiểm; đây là phân loại theo quy tắc từ số liệu đã công bố, **không phải khuyến nghị**.
+- Tham số mới **`characterTags`** lọc danh sách theo nhãn (mã phải có **mọi** nhãn đã chọn; nhãn mâu thuẫn cho danh sách rỗng và lý do loại nói rõ).
+- Beta ≤ 0, hoặc thanh khoản trung bình dưới 1 tỷ, không gắn nhãn beta mà ghi chú vì sao.
+
+### Thay đổi
+
+- Cờ **"beta cao"** có sẵn của sàng lọc nay tính từ 1,8 trở lên (trước đây phải trên 1,8), cùng một ngưỡng với nhãn.
+
+---
+
 ## [v2.138.0] — 2026-11-29 · Sàng lọc: bối cảnh VN-Index và sức mạnh nhóm ngành
 
 ### Thêm mới
