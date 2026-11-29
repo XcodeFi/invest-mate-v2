@@ -136,6 +136,12 @@ public sealed class ScreenerPassedRow
     public decimal? Pe { get; init; }
     public int? Rs3m { get; init; }
 
+    /// <summary>Trung vị RS3T của ngành của mã (tập cố định); null khi ngành ít mã hoặc chưa có bối cảnh.</summary>
+    public decimal? SectorMedianRs3m { get; init; }
+
+    /// <summary>Số mã có RS3T trong ngành của mã (mẫu số của trung vị); null khi chưa có bối cảnh.</summary>
+    public int? SectorN { get; init; }
+
     /// <summary>Lý do đạt (vượt từng tầng nào).</summary>
     public List<string> Reasons { get; init; } = new();
 
@@ -176,7 +182,7 @@ public sealed class ScreenerLookup
 
 public sealed class ScreenerResult
 {
-    public const string DisclaimerText = "Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro.";
+    public const string DisclaimerText = "Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro. Bối cảnh và cờ bối cảnh dựa trên quy tắc cố định và xếp hạng tương đối, không phải dự báo.";
 
     /// <summary><c>ok</c>, <c>stale</c> (đang dùng dữ liệu cũ vì làm mới lỗi) hoặc <c>unavailable</c> (không có dữ liệu dùng được).</summary>
     public string Status { get; init; } = "ok";
@@ -198,9 +204,18 @@ public sealed class ScreenerResult
     /// <summary>Số mã chỉ bị loại bởi tầng chất lượng/trần P/E trong khi xu hướng và thanh khoản đạt ("loại vì định giá/chất lượng nhưng xu hướng tốt").</summary>
     public int TradeoffCount { get; init; }
 
+    /// <summary>Bối cảnh VN-Index (chỉ hiển thị, không loại mã); null khi kho dữ liệu không dùng được.</summary>
+    public MarketContext? MarketContext { get; init; }
+
+    /// <summary>Bảng sức mạnh nhóm ngành trên tập cố định; null khi kho dữ liệu không dùng được.</summary>
+    public SectorStrengthSummary? Sectors { get; init; }
+
     public int? ExcludedTotal { get; init; }
     public List<ScreenerExcludedRow>? Excluded { get; init; }
     public ScreenerLookup? Lookup { get; init; }
     public List<string> Notes { get; init; } = new();
     public string Disclaimer { get; init; } = DisclaimerText;
 }
+
+/// <summary>Bối cảnh đi kèm một lần lọc: do người gọi tính (VN-Index và bảng ngành), bộ luật chỉ đọc để gắn cờ. Null = không có bối cảnh, không cờ bối cảnh nào được gắn.</summary>
+public sealed record ScreenerContext(MarketContext Market, SectorStrengthSummary Sectors);

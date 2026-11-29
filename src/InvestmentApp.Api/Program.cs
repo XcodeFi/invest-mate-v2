@@ -290,6 +290,7 @@ builder.Services.AddHttpClient<InvestmentApp.Application.Interfaces.IScreenerDat
     client.Timeout = TimeSpan.FromSeconds(mdpConfig.GetValue<int>("TimeoutSeconds", 15));
 });
 builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IMarketScreenerService, InvestmentApp.Infrastructure.Services.Screener.MarketScreenerService>();
+builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IMarketContextService, InvestmentApp.Infrastructure.Services.Screener.MarketContextService>();
 
 // 24hmoney comprehensive data provider (for AI comprehensive analysis)
 builder.Services.AddHttpClient<InvestmentApp.Infrastructure.Services.Hmoney.HmoneyComprehensiveDataProvider>(client =>

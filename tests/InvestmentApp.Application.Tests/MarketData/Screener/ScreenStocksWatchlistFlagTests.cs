@@ -15,6 +15,13 @@ public class ScreenStocksWatchlistFlagTests
     private readonly Mock<IWatchlistRepository> _watchlists = new();
     private readonly Mock<IMarketScreenerService> _service = new();
 
+    private static IMarketContextService Ctx()
+    {
+        var m = new Mock<IMarketContextService>();
+        m.Setup(x => x.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(MarketContext.Unavailable("no-data"));
+        return m.Object;
+    }
+
     private ScreenStocksQueryHandler Sut(params string[] symbols)
     {
         _service.Setup(s => s.GetSnapshotAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ScreenerSnapshot
@@ -23,7 +30,7 @@ public class ScreenStocksWatchlistFlagTests
             AsOf = DateTimeOffset.UtcNow,
             Hose = new HoseLists(Array.Empty<HoseStatusEntry>(), Array.Empty<HoseDelisting>())
         });
-        return new ScreenStocksQueryHandler(_service.Object, _watchlists.Object);
+        return new ScreenStocksQueryHandler(_service.Object, _watchlists.Object, Ctx());
     }
 
     private void UserHas(string userId, params string[][] lists)
@@ -121,7 +128,7 @@ public class ScreenStocksWatchlistFlagTests
             AsOf = DateTimeOffset.UtcNow,
             Hose = null   // chưa đọc được danh sách HOSE: mã HOSE vào nhóm "chưa kiểm được"
         });
-        var sut = new ScreenStocksQueryHandler(_service.Object, _watchlists.Object);
+        var sut = new ScreenStocksQueryHandler(_service.Object, _watchlists.Object, Ctx());
         UserHas("u1", new[] { "AAA" });
 
         var result = await sut.Handle(new ScreenStocksQuery { UserId = "u1" }, default);
