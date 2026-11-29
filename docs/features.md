@@ -556,15 +556,17 @@ Visualize toàn bộ vòng đời kế hoạch giao dịch trên biểu đồ gi
 
 Widget ngay trên Dashboard (dưới Risk Alert Banner) + trang riêng `/daily-routine`.
 
-**5 Templates sẵn có:**
+**7 Templates sẵn có (cập nhật 2026-11-30, FIFO #24 PR-1):**
 
-| Template | Emoji | Thời gian | Bước | Mô tả |
+| Template (Id) | Emoji | Thời gian | Bước | Mô tả |
 |----------|:-----:|:---------:|:----:|-------|
-| Swing Trading | 🌅 | ~30 phút | 12 | Sáng review → Trong phiên thực thi → Cuối ngày nhật ký |
-| DCA | 📈 | ~15 phút | 8 | Ngày mua DCA: kiểm tra giá → đặt lệnh → ghi nhận |
-| Research | 🔍 | ~45 phút | 10 | Cuối tuần: review hiệu suất → tìm mã mới → kế hoạch |
-| Onboarding | 🚀 | ~20 phút | 8 | Lần đầu: tạo danh mục → Risk Profile → chiến lược |
-| Crisis | ⚠️ | ~15 phút | 8 | Thị trường giảm mạnh: SL → drawdown → cắt lỗ → tâm lý |
+| Giao dịch viên — ngày (`swing-trading`) | 🌅 | ~20 phút | 9 | Trước phiên (tâm trạng, vị thế, sàng lọc, hồ sơ) → trong phiên chỉ khi có kèo đạt chuẩn → sau đóng cửa ghi sổ và nhật ký |
+| DCA (`dca`) | 📈 | ~15 phút | 8 | Ngày mua DCA: kiểm tra giá → đặt lệnh → ghi nhận |
+| Cuối tuần — review (`research`) | 🔍 | ~20 phút | 8 | Đọc theo R, đối chiếu luận điểm, độ khớp ước lượng (chỉ khi đủ 15 chiến dịch), MỘT điều chỉnh cho tuần tới |
+| Onboarding (`onboarding`) | 🚀 | ~20 phút | 8 | Lần đầu: tạo danh mục → Risk Profile → chiến lược |
+| Crisis (`crisis`) | ⚠️ | ~15 phút | 8 | Thị trường giảm mạnh: SL → drawdown → cắt lỗ → tâm lý |
+| Nhà đầu tư — tuần (`investor-weekly`) | 🏦 | ~30 phút | 5 | Danh mục và tỷ trọng, hồ sơ công ty sắp quá hạn, cổ tức và quyền, kế hoạch mua định kỳ |
+| Giao dịch viên văn phòng (`office-worker`) | 💼 | ~15 phút | 8 | Ba lần chạm: trước 08:00, nghỉ trưa, sau 17:30. Lệnh đặt ở công ty chứng khoán từ sáng; app không đặt lệnh và không dựa vào cảnh báo giá |
 
 ### Điểm đặc biệt
 
@@ -572,9 +574,17 @@ Widget ngay trên Dashboard (dưới Risk Alert Banner) + trang riêng `/daily-r
 - **Auto-suggest**: Template gợi ý dựa trên ngữ cảnh:
   1. First-time user → Onboarding
   2. VN-Index ≤ -3% → Crisis
-  3. Weekend (Sat/Sun) → Research
-  4. DCA day (Monday default) → DCA
-  5. Default → Swing Trading
+  3. Weekend (Sat/Sun) → Cuối tuần — review (`research`)
+  4. Thứ Hai → Nhà đầu tư — tuần (`investor-weekly`)
+  5. Thứ Ba đến thứ Sáu → Giao dịch viên — ngày (`swing-trading`)
+  Một gợi ý duy nhất (`GetSuggestedTemplateQueryHandler.PickTemplateId`); mẫu DCA và văn phòng chọn tay. Mẫu văn phòng sẽ được gợi ý khi có hồ sơ thói quen (PR-2).
+- **Ngày không có lệnh là một ngày đủ**: ngày hoàn thành khi MỌI mục bắt buộc xong (mục "Trong phiên" tuỳ chọn); tiến độ, thời gian còn lại và chuỗi 🔥 chỉ tính mục bắt buộc (`DailyRoutine.RecalculateCounts`, `RequiredCount`, `RequiredCompletedCount`). Mẫu không có mục bắt buộc nào thì cần xong hết.
+- **Hint**: mỗi mục có thể kèm một dòng "vì sao" dưới nhãn.
+- **Tự xác nhận (chỉ tâm trạng)**: mục có `AutoCheck = MoodLoggedToday` hiện "Đã tự xác nhận lúc hh:mm" khi hôm nay đã ghi tâm trạng (ngày tâm trạng là ngày lịch VN; "Bình tĩnh" do agent ghi không tính, cùng luật với `GetTodayMood`). Suy ra lúc đọc, KHÔNG ghi và KHÔNG làm mục thành hoàn thành; người dùng vẫn tự tick. Nhật ký và giao dịch chưa tự xác nhận (cần đổi UTC sang khoảng ngày VN).
+- **Ghi chú từng mục**: nút ✎ mở ô ghi chú (tối đa 500 ký tự, `PUT /daily-routines/{id}/items/{index}/note`); dùng cho ô "MỘT điều chỉnh cho tuần tới" của Cuối tuần — review.
+- **Seed làm mới (upsert)**: khi khởi động, `SeedDataService` ghi đè mẫu có sẵn theo Id nếu nội dung đổi (`RoutineSeedPlanner`); không đụng mẫu tuỳ chỉnh của người dùng và các ngày đã tạo (ngày sao chép mục lúc tạo nên giữ nguyên nội dung cũ).
+- **Giữ ba nhóm cũ**: `Sáng` = trước phiên / trước giờ làm, `Trong phiên` = trong phiên / nghỉ trưa, `Cuối ngày` = sau đóng cửa / cuối tuần; giao diện chỉ gom ba nhóm này.
+- **MCP `get_daily_routine`** (chỉ đọc, 90 tool): routine hôm nay (giờ VN) kèm trạng thái từng mục và tự xác nhận; chưa mở routine hôm nay thì trả bản xem trước của mẫu được gợi ý (`exists = false`) và không tạo gì.
 - **Streak counter**: Gamification đếm ngày liên tiếp hoàn thành (🔥 3, 5, 10, 30 ngày)
 - **Custom templates**: User tạo mẫu riêng, CRUD đầy đủ
 - **3 nhóm thời gian**: Sáng / Trong phiên / Cuối ngày
@@ -584,9 +594,9 @@ Widget ngay trên Dashboard (dưới Risk Alert Banner) + trang riêng `/daily-r
 
 - **Domain:** `DailyRoutine` (AggregateRoot), `RoutineTemplate`, `RoutineItem`, `RoutineItemTemplate` (ValueObjects)
 - **Collection:** `daily_routines` (compound index UserId+Date, non-unique — soft-deleted docs are hard-deleted before insert), `routine_templates`
-- **CQRS:** GetOrCreateTodayRoutine, CompleteRoutineItem, SwitchTemplate, CreateCustomTemplate, UpdateCustomTemplate, DeleteCustomTemplate
-- **Queries:** GetTodayRoutine, GetRoutineHistory, GetRoutineTemplates, GetSuggestedTemplate
-- **Seed:** 5 built-in templates trong `routine_templates.json`
+- **CQRS:** GetOrCreateTodayRoutine, CompleteRoutineItem, SetRoutineItemNote, SwitchTemplate, CreateCustomTemplate, UpdateCustomTemplate, DeleteCustomTemplate
+- **Queries:** GetTodayRoutine, GetRoutineHistory, GetRoutineTemplates, GetSuggestedTemplate, GetDailyRoutineForAgent (MCP)
+- **Seed:** 7 built-in templates trong `routine_templates.json`, upsert theo Id
 
 ### Frontend
 
@@ -786,6 +796,7 @@ Ownership khóa theo `sub` = chủ khóa ở tầng handler. Tài liệu 5 nhóm
 | **Positions** | `GET /api/v1/positions` | ✅ |
 | **Daily Routines** | `GET/POST /api/v1/daily-routines` | ✅ |
 | **Daily Routines** | `PATCH /api/v1/daily-routines/{id}/items/{index}` | ✅ |
+| **Daily Routines** | `PUT /api/v1/daily-routines/{id}/items/{index}/note` | ✅ |
 | **Daily Routines** | `POST /api/v1/daily-routines/switch-template` | ✅ |
 | **Daily Routines** | `GET /api/v1/daily-routines/history` | ✅ |
 | **Daily Routines** | `GET/POST/PUT/DELETE /api/v1/daily-routines/templates` | ✅ |

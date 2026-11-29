@@ -30,7 +30,7 @@ project/
 │   │
 │   └── InvestmentApp.Api/              # Controllers, DI, middleware (depends on all)
 │       ├── Controllers/               # 38 API controllers (incl. PersonalFinanceController, InternalJobsController, ApiKeysController, AiDigestController, AiAgentController + 7 AiAgent* expose controllers on AiAgentControllerBase: Positions, Watchlists, JournalEntries, Journals, Symbols, Portfolios, Fees)
-│       ├── Mcp/                        # MCP server: 19 [McpServerToolType] classes = 89 tools (mapped at /mcp, ApiKey scheme)
+│       ├── Mcp/                        # MCP server: 20 [McpServerToolType] classes = 90 tools (mapped at /mcp, ApiKey scheme)
 │       ├── Auth/                      # SchedulerEmailAllowlist, GcpOidcExtensions (Cloud Scheduler OIDC), ApiKeyAuthExtensions (per-user PAT scheme)
 │       ├── Authorization/             # RequireAdminAttribute
 │       ├── Middleware/                # ImpersonationValidationMiddleware, CorrelationId, Exception
@@ -105,7 +105,7 @@ are now **in-process** in the API:
 | InvalidationRule (VO) | Value object trên TradePlan — `Trigger` (enum `InvalidationTrigger`: EarningsMiss/TrendBreak/NewsShock/ThesisTimeout/Manual) + `Detail` + `CheckDate` + `IsTriggered` + `TriggeredAt`. Falsifiable điều kiện phá thesis (§D2 plan Vin-discipline) |
 | CapitalFlow | SignedAmount (Deposit/Dividend=+, Withdraw/Fee=-) |
 | Watchlist | Duplicate detection, bulk import, target prices |
-| DailyRoutine | Streak tracking, completion management, template-based creation |
+| DailyRoutine | Streak tracking, completion management (ngày đủ khi xong mọi mục bắt buộc), template-based creation, ghi chú từng mục; `Hint`/`AutoCheck` đi theo mục từ mẫu. `RoutineDtoMapper` dựng DTO và suy ra tự xác nhận tâm trạng lúc đọc (không ghi); `RoutineSeedPlanner` quyết định upsert mẫu có sẵn; MCP `get_daily_routine` (`RoutineTools`, chỉ đọc, chưa có ngày thì xem trước mẫu gợi ý) |
 | StopLossTarget | R:R ratio calculation, trailing stop. **Không còn là nguồn SL duy nhất** — `RiskCalculationService` lùi về `TradePlan.StopLoss` khi vị thế không có bản ghi (ADR-0017). Chỉ được ghi từ trade-wizard + form trang `/risk` |
 | AiSettings | Multi-provider (Claude/Gemini), encrypted API keys, token usage tracking |
 | RiskProfile | Position size limits, drawdown alerts, sector exposure |
@@ -181,7 +181,7 @@ are now **in-process** in the API:
 | CapitalFlows | `/api/v1/capital-flows` | Record, history, adjusted returns (TWR/MWR) |
 | CorporateActions | `/api/v1/corporate-actions` | Sự kiện quyền: list theo danh mục, tạo, xác nhận đã về (`/{id}/settle`), xoá. Ownership check theo chuỗi portfolio → action (ADR-0010) |
 | Positions | `/api/v1/positions` | Active positions with P&L |
-| DailyRoutines | `/api/v1/daily-routines` | Today routine, complete item, templates |
+| DailyRoutines | `/api/v1/daily-routines` | Today routine, complete item, item note, templates |
 | Snapshots | `/api/v1/snapshots` | Take, range query, compare |
 | Fees | `/api/v1/fees` | Fee calculation, summary |
 | Currency | `/api/v1/currency` | Exchange rates, conversion |

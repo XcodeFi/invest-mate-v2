@@ -96,8 +96,9 @@ Chi tiết từng phần:
 
 Vào **Nhiệm vụ ngày** (`/daily-routine`):
 
-- Chọn template phù hợp (Swing Trading, DCA, Research, hoặc tự tạo)
-- Hệ thống tự gợi ý template theo ngữ cảnh (thị trường giảm → Crisis, cuối tuần → Research)
+- Chọn template phù hợp (Giao dịch viên — ngày, Giao dịch viên văn phòng, Nhà đầu tư — tuần, Cuối tuần — review, DCA, hoặc tự tạo)
+- Hệ thống tự gợi ý template theo ngữ cảnh (thị trường giảm → Crisis, cuối tuần → Cuối tuần — review, thứ Hai → Nhà đầu tư — tuần)
+- Ngày không có lệnh vẫn là một ngày đủ: chỉ các bước bắt buộc được tính
 - Hoàn thành nhiệm vụ hàng ngày để xây dựng kỷ luật giao dịch
 - Theo dõi streak 🔥 (số ngày liên tiếp hoàn thành)
 

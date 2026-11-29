@@ -64,7 +64,7 @@ public class DailyRoutineAutoCheckAndSuggestionTests
         item.AutoCheckedAt.Should().Be(new DateTime(2026, 11, 30, 1, 30, 0, DateTimeKind.Utc));
         item.IsCompleted.Should().BeFalse("tự xác nhận chỉ hiển thị, không ghi");
         dto.CompletedCount.Should().Be(0);
-        dto.Items.Where(i => i.Index != 0).Should().OnlyContain(i => !i.AutoChecked);
+        dto.Items.Where(i => i.Index != 0).Should().OnlyContain(i => !i.AutoChecked && i.AutoCheckedAt == null, "chỉ mục có khoá tự xác nhận mới mang giờ");
         _routines.Verify(x => x.UpdateAsync(It.IsAny<DailyRoutine>(), It.IsAny<CancellationToken>()), Times.Never, "đọc không được ghi");
     }
 
@@ -188,6 +188,33 @@ public class DailyRoutineAutoCheckAndSuggestionTests
         r.CompleteItem(2);
 
         RoutineDtoMapper.Map(r, null).ProgressPercent.Should().Be(50m);
+    }
+
+    [Fact]
+    public void a_single_required_item_gives_progress_by_that_item_not_by_all_items()
+    {
+        var t = new RoutineTemplate(null, "Mẫu", "📋", "Trading", 10, new List<RoutineItemTemplate>
+        {
+            new() { Index = 0, Label = "a", Group = "Sáng", IsRequired = true },
+            new() { Index = 1, Label = "b", Group = "Trong phiên", IsRequired = false },
+            new() { Index = 2, Label = "c", Group = "Trong phiên", IsRequired = false }
+        });
+        var r = DailyRoutine.CreateFromTemplate(Me, Day, t, 0, 0);
+        r.CompleteItem(0);
+
+        RoutineDtoMapper.Map(r, null).ProgressPercent.Should().Be(100m);
+    }
+
+    [Fact]
+    public async Task a_first_time_user_does_not_trigger_a_market_lookup()
+    {
+        BuiltIns();
+        _routines.Setup(x => x.GetLatestByUserIdAsync(Me, It.IsAny<CancellationToken>())).ReturnsAsync((DailyRoutine?)null);
+
+        var s = await Suggest().Handle(new GetSuggestedTemplateQuery { UserId = Me, LocalDate = "2026-11-30" }, default);
+
+        s!.Id.Should().Be("onboarding");
+        _index.Verify(m => m.GetBySymbolAndDateAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // ---------------- gợi ý

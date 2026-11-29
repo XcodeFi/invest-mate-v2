@@ -142,7 +142,7 @@ public class DailyRoutine : AggregateRoot
         CompletedCount = Items.Count(i => i.IsCompleted);
         // Ngày đủ khi mọi mục BẮT BUỘC xong: ngày không có lệnh (mục Trong phiên tuỳ chọn) vẫn là một ngày đủ. Mẫu không có mục bắt buộc nào thì cần xong hết.
         var target = Items.Any(i => i.IsRequired) ? Items.Where(i => i.IsRequired) : Items;
-        var allRequiredDone = Items.Count > 0 && target.All(i => i.IsCompleted);
+        var allRequiredDone = target.All(i => i.IsCompleted);
         var wasCompleted = IsFullyCompleted;
         IsFullyCompleted = allRequiredDone;
 
