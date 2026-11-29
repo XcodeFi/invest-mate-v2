@@ -257,7 +257,7 @@ Tóm tắt 3 trụ:
 - Kế hoạch cũ không có Estimate lẫn cờ không được tính vào "qua cổng" (sẽ làm đẹp số): chúng vào nhóm riêng "không có dữ liệu cổng" để bốn nhóm cộng lại bằng `total.n`.
 - Nhóm rỗng trả `n = 0` và các số vắng mặt, không phải 0: tránh đọc "0% thắng" cho một nhóm chưa có lệnh nào.
 
-### Nhiệm vụ hàng ngày: seed không tự làm mới, và ngày đủ phải tính theo mục bắt buộc (FIFO #24 PR-1, 2026-11-30)
+### Nhiệm vụ hàng ngày: seed không tự làm mới, và ngày đủ phải tính theo mục bắt buộc (FIFO #24 PR-1, 2026-11-29)
 
 - **Seed cũ bỏ qua khi bộ sưu tập không rỗng** nên nội dung mẫu mới không bao giờ tới cơ sở dữ liệu đã seed; nay upsert theo Id của từng mẫu có sẵn (`RoutineSeedPlanner`, hàm thuần). Chỉ chạm `UserId == null`; Id trùng với mẫu của người dùng thì bỏ qua và ghi log. Các `DailyRoutine` đã tạo sao chép mục lúc tạo nên KHÔNG đổi theo seed, và không được gọi `ResetFromTemplate` từ seed. Id của mẫu được mã gọi cứng (`swing-trading`, `research`, `dca`, `onboarding`, `crisis`), nên đổi tên chứ không đổi Id.
 - **Ngày không có lệnh phá chuỗi**: luật cũ đòi `CompletedCount == TotalCount` nên bỏ trống một mục "Trong phiên" tuỳ chọn là mất chuỗi. Nay ngày đủ khi mọi mục bắt buộc xong; mẫu không có mục bắt buộc nào thì cần xong hết. Tiến độ và thời gian còn lại cũng tính theo mục bắt buộc (cả trang riêng lẫn thẻ Dashboard), nếu không thanh 100% đứng cạnh chữ "2/9 bước".

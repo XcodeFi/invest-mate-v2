@@ -556,7 +556,7 @@ Visualize toàn bộ vòng đời kế hoạch giao dịch trên biểu đồ gi
 
 Widget ngay trên Dashboard (dưới Risk Alert Banner) + trang riêng `/daily-routine`.
 
-**7 Templates sẵn có (cập nhật 2026-11-30, FIFO #24 PR-1):**
+**7 Templates sẵn có (cập nhật 2026-11-29, FIFO #24 PR-1):**
 
 | Template (Id) | Emoji | Thời gian | Bước | Mô tả |
 |----------|:-----:|:---------:|:----:|-------|
