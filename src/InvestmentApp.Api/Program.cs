@@ -291,6 +291,17 @@ builder.Services.AddHttpClient<InvestmentApp.Application.Interfaces.IScreenerDat
 });
 builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IMarketScreenerService, InvestmentApp.Infrastructure.Services.Screener.MarketScreenerService>();
 
+// Bức tranh đắt/rẻ (ADR-0024): so nhóm ngành từ kho sàng lọc đang có trong bộ nhớ + LNST/doanh thu theo quý (24hmoney view=2, cùng BaseUrl, không thêm header),
+// lưu bền ở symbol_income_quarters, chỉ lấy cho đúng mã được hỏi.
+builder.Services.AddScoped<InvestmentApp.Application.Interfaces.ISymbolIncomeStore, InvestmentApp.Infrastructure.Repositories.SymbolIncomeStore>();
+builder.Services.AddHttpClient<InvestmentApp.Application.Interfaces.IIncomeHistorySource, InvestmentApp.Infrastructure.Services.Valuation.HmoneyIncomeHistorySource>(client =>
+{
+    client.BaseAddress = new Uri(mdpConfig["BaseUrl"]!);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+    client.Timeout = TimeSpan.FromSeconds(mdpConfig.GetValue<int>("TimeoutSeconds", 15));
+});
+builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IValuationPictureService, InvestmentApp.Infrastructure.Services.Valuation.ValuationPictureService>();
+
 // 24hmoney comprehensive data provider (for AI comprehensive analysis)
 builder.Services.AddHttpClient<InvestmentApp.Infrastructure.Services.Hmoney.HmoneyComprehensiveDataProvider>(client =>
 {
