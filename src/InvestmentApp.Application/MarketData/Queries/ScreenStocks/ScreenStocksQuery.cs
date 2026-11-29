@@ -36,11 +36,13 @@ public class ScreenStocksQueryHandler : IRequestHandler<ScreenStocksQuery, Scree
 
     private readonly IMarketScreenerService _service;
     private readonly IWatchlistRepository _watchlists;
+    private readonly IMarketContextService _marketContext;
 
-    public ScreenStocksQueryHandler(IMarketScreenerService service, IWatchlistRepository watchlists)
+    public ScreenStocksQueryHandler(IMarketScreenerService service, IWatchlistRepository watchlists, IMarketContextService marketContext)
     {
         _service = service;
         _watchlists = watchlists;
+        _marketContext = marketContext;
     }
 
     public async Task<ScreenerResult> Handle(ScreenStocksQuery request, CancellationToken ct)
@@ -73,7 +75,11 @@ public class ScreenStocksQueryHandler : IRequestHandler<ScreenStocksQuery, Scree
         }.Clamped();
 
         var snapshot = await _service.GetSnapshotAsync(ct);
-        var result = ScreenerRules.Evaluate(snapshot, criteria);
+        // Bối cảnh chỉ để hiển thị và gắn cờ, không loại mã. Kho dữ liệu không dùng được thì không đi tìm VN-Index.
+        ScreenerContext? context = null;
+        if (snapshot.UnavailableReason == null)
+            context = new ScreenerContext(await _marketContext.GetAsync(ct), SectorStrengthCalculator.Compute(snapshot.Rows));
+        var result = ScreenerRules.Evaluate(snapshot, criteria, context);
 
         // Cờ theo người gọi: MỘT lần đọc watchlist của đúng userId từ xác thực. Dòng kết quả là đối tượng mới của lần gọi này nên gắn cờ không làm bẩn kho đệm.
         if (!string.IsNullOrEmpty(request.UserId))

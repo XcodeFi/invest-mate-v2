@@ -410,7 +410,7 @@ public class ScreenerRulesTests
     [Fact]
     public void result_always_carries_the_disclaimer()
     {
-        Run(Snap(NoHoseFlags())).Disclaimer.Should().Be("Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro.");
+        Run(Snap(NoHoseFlags())).Disclaimer.Should().Be("Danh sách lọc theo tiêu chí, không phải khuyến nghị mua. Dữ liệu từ nguồn công khai không chính thức, có thể trễ. Cờ dựa trên xếp hạng tương đối, không phải đánh giá rủi ro. Bối cảnh và cờ bối cảnh dựa trên quy tắc cố định và xếp hạng tương đối, không phải dự báo.");
     }
 
     // ---------------- Tra cứu và phân trang danh sách loại

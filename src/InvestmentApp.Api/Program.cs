@@ -289,6 +289,7 @@ builder.Services.AddHttpClient<InvestmentApp.Application.Interfaces.IScreenerDat
     client.Timeout = TimeSpan.FromSeconds(mdpConfig.GetValue<int>("TimeoutSeconds", 15));
 });
 builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IMarketScreenerService, InvestmentApp.Infrastructure.Services.Screener.MarketScreenerService>();
+builder.Services.AddScoped<InvestmentApp.Application.Interfaces.IMarketContextService, InvestmentApp.Infrastructure.Services.Screener.MarketContextService>();
 
 // Bức tranh đắt/rẻ (ADR-0024): so nhóm ngành từ kho sàng lọc đang có trong bộ nhớ + LNST/doanh thu theo quý (24hmoney view=2, cùng BaseUrl, không thêm header),
 // lưu bền ở symbol_income_quarters, chỉ lấy cho đúng mã được hỏi.
