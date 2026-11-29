@@ -127,6 +127,8 @@ public sealed class ScreenerPassedRow
     public string Symbol { get; init; } = "";
     public string Floor { get; init; } = "";
     public string? Sector { get; init; }
+    /// <summary>Tên ngành của mã ICB (chỉ các mã đã đối chiếu với nguồn 24hmoney); null khi chưa có tên: không đoán.</summary>
+    public string? SectorName { get; init; }
     public decimal? AdtvBn { get; init; }
     public decimal MarketCapBn { get; init; }
     public decimal PriceVnd { get; init; }
@@ -156,6 +158,8 @@ public sealed class ScreenerExcludedRow
 
 public sealed class ScreenerSectorCount
 {
+    /// <summary>Tên ngành của mã (khoá của từ điển); null khi chưa có tên.</summary>
+    public string? Name { get; set; }
     public int Passed { get; set; }
     public int Excluded { get; set; }
 }

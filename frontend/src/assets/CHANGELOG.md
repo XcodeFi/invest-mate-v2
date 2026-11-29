@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.132.0] — 2026-11-29 · Kế hoạch: mục đích Core/Experiment và ảnh chụp tâm trạng, Kelly lúc khoá
+## [v2.133.0] — 2026-11-29 · Kế hoạch: mục đích Core/Experiment và ảnh chụp tâm trạng, Kelly lúc khoá
 
 ### Tính năng mới
 
@@ -10,6 +10,35 @@
 - Lúc chốt, ứng dụng tự chụp **tâm trạng** của ngày (từ chấm tâm trạng, không hỏi thêm) và, ở lần khớp đầu, **gợi ý Half-Kelly** của chính bạn kèm cỡ mẫu và cận dưới Wilson (chỉ có khi từ 20 lệnh thắng/thua). Cả hai khoá cùng lúc và không bao giờ tính lại theo hậu kiến. Kế hoạch cũ không có các trường này.
 - Lệnh **Experiment đã khoá trước khi khớp không tính vào gợi ý Half-Kelly** (thống kê kỳ vọng R vẫn gồm mọi lệnh).
 - API và MCP: đọc kế hoạch có thêm `purpose`, `hypothesis`, `moodAtReady`, `kellyAtLock`, `snapshotLockedAt`; ghi `purpose`/`hypothesis` qua tạo, sửa và chuyển Sẵn sàng. Báo cáo "R theo nguyên nhân" sẽ đến ở bước sau.
+
+---
+
+## [v2.131.0] — 2026-11-29 · Kịch bản hiện tại so với lịch sử
+
+### Tính năng mới
+
+- Thẻ **"Kịch bản hiện tại so với lịch sử"** ở nhóm **Tổng hợp** (trang Thị trường và Dòng thời gian mã): mã đang ở kịch bản nào ngay bây giờ (vừa vượt đỉnh 20 hoặc 55 phiên, bẫy tăng giá, vừa thủng đáy 20 phiên, bẫy giảm giá; tối đa hai, mới nhất trước), kèm **mức làm kịch bản sai** luôn được in ra và chính là mức cắt lỗ của phép mô phỏng lịch sử. Bẫy giảm được nhận ra ngay ở phiên lấy lại, sớm hơn mốc trên biểu đồ (vốn chỉ hiện sau 5 phiên).
+- Số liệu lịch sử **có điều kiện**: chỉ tính những lần cùng kịch bản và cùng nhóm tuổi (đúng phiên tín hiệu, hoặc đã qua 1 đến 5 phiên mà kịch bản còn nguyên), nên không còn thiên lệch người sống sót như khi dùng con số chung của mọi lần vượt đỉnh. Kịch bản tăng: ba kết cục (đạt +2R từ giá vào, chạm mức sai, hết hạn) kèm khoảng tin cậy 95% theo số cụm ngày; kịch bản giảm: đổi giá sau 5, 10, 20 phiên, mức giảm thêm tối đa. Chỉ hiện % khi đủ 30 lần độc lập và 30 cụm; không có xác suất, dự đoán hay kết luận chung.
+- Các lần trước của **chính mã** ở cùng kịch bản: chỉ đếm và liệt kê ngày (quá ít để tính tỉ lệ); bấm một ngày để đưa biểu đồ tới quanh ngày đó.
+- **MCP**: `get_technical_analysis` có thêm `currentScenario` với đủ căn cứ để trợ lý AI trích dẫn (định nghĩa chính xác, mức làm kịch bản sai, số liệu có điều kiện, các lần trước), danh sách trường được khoá chính xác; mô tả công cụ dặn rõ tần suất không phải xác suất hay dự đoán.
+- **Số liệu thật:** lần chạy back-test trực tiếp ngày 29/11/2026 trên 30 mã VN30 hiện tại (29/11/2023 đến 27/11/2026). Cả 10 dòng (5 kịch bản × 2 nhóm tuổi) đều đủ mẫu để hiện tỉ lệ (từ 30 lần độc lập và 30 cụm ngày); số trên thẻ truy được về đúng lần chạy này và có test ghim từng số.
+
+---
+
+## [v2.130.2] — 2026-11-29 · Dòng thời gian mã: màn chọn mã khi mở từ menu
+
+### Sửa lỗi
+
+- Mở **Dòng thời gian mã** từ menu (chưa có mã) không còn ra trang trống ("— Dòng thời gian", "Đang tải biểu đồ..." mãi, "Chưa có dữ liệu timeline cho "). Nay là màn chọn mã: ô nhập mã (tự viết hoa, Enter hoặc **Xem**) và các chip **Gần đây** (8 mã mở gần nhất), **Đang nắm giữ**, **Watchlist** (10 mã đầu); nhóm rỗng thì ẩn. Biểu đồ, dòng thời gian, bảng luận điểm và các nút thao tác ẩn, không gọi dữ liệu nào cho đến khi có mã.
+
+---
+
+## [v2.130.1] — 2026-11-29 · Sàng lọc: cột Ngành hiện tên ngành kèm mã
+
+### Sửa lỗi
+
+- Trang **Sàng lọc cổ phiếu**: cột **Ngành (mã ICB)** và mục **Theo ngành** hiện dạng **"Tên ngành (mã)"**, ví dụ "Ngân hàng (8301)", thay vì chỉ một con số. Tên chỉ có cho các mã đã đối chiếu với nguồn dữ liệu của 24hmoney (cả 11 mã hiện thấy trong sàng lọc: các ngành cấp một, "Dầu khí" và "Ngân hàng"); mã chưa có tên chỉ hiện "(mã)" kèm chú thích "chưa có tên ngành" khi rê chuột, không đoán theo chuẩn ICB. Tiêu đề cột có thể xuống hai dòng trên màn hình hẹp mà không vỡ bố cục.
+- **MCP**: `screen_stocks` trả thêm `sectorName` cạnh `sector` ở mỗi mã đạt và `name` ở mỗi mục `sectorCounts` (vắng khi chưa có tên). Danh sách trường có test khoá chính xác.
 
 ---
 

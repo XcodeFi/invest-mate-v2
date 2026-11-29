@@ -186,7 +186,10 @@ export interface SignalSetups {
 export interface ScreenerPassedRow {
   symbol: string;
   floor: string;
+  /** Mã ICB của 24hmoney (4 chữ số). */
   sector?: string | null;
+  /** Tên ngành của mã, chỉ khi mã đã được đối chiếu với nguồn; vắng thì chưa có tên (đừng đoán). */
+  sectorName?: string | null;
   adtvBn?: number | null;
   marketCapBn: number;
   priceVnd: number;
@@ -221,7 +224,7 @@ export interface ScreenerResult {
   /** Mã HOSE qua mọi tầng nhưng chưa kiểm được danh sách diện đặc biệt: KHÔNG phải mã đạt. */
   unverifiedHose: ScreenerPassedRow[];
   excludedCounts: Record<string, number>;
-  sectorCounts: Record<string, { passed: number; excluded: number }>;
+  sectorCounts: Record<string, { name?: string | null; passed: number; excluded: number }>;
   tradeoffCount: number;
   excludedTotal?: number | null;
   excluded?: { symbol: string; floor: string; reason: string }[] | null;
@@ -411,10 +414,72 @@ export interface HistoricalStats {
   kinds: HistoricalKindStats[];
 }
 
+/** Đổi giá đóng cửa (phần trăm) sau một số phiên kể từ phiên vào lệnh: p10, p50, p90. */
+export interface ForwardChangeStat { sessions: number; labelVi: string; p10: number; p50: number; p90: number; }
+
+/** Số liệu lịch sử CÓ ĐIỀU KIỆN của một kịch bản ở một nhóm tuổi (rổ VN30, một lần chạy tĩnh). Không phải xác suất. */
+export interface ScenarioHistoricalMatch {
+  label: string;
+  bucket: string;
+  universe: string;
+  runDate: string;
+  windowStart: string;
+  windowEnd: string;
+  isStale: boolean;
+  staleWarning?: string | null;
+  episodes: number;
+  clusters: number;
+  ratesShown: boolean;
+  countsText?: string | null;
+  outcomes: OutcomeStat[];
+  noClearEdge: boolean;
+  noClearEdgeText?: string | null;
+  adverseExcursion?: { labelVi: string; twoSessions: ExcursionPair; wholeTrade: ExcursionPair } | null;
+  forwardChanges: ForwardChangeStat[];
+  closedBelowEntryAt10?: OutcomeStat | null;
+  maxFurtherDrop?: ExcursionPair | null;
+  becameBearTrap?: OutcomeStat | null;
+}
+
+export interface OwnEpisodes { count: number; dates: string[]; note: string; }
+
+export interface CurrentScenarioState {
+  /** breakout-20 | breakout-55 | failed-breakout | breakdown-20 | bear-trap. */
+  key: string;
+  titleVi: string;
+  definition: string;
+  signalDate: string;
+  ageSessions: number;
+  bucket: string;
+  level: number;
+  invalidationLevel: number;
+  invalidationRule: string;
+  sessionsLeftInWindow?: number | null;
+  historicalMatch?: ScenarioHistoricalMatch | null;
+  historicalMatchNote?: string | null;
+  ownEpisodes: OwnEpisodes;
+}
+
+/** "Kịch bản hiện tại so với lịch sử". Không có điểm số, xác suất, dự đoán hay phán quyết. */
+export interface CurrentScenario {
+  label: string;
+  asOfDate?: string | null;
+  isVn30: boolean;
+  vn30Note?: string | null;
+  /** insufficient-history | unadjusted | stale | no-scenario khi không có kịch bản nào. */
+  reason?: string | null;
+  reasonText?: string | null;
+  states: CurrentScenarioState[];
+  caveats: string[];
+  disclaimer: string;
+}
+
 export interface TechnicalAnalysis {
   symbol: string;
   /** Tần suất lịch sử của mẫu giá (vắng khi backend cũ). */
   historicalStats?: HistoricalStats | null;
+  /** Kịch bản hiện tại so với lịch sử (vắng khi backend cũ). */
+  currentScenario?: CurrentScenario | null;
   /** Các mốc bẫy đã xác nhận, cũ trước (rỗng/vắng khi không có hoặc backend cũ). */
   trapEvents?: TrapEvent[];
   /** Ứng viên mô hình giá (rỗng/vắng khi không thấy hoặc backend cũ). */
