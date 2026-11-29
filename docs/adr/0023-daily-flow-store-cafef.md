@@ -1,0 +1,41 @@
+# ADR-0023 — Kho dòng tiền hằng ngày (khối ngoại, tự doanh, thoả thuận): nguồn CafeF không tài liệu, làm mới có ngân sách sau 15:30
+
+- **Status:** Accepted
+- **Date:** 2026-11-29
+- **Related plan:** `group_indication-smart-money-design.md` (F1, Revision 2)
+- **Affected layers:** Application (interface, hàm gộp) / Infrastructure / Api (DI, cấu hình)
+
+## Context
+
+Người dùng muốn thấy dấu vết dòng tiền lớn ngược đám đông trên biểu đồ và có cơ sở để tin. Ứng dụng chưa lưu dòng tiền theo ngày ở đâu (khối ngoại chỉ có ảnh chụp hôm nay/tuần/tháng). Phần này (F1) chỉ dựng kho dữ liệu; biểu đồ và phát hiện phân kỳ đến sau (F2a, F2b), bằng chứng sau cùng (F3). Một dòng tiền chỉ cho biết ai đã giao dịch, không cho biết họ đúng: kho này không mang ý nghĩa "cá mập".
+
+Nguồn duy nhất tìm được: ajax không tài liệu của CafeF (`.../du-lieu/ajax/pagenew/datahistory/{GDKhoiNgoai|GDTuDoanh|PriceHistory}.ashx`). Đo bằng GET trơn: khoảng 246 phiên mỗi mã (từ 12/2025), `StartDate` không kéo dài thêm; đơn vị lẫn lộn (hai nguồn bằng đồng đầy đủ, một nguồn bằng tỷ đồng).
+
+## Options Considered
+
+### Option A — Gọi nguồn trực tiếp khi người dùng mở biểu đồ
+- **Pros:** không cần kho.
+- **Cons:** mỗi lần xem tốn 3 GET tới nguồn không tài liệu; dễ bị chặn; MCP và danh sách không dùng được; không có lịch sử quá 1 năm.
+
+### Option B — Kho bền ở Mongo, làm mới theo lịch có ngân sách; đọc chỉ từ kho
+- **Pros:** số GET bị chặn trên và dự đoán được; nguồn chết thì vẫn có dữ liệu đã lưu kèm "đến ngày X"; mọi nơi đọc (biểu đồ, MCP) cùng một kho.
+- **Cons:** thêm một collection; dữ liệu trễ tới lượt làm mới kế.
+
+## Decision
+
+**Chọn Option B.**
+- `IDailyFlowSource` (mỗi hàm đúng một GET trơn, không StartDate, không header), cài đặt `CafefDailyFlowSource`; địa chỉ gốc từ `ExternalApis:Cafef:BaseUrl` (placeholder trong appsettings, giá trị đặt ở biến môi trường `ExternalApis__Cafef__BaseUrl`; thiếu thì nguồn tắt êm).
+- `CafefFlowParser` chuẩn hoá về đồng đầy đủ và số cổ phiếu (tỷ đồng × 1e9), khoá bằng bản chụp thật của test. Trang sai dạng hoặc `Success` khác true là ném lỗi, không trả một phần.
+- `DailyFlowBar`: số CHƯA điều chỉnh; trường thiếu là null; gộp ba nguồn theo ngày bằng hàm thuần (bỏ qua, không điền 0, ngày thiếu ở một phía); gộp vào bản đã lưu theo ngày (trường mới ghi đè, trường nguồn tạm thiếu giữ bản cũ).
+- Collection `daily_flow_series`, mỗi mã một bản ghi (`_id` = mã), PascalCase, Decimal128, tối đa 600 phiên.
+- Làm mới CHỈ ở job giá có sẵn (cùng đường với lấy trước chuỗi giá), CHỈ sau 15:30 giờ Việt Nam (đồng hồ phiên của ADR-0022), mỗi mã tối đa một lần mỗi ngày giao dịch. Mã theo dõi: VN30 + mọi watchlist + vị thế mở, tối đa 60. Lần đầu một mã: tối đa 2 trang × 3 nguồn; các lần sau 1 trang nhỏ × 3 nguồn (trang hai chỉ khi trang một không chạm ngày đã lưu).
+- Ngân sách: trần 200 GET mỗi ngày Việt Nam, đếm bền ở `job_state` (nguyên tử). Hết ngân sách hoặc gặp lỗi nguồn là dừng lượt, không thử lại trong lượt. Mã chỉ được ghi khi cả ba nguồn xong.
+- Không có đường đọc API trong F1 (không thể trả 500 vì nguồn chết). Phần đọc dành cho F2 sẽ chỉ đọc kho, kèm "dữ liệu dòng tiền đến ngày X" và ẩn êm khi nguồn tạm không có.
+
+## Consequences
+
+**Positive:** số GET có trần cứng; nguồn chết không làm hỏng job giá hay trang nào; dữ liệu thô có thể dùng lại cho nhiều tính năng.
+
+**Negative / trade-offs:** phụ thuộc vào ajax không tài liệu (có thể đổi dạng hoặc chặn bất kỳ lúc nào; parser nghiêm khắc nên đổi dạng sẽ làm dừng êm chứ không ghi sai); chỉ ~1 năm lịch sử nên các kiểm chứng sau này nhiều loại sẽ "chưa đủ mẫu"; backfill 60 mã × 6 GET trải nhiều ngày trong trần 200.
+
+**Việc cần làm trước khi triển khai:** đặt biến môi trường `ExternalApis__Cafef__BaseUrl` (địa chỉ gốc CafeF) trên Cloud Run; chưa đặt thì kho không được làm mới (không lỗi).

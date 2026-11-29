@@ -311,4 +311,37 @@ public class PriceSnapshotJobServiceTests
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
+    private PriceSnapshotJobService WithFlow(IDailyFlowWarmup flow) => new(
+        _tradeRepo.Object, _priceRepo.Object, _indexRepo.Object, _marketData.Object, _slRepo.Object, _corporateActionRepo.Object,
+        _warmup.Object, NullLogger<PriceSnapshotJobService>.Instance, flowWarmup: flow);
+
+    [Fact]
+    public async Task the_daily_flow_warmup_runs_after_the_prices_work_and_the_signal_warmup()
+    {
+        OneTradeOneSymbol();
+        var order = new List<string>();
+        _marketData.Setup(m => m.GetBatchPricesAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("prices"))
+            .ReturnsAsync(new Dictionary<string, StockPriceData> { ["FPT"] = CreatePriceData("FPT", 100_000m) });
+        _warmup.Setup(w => w.WarmNextAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("signal")).ReturnsAsync(new SignalWarmupOutcome(0, "ok"));
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>())).Callback(() => order.Add("flow")).ReturnsAsync(new DailyFlowWarmupOutcome(0, 0, "ok"));
+
+        await WithFlow(flow.Object).RunAsync(CancellationToken.None);
+
+        order.Should().Equal("prices", "signal", "flow");
+    }
+
+    [Fact]
+    public async Task prices_job_result_unaffected_by_a_daily_flow_exception()
+    {
+        OneTradeOneSymbol();
+        var flow = new Mock<IDailyFlowWarmup>();
+        flow.Setup(f => f.RunAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("nguồn chết"));
+
+        var result = await WithFlow(flow.Object).RunAsync(CancellationToken.None);
+
+        result.PricesPersisted.Should().Be(1);
+    }
 }

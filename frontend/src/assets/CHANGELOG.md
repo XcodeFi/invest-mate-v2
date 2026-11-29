@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.129.0] — 2026-11-29 · Kho dòng tiền khối ngoại, tự doanh và thoả thuận (chưa có giao diện)
+
+### Tính năng mới
+
+- Ứng dụng bắt đầu **lưu bền dòng tiền hằng ngày** của khối ngoại, tự doanh và giao dịch thoả thuận (nguồn CafeF) cho VN30 cùng các mã trong watchlist và vị thế đang mở (tối đa 60 mã), khoảng một năm lịch sử mỗi mã. Bản này chỉ là kho dữ liệu: chưa có biểu đồ hay thẻ, các bước sau sẽ dùng nó.
+- Chỉ làm mới sau 15:30 giờ Việt Nam (mỗi mã tối đa một lần mỗi ngày giao dịch) qua job giá có sẵn, trong trần 200 lượt gọi mỗi ngày. Nguồn lỗi hoặc đổi dạng thì dừng êm, không ảnh hưởng chức năng khác. Số liệu là số công bố chưa điều chỉnh; ngày nguồn thiếu để trống, không bao giờ là 0.
+
+---
+
 ## [v2.128.0] — 2026-11-28 · Sàng lọc cổ phiếu: bộ đệm bền và theo phiên giao dịch
 
 ### Tính năng mới

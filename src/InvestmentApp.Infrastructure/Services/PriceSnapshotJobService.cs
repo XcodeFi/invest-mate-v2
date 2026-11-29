@@ -15,6 +15,7 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
     private readonly IStopLossTargetRepository _slRepo;
     private readonly ICorporateActionRepository _corporateActionRepo;
     private readonly ISignalSeriesWarmup _warmup;
+    private readonly IDailyFlowWarmup? _flowWarmup;
     private readonly ILogger<PriceSnapshotJobService> _logger;
     private readonly TimeSpan _warmupTimeout;
 
@@ -32,8 +33,10 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
         ICorporateActionRepository corporateActionRepo,
         ISignalSeriesWarmup warmup,
         ILogger<PriceSnapshotJobService> logger,
-        TimeSpan? warmupTimeout = null)
+        TimeSpan? warmupTimeout = null,
+        IDailyFlowWarmup? flowWarmup = null)
     {
+        _flowWarmup = flowWarmup;
         _tradeRepo = tradeRepo;
         _priceRepo = priceRepo;
         _indexRepo = indexRepo;
@@ -49,6 +52,7 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
     {
         var result = await RunPricesAsync(cancellationToken);
         await RunWarmupAsync(cancellationToken);   // sau việc chính, kể cả khi không có mã nào để chụp giá
+        await RunFlowWarmupAsync(cancellationToken);
         return result;
     }
 
@@ -78,6 +82,25 @@ public class PriceSnapshotJobService : IPriceSnapshotJobService
             _logger.LogWarning(ex, "Signal warm-up failed; the prices job result is unaffected");
         }
     }
+
+    /// <summary>Làm mới dòng tiền khối ngoại/tự doanh/thoả thuận (chỉ sau 15:30 giờ Việt Nam, tự kiểm bên trong). Cô lập như lượt lấy trước chuỗi giá.</summary>
+    private async Task RunFlowWarmupAsync(CancellationToken cancellationToken)
+    {
+        if (_flowWarmup == null) return;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(DefaultFlowTimeout);
+        try
+        {
+            var outcome = await _flowWarmup.RunAsync(cts.Token);
+            _logger.LogInformation("Daily flow warm-up: {Symbols} symbols, {Calls} calls ({Note})", outcome.Symbols, outcome.Calls, outcome.Note);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { _logger.LogWarning("Daily flow warm-up exceeded {Seconds}s and was cut off", DefaultFlowTimeout.TotalSeconds); }
+        catch (Exception ex) { _logger.LogWarning(ex, "Daily flow warm-up failed; the prices job result is unaffected"); }
+    }
+
+    /// <summary>Hạn của lượt làm mới dòng tiền (nhiều GET tuần tự tới nguồn ngoài).</summary>
+    public static readonly TimeSpan DefaultFlowTimeout = TimeSpan.FromSeconds(120);
 
     private async Task<PriceSnapshotJobResult> RunPricesAsync(CancellationToken cancellationToken)
     {
