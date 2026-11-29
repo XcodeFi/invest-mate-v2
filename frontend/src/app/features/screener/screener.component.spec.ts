@@ -103,6 +103,39 @@ describe('ScreenerComponent: Sàng lọc cổ phiếu', () => {
       expect(q('screener-sectors')!.textContent).toContain('8000');
     });
 
+    describe('Ngành: "Tên ngành (mã)"', () => {
+      const sectors = () => qa('screener-sector').map(c => (c.textContent ?? '').replace(/\s+/g, ' ').trim());
+
+      it('has the header "Ngành (mã ICB)"', () => {
+        setup();
+        const headers = qa('screener-th').map(h => (h.textContent ?? '').replace(/\s+/g, ' ').trim());
+        expect(headers).toContain('Ngành (mã ICB)');
+        expect(headers).not.toContain('Ngành (ICB)');
+      });
+
+      it('shows the name before the code in the table, and only the code with a tooltip when the name is unknown', () => {
+        setup(of(result({
+          passed: [row('VCB', { sector: '8301', sectorName: 'Ngân hàng' }), row('BSR', { sector: '0001', sectorName: null }), row('XXX', { sector: null })],
+          sectorCounts: {},
+        })));
+
+        expect(sectors()).toEqual(['Ngân hàng (8301)', '(0001)', '—']);
+        const cells = qa('screener-sector');
+        expect(cells[0].getAttribute('title')).toBeNull();
+        expect(cells[1].getAttribute('title')).toBe('chưa có tên ngành');
+        expect(cells[2].getAttribute('title')).toBeNull();
+      });
+
+      it('shows the same label in the "Theo ngành (ICB)" breakdown', () => {
+        setup(of(result({
+          sectorCounts: { '8301': { name: 'Ngân hàng', passed: 2, excluded: 5 }, '0001': { name: null, passed: 1, excluded: 0 }, 'n/a': { passed: 0, excluded: 3 } },
+        })));
+
+        const items = qa('screener-sector-count').map(li => (li.textContent ?? '').replace(/\s+/g, ' ').trim());
+        expect(items).toEqual(['Ngân hàng (8301): 2 đạt, 5 bị loại', '(0001): 1 đạt, 0 bị loại', 'n/a: 0 đạt, 3 bị loại']);
+      });
+    });
+
     it('shows the trade-off line only when there are such symbols', () => {
       setup(of(result({ tradeoffCount: 36 })));
       expect(q('screener-tradeoff')!.textContent).toContain('36');
