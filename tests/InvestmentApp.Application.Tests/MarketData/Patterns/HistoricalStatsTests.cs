@@ -118,9 +118,9 @@ public class HistoricalStatsTests
 
         o.Select(x => x.Key).Should().Equal("reached-2r", "stopped-first", "timeout");
         o.Select(x => x.Count).Should().Equal(20, 30, 50);
-        o[0].LabelVi.Should().Contain("+2R");
-        o[1].LabelVi.Should().Contain("cắt lỗ");
-        o[2].LabelVi.Should().Contain("hết hạn").And.Contain("không chạm cả hai");
+        o[0].LabelVi.Should().Be("đạt +2R trước khi chạm cắt lỗ");
+        o[1].LabelVi.Should().Be("chạm cắt lỗ trước");
+        o[2].LabelVi.Should().Be("hết hạn, không chạm cả hai");
     }
 
     [Fact]
@@ -235,14 +235,17 @@ public class HistoricalStatsTests
         s.IsStale.Should().BeFalse();
     }
 
-    [Fact]
-    public void the_window_years_use_a_365_25_day_year()
+    [Theory]
+    [InlineData(913, 2)]    // 913 / 365,25 = 2,4997 → làm tròn xuống 2 (chia 365,2 sẽ ra 2,5003 → 3)
+    [InlineData(914, 3)]    // 914 / 365,25 = 2,5024 → 3 (chia 366 sẽ ra 2,4973 → 2)
+    [InlineData(1278, 3)]   // 1278 / 365,25 = 3,4989 → 3
+    [InlineData(1279, 4)]   // 1279 / 365,25 = 3,5017 → 4
+    public void the_window_years_use_a_365_25_day_year(int days, int years)
     {
-        // 914 ngày / 365,25 = 2,50 → 3 năm; chia 366 sẽ ra 2,497 → 2
-        var k = HistoricalStatsBuilder.Build(new BacktestSnapshot(new DateTime(2026, 11, 28), new DateTime(2023, 1, 1), new DateTime(2023, 1, 1).AddDays(914), "U",
+        var k = HistoricalStatsBuilder.Build(new BacktestSnapshot(new DateTime(2026, 11, 28), new DateTime(2023, 1, 1), new DateTime(2023, 1, 1).AddDays(days), "U",
             new[] { Raw(n: 9, clusters: 8) }), Now).Kinds.Single();
 
-        k.CountsText.Should().Be("9 lần trong 3 năm — chưa đủ mẫu để tính tỉ lệ");
+        k.CountsText.Should().Be($"9 lần trong {years} năm — chưa đủ mẫu để tính tỉ lệ");
     }
 
     [Fact]

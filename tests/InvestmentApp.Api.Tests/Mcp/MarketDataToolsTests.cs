@@ -666,7 +666,8 @@ public class MarketDataToolsTests
             .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
 
         desc.Should().Contain("historicalStats").And.Contain("tần suất lịch sử").And.Contain("không phải xác suất");
-        desc.Should().Contain("ratesShown").And.Contain("30").And.Contain("cụm");
+        desc.Should().Contain("ratesShown = true (đủ 30 lần độc lập VÀ 30 cụm ngày)");
+        desc.Should().Contain("khoảng Wilson 95% low95/high95 tính theo số cụm chứ không theo số sự kiện");
         desc.Should().Contain("một chu kỳ thị trường").And.Contain("sống sót").And.Contain("±7%");
         desc.Should().Contain("isStale");
     }
