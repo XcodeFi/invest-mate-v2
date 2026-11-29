@@ -65,7 +65,7 @@ public class ScreenStocksQueryTests
             Hose = new HoseLists(Array.Empty<HoseStatusEntry>(), Array.Empty<HoseDelisting>())
         });
         var watchlists = new Mock<IWatchlistRepository>(MockBehavior.Strict);
-        var handler = new ScreenStocksQueryHandler(service.Object, watchlists.Object);
+        var handler = new ScreenStocksQueryHandler(service.Object, watchlists.Object, UnavailableContext());
 
         var result = await handler.Handle(new ScreenStocksQuery { CharacterTags = " Cyclical " }, CancellationToken.None);
 

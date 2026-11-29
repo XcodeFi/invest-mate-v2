@@ -17,7 +17,6 @@ public static class ScreenerRules
     private const int Rs1mHotRank = 95;
     private const int Rs52wHotRank = 90;
     private const int FadedRs1mRank = 20;
-    private const decimal HighBeta = 1.8m;
 
     private const int AgainstSectorRank = 70;
     private const decimal AgainstSectorGap = 10m;
@@ -229,7 +228,7 @@ public static class ScreenerRules
         var flags = new List<string>();
         if (row.Rs1m >= Rs1mHotRank && row.MarketCapBn < SmallCapBn)
             flags.Add($"RS1T {row.Rs1m}/99, vốn hoá nhỏ");
-        if (row.Beta > HighBeta)
+        if (row.Beta >= StockCharacterRules.HighBeta)
             flags.Add($"beta cao ({Fmt(row.Beta.Value)})");
         if (row.Rs52w >= Rs52wHotRank && row.MarketCapBn < SmallCapBn)
             flags.Add($"RS52T {row.Rs52w}/99, vốn hoá nhỏ");

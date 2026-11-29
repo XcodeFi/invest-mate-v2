@@ -31,8 +31,8 @@ public static class StockCharacterRules
     public static readonly IReadOnlyList<string> DefensiveGroups = new[] { "4000", "7000" };
 
     private const string BankGroup = "8301";
-    private const decimal HighBeta = 1.8m;
-    private const decimal LowBeta = 0.8m;
+    public const decimal HighBeta = 1.8m;
+    public const decimal LowBeta = 0.5m;
     private const decimal MinAdtvForBetaBn = 1m;
     public const decimal SmallCapBn = 5_000m;
     public const decimal LargeCapBn = 30_000m;
@@ -82,8 +82,13 @@ public static class StockCharacterRules
 
     private static void AddBeta(ScreenerRow row, List<CharacterTag> tags, List<string> notes)
     {
-        if (row.Beta is null or 0m) return;   // 0 từ nguồn là chưa có số
-        var beta = row.Beta.Value;
+        if (row.Beta is not { } beta) return;   // chưa có số: không nhãn, không ghi chú
+        if (beta <= 0m)
+        {
+            // Beta không dương (về ca âm: 18/263 mã thanh khoản đủ ngày 29/11/2026) không có nghĩa là "biến động thấp": không gắn nhãn, nhưng nói rõ vì sao
+            notes.Add("Beta ≤ 0: không dùng, không đáng tin trên dữ liệu ngày");
+            return;
+        }
         if (beta < HighBeta && beta >= LowBeta) return;
 
         var adtv = row.AdtvBn;
@@ -96,7 +101,7 @@ public static class StockCharacterRules
         var number = $"Beta: {Num(beta)}";
         tags.Add(beta >= HighBeta
             ? new CharacterTag("beta-high", "Beta cao", $"Beta từ {Num(HighBeta)} trở lên: biến động mạnh hơn thị trường chung.", new[] { number })
-            : new CharacterTag("beta-low", "Beta thấp", $"Beta dưới {Num(LowBeta)}: biến động yếu hơn thị trường chung.", new[] { number }));
+            : new CharacterTag("beta-low", "Beta thấp", $"Beta trên 0 và dưới {Num(LowBeta)}: biến động chưa tới một nửa thị trường chung.", new[] { number }));
     }
 
     private static void AddSize(ScreenerRow row, List<CharacterTag> tags)

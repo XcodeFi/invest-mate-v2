@@ -109,9 +109,11 @@ public class StockCharacterRulesTests
     [Theory]
     [InlineData(1.8, "beta-high")]
     [InlineData(2.4, "beta-high")]
-    [InlineData(0.79, "beta-low")]
+    [InlineData(5.73, "beta-high")]   // không chặn trên: nhãn đã ghi số
+    [InlineData(0.01, "beta-low")]
     [InlineData(0.3, "beta-low")]
-    public void Beta_at_or_above_1_8_is_high_and_below_0_8_is_low(double beta, string key)
+    [InlineData(0.49, "beta-low")]
+    public void Beta_at_or_above_1_8_is_high_and_above_0_and_below_0_5_is_low(double beta, string key)
     {
         var tag = Profile(Row(beta: (decimal)beta)).Tags.Single(t => t.Key == key);
 
@@ -123,10 +125,42 @@ public class StockCharacterRulesTests
     [InlineData(1.79)]
     [InlineData(1.0)]
     [InlineData(0.8)]
-    [InlineData(0.0)]
-    public void Beta_in_the_middle_or_zero_means_no_beta_tag(double beta)
+    [InlineData(0.5)]
+    [InlineData(0.75)]
+    public void Beta_from_0_5_up_to_below_1_8_means_no_beta_tag_and_no_note(double beta)
     {
-        Keys(Profile(Row(beta: (decimal)beta))).Should().NotContain(new[] { "beta-high", "beta-low" });
+        var p = Profile(Row(beta: (decimal)beta));
+
+        Keys(p).Should().NotContain(new[] { "beta-high", "beta-low" });
+        p.Notes.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(-0.01)]
+    [InlineData(-3.18)]
+    [InlineData(0.0)]
+    public void Beta_at_or_below_zero_gets_no_tag_but_says_why_in_a_note(double beta)
+    {
+        var p = Profile(Row(beta: (decimal)beta));
+
+        Keys(p).Should().NotContain(new[] { "beta-high", "beta-low" });
+        p.Notes.Should().ContainSingle().Which.Should().Be("Beta ≤ 0: không dùng, không đáng tin trên dữ liệu ngày");
+    }
+
+    [Fact]
+    public void The_low_beta_rule_text_is_concrete_about_both_bounds()
+    {
+        var rule = Profile(Row(beta: 0.3m)).Tags.Single(t => t.Key == "beta-low").Rule;
+
+        rule.Should().Be("Beta trên 0 và dưới 0,5: biến động chưa tới một nửa thị trường chung.");
+        Profile(Row(beta: 2.0m)).Tags.Single(t => t.Key == "beta-high").Rule.Should().Be("Beta từ 1,8 trở lên: biến động mạnh hơn thị trường chung.");
+    }
+
+    [Fact]
+    public void The_beta_thresholds_are_the_shared_constants()
+    {
+        StockCharacterRules.HighBeta.Should().Be(1.8m);
+        StockCharacterRules.LowBeta.Should().Be(0.5m);
     }
 
     [Fact]
@@ -147,6 +181,14 @@ public class StockCharacterRulesTests
 
         Keys(p).Should().NotContain(new[] { "beta-high", "beta-low" });
         p.Notes.Should().ContainSingle().Which.Should().Contain("thanh khoản thấp").And.Contain("beta không tin cậy");
+    }
+
+    [Fact]
+    public void A_negative_beta_on_a_thin_name_still_says_the_beta_is_unusable_not_the_turnover_text()
+    {
+        var p = Profile(Row(beta: -0.5m, adtvBn: 0.2m));
+
+        p.Notes.Should().ContainSingle().Which.Should().Be("Beta ≤ 0: không dùng, không đáng tin trên dữ liệu ngày");
     }
 
     [Fact]
@@ -218,7 +260,7 @@ public class StockCharacterRulesTests
     [Fact]
     public void Several_tags_may_apply_at_once_and_contradictions_are_shown_as_they_are()
     {
-        var p = Profile(Row("1000", cap: 1_500m, beta: 0.5m), Industry("1000", 10, 10));
+        var p = Profile(Row("1000", cap: 1_500m, beta: 0.4m), Industry("1000", 10, 10));
 
         Keys(p).Should().BeEquivalentTo(new[] { "cyclical", "beta-low", "size-small", "value-vs-industry" });
     }

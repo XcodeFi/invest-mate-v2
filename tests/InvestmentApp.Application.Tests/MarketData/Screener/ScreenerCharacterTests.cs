@@ -26,6 +26,17 @@ public class ScreenerCharacterTests
         result.Passed.Single(r => r.Symbol == "MAT").Character!.Basis.Should().Contain("không phải khuyến nghị");
     }
 
+    [Theory]
+    [InlineData(1.79, false)]
+    [InlineData(1.80, true)]
+    public void The_beta_chip_and_the_beta_flag_agree_at_the_boundary(double beta, bool both)
+    {
+        var row = Run(Snap(NoFlags(), Row("MAT", "1000", beta: (decimal)beta))).Passed.Single();
+
+        Keys(row).Contains("beta-high").Should().Be(both);
+        row.Flags.Any(f => f.StartsWith("beta cao")).Should().Be(both);
+    }
+
     [Fact]
     public void Unverified_hose_rows_carry_the_character_too()
     {

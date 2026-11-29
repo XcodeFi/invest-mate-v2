@@ -79,7 +79,8 @@ public class ScreenStocksToolTests
             .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description;
 
         d.Should().Contain("character").And.Contain("QUY TẮC").And.Contain("NHÓM NGÀNH CẤP 1").And.Contain("Morningstar")
-            .And.Contain("KHÔNG phải khuyến nghị").And.Contain("characterTags");
+            .And.Contain("KHÔNG phải khuyến nghị").And.Contain("characterTags")
+            .And.Contain("beta cao từ 1,8 và beta thấp trên 0 dưới 0,5 (không dùng khi thanh khoản dưới 1 tỷ hoặc beta không dương)");
         var p = typeof(MarketDataTools).GetMethod(nameof(MarketDataTools.ScreenStocks))!.GetParameters().Single(x => x.Name == "characterTags");
         ((System.ComponentModel.DescriptionAttribute)p.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Single()).Description
             .Should().Contain("MỌI nhãn").And.Contain("value-vs-industry")
