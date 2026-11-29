@@ -93,7 +93,7 @@ Khi thị trường giảm, tầng xu hướng gần như loại hết mã rẻ.
 - **Thêm** điều kiện **P/E thấp hơn trung vị ngành**: so với trung vị P/E 4 quý của các mã có P/E dương trong cùng ngành (toàn thị trường, không đổi theo ô lọc). Ngành có ít hơn 15 mã như vậy thì không so được ("Chưa đủ mã để so P/E") và không mã nào của ngành được coi là rẻ; P/E âm, bằng 0 hoặc thiếu cũng không được coi là rẻ; P/E bằng đúng trung vị là không đạt.
 - Mỗi dòng ghi **trung vị P/E ngành** và số mã, kèm nút **Lập kế hoạch** (kế hoạch luôn buộc đặt mức cắt lỗ). Cờ "Mạnh khi thị trường nghịch" vẫn gắn như thường.
 
-**Rẻ có thể rẻ hơn nữa.** Đây là danh sách theo dõi, không phải tín hiệu mua: chờ dấu hiệu tạo đáy, chia nhỏ lần mua và đặt cắt lỗ trong kế hoạch. Chế độ này không có số "mã bị loại vì định giá nhưng xu hướng tốt" vì không còn tầng xu hướng. Bấm **Về tiêu chí mặc định** để quay lại.
+**Rẻ có thể rẻ hơn nữa.** Đây là danh sách theo dõi, không phải tín hiệu mua. Chế độ này không có số "mã bị loại vì định giá nhưng xu hướng tốt" vì không còn tầng xu hướng. Bấm **Về tiêu chí mặc định** để quay lại.
 
 ## Giới hạn cần biết
 
