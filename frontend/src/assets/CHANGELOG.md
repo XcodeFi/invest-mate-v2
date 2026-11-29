@@ -2,6 +2,17 @@
 
 ---
 
+## [v2.132.0] — 2026-11-29 · Kế hoạch: mục đích Core/Experiment và ảnh chụp tâm trạng, Kelly lúc khoá
+
+### Tính năng mới
+
+- Form **Kế hoạch GD** có ô **Mục đích**: **Core** (lệnh theo hệ thống, mặc định) hoặc **Experiment** (thử nghiệm một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự). Chọn được ở Nháp và Sẵn sàng; **khoá ở lần khớp đầu tiên** cùng ước lượng và 1R, không đổi được sau đó.
+- Lúc chốt, ứng dụng tự chụp **tâm trạng** của ngày (từ chấm tâm trạng, không hỏi thêm) và, ở lần khớp đầu, **gợi ý Half-Kelly** của chính bạn kèm cỡ mẫu và cận dưới Wilson (chỉ có khi từ 20 lệnh thắng/thua). Cả hai khoá cùng lúc và không bao giờ tính lại theo hậu kiến. Kế hoạch cũ không có các trường này.
+- Lệnh **Experiment đã khoá trước khi khớp không tính vào gợi ý Half-Kelly** (thống kê kỳ vọng R vẫn gồm mọi lệnh).
+- API và MCP: đọc kế hoạch có thêm `purpose`, `hypothesis`, `moodAtReady`, `kellyAtLock`, `snapshotLockedAt`; ghi `purpose`/`hypothesis` qua tạo, sửa và chuyển Sẵn sàng. Báo cáo "R theo nguyên nhân" sẽ đến ở bước sau.
+
+---
+
 ## [v2.130.0] — 2026-11-29 · Kho dòng tiền khối ngoại, tự doanh và thoả thuận (chưa có giao diện)
 
 ### Tính năng mới
