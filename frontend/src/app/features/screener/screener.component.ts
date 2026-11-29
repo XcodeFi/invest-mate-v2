@@ -145,7 +145,7 @@ const MAX_SELECTION = 30;
                   </td>
                   <td class="py-2 pr-3 font-semibold"><span data-testid="screener-symbol" [appSymbolLink]="r.symbol">{{ r.symbol }}</span><span *ngIf="r.inWatchlist" data-testid="screener-in-watchlist" [attr.data-symbol]="r.symbol" class="ml-1" title="Đã có trong watchlist" aria-label="Đã có trong watchlist">⭐</span></td>
                   <td class="py-2 pr-3">{{ r.floor }}</td>
-                  <td class="py-2 pr-3 max-w-[11rem] break-words" data-testid="screener-sector" [attr.title]="sectorTip(r)">{{ sectorText(r) }}</td>
+                  <td class="py-2 pr-3 max-w-[11rem]" data-testid="screener-sector" [attr.title]="sectorTip(r)">{{ sectorText(r) }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.adtvBn != null ? (r.adtvBn | number:'1.0-1') : '—' }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.marketCapBn | number:'1.0-0' }}</td>
                   <td class="py-2 pr-3 text-right font-mono">{{ r.roe != null ? (r.roe | number:'1.0-1') : '—' }}</td>
