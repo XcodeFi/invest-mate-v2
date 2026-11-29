@@ -238,6 +238,11 @@ Tóm tắt 3 trụ:
 - Nguồn trả 0 cho "chưa có số": pe4Q = 0 ở 592 mã, pb4Q = 0 ở 639, roe = 0 ở 399 (so với 202 mã P/E 4 quý âm thật). Coi 0 là giá trị làm lệch trung vị và phân vị; 0 phải bị loại khỏi tập so và hiển thị là vắng mặt. Không lấp bằng P/E TTM (`pe`, phủ rộng hơn) vì trộn hai định nghĩa trong một phân vị là sai.
 - Số liệu quý của nguồn có thể chậm: mã FPT ngày 29/11 mới đến Q2/2026 dù Q3 đã đến hạn công bố. Chính sách làm mới theo "quý mong đợi" phải kiểm tối đa mỗi 7 ngày, nếu không sẽ lặp lại việc lấy mỗi lần xem. Khoá hàng khác nhau theo loại báo cáo (đo 29/11 trên FPT, VCB, SSI): LNST là isa20 (doanh nghiệp) hoặc isa22 (ngân hàng, chứng khoán), doanh thu là isa3 hoặc total_revenue "Tổng doanh thu" (ngân hàng); chọn hàng theo khoá VÀ tên ("lợi nhuận sau thuế"), nhãn doanh thu lấy đúng tên nguồn (không gọi tổng thu nhập ngân hàng là "doanh thu thuần"). Bảo hiểm và nhóm 8000 còn lại chưa kiểm chứng: hàng vắng cho null, "chưa có dữ liệu".
 - Câu tóm tắt chỉ ghép sự kiện đo được; có test grep cấm từ lời khuyên, phán xét và từ nối nguyên nhân (nên, dù, đi kèm, đổi lại...) trên MỌI chữ sinh ra.
+### Nguồn không tài liệu có thể lặng lẽ chặn cỡ trang: luôn đối chiếu số dòng với TotalCount (ADR-0023, 2026-11-29)
+
+- CafeF chặn `PageSize` ở 30 cho GDKhoiNgoai và PriceHistory mà không báo lỗi (xin 150, nhận 30, `TotalCount` vẫn 246). Lấy ngược 2 trang × 150 vì thế chỉ có 60 phiên; test với nguồn giả trả đúng cỡ xin thì xanh. Mọi chỗ phân trang một nguồn không tài liệu phải đo cỡ thật ở trang đầu (số dòng < cỡ xin và < TotalCount) và đi theo nó, kèm trần cứng số trang; test phải có nguồn giả biết chặn cỡ.
+- Dữ liệu đã lưu thiếu do lỗi kiểu này không tự lành: cần dấu phiên bản trên bản ghi để tự lấy lại, thay vì ghi tay vào DB.
+
 ### Nguồn dòng tiền CafeF: ajax không tài liệu, đơn vị lẫn lộn (F1, 2026-11-29, ADR-0023)
 
 - Ba điểm cuối cho ba đơn vị khác nhau: GDKhoiNgoai và GDTuDoanh trả ĐỒNG ĐẦY ĐỦ, PriceHistory trả giá trị khớp lệnh và thoả thuận bằng TỶ đồng (và giá bằng nghìn đồng). Nhân tỷ ở đúng một nơi (parser) và khoá bằng bản chụp thật + kiểm chéo giá × khối lượng. `TotalCount` của PriceHistory (244) khác hai nguồn kia (246): không giả định ba nguồn cùng độ dài, gộp theo ngày và để trường thiếu là null.

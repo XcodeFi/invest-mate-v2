@@ -2,6 +2,12 @@
 
 ---
 
+## [v2.136.2] — 2026-11-29 · Dòng tiền: lấy đủ lịch sử khối ngoại và thoả thuận
+
+### Sửa lỗi
+
+- Khối ngoại và giá trị thoả thuận trên biểu đồ dòng tiền chỉ có khoảng 60 phiên gần nhất trong khi tự doanh có đủ cả năm, vì nguồn lặng lẽ giới hạn mỗi trang 30 dòng. Nay lượt lấy lịch sử tự nhận ra giới hạn và đi hết các trang; các mã đã lưu thiếu sẽ tự được lấy lại trong vài ngày giao dịch tới (khoảng 4 mã mỗi lượt, trong trần số lần gọi nguồn mỗi ngày). Trong lúc đó biểu đồ vẫn vẽ phần đã có.
+
 ## [v2.136.1] — 2026-11-29 · Dòng tiền: nói rõ vì sao nguồn chưa cấu hình
 
 ### Sửa lỗi

@@ -2,6 +2,7 @@ using FluentAssertions;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Domain.Constants;
 using InvestmentApp.Infrastructure.Services.Flow;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -26,38 +27,58 @@ public class DailyFlowWarmupTests
         public List<(string Endpoint, string Symbol, int Page, int Size)> Gets = new();
         public Func<Exception?>? Fail;
         public bool IsConfigured { get; set; } = true;
+        /// <summary>Trần kích thước trang theo nguồn ("foreign" | "prop" | "market"): nguồn thật lặng lẽ trả ít dòng hơn yêu cầu.</summary>
+        public Dictionary<string, int> Caps = new();
+        /// <summary>Từ trang này trở đi nguồn trả trang rỗng (TotalCount vẫn giữ nguyên).</summary>
+        public int? EmptyFromPage;
+        /// <summary>Gọi sau mỗi GET (để test đồng hồ giả trôi theo thời gian chờ nguồn).</summary>
+        public Action? OnGet;
         public string? FailEndpoint;
 
-        private IEnumerable<DateTime> Page(int page, int size)
-            => Enumerable.Range((page - 1) * size, size).Where(i => i < Total).Select(i => LastDay.AddDays(-i));
+        private IEnumerable<DateTime> Page(string endpoint, int page, int size)
+        {
+            if (EmptyFromPage is { } e && page >= e) return Enumerable.Empty<DateTime>();
+            var n = Caps.TryGetValue(endpoint, out var cap) ? Math.Min(size, cap) : size;
+            return Enumerable.Range((page - 1) * n, n).Where(i => i < Total).Select(i => LastDay.AddDays(-i));
+        }
 
         public Task<FlowPage<ForeignFlowRow>> GetForeignPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default)
         {
             Record("foreign", symbol, pageIndex, pageSize);
             return Task.FromResult(new FlowPage<ForeignFlowRow>(
-                Page(pageIndex, pageSize).Select(d => new ForeignFlowRow(d, 10, 1000, 5, 400, 5, 600, null, 24.5m)).ToList(), Total));
+                Page("foreign", pageIndex, pageSize).Select(d => new ForeignFlowRow(d, 10, 1000, 5, 400, 5, 600, null, 24.5m)).ToList(), Total));
         }
 
         public Task<FlowPage<ProprietaryFlowRow>> GetProprietaryPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default)
         {
             Record("prop", symbol, pageIndex, pageSize);
             return Task.FromResult(new FlowPage<ProprietaryFlowRow>(
-                Page(pageIndex, pageSize).Select(d => new ProprietaryFlowRow(d, 3, 2, 300, 200)).ToList(), Total));
+                Page("prop", pageIndex, pageSize).Select(d => new ProprietaryFlowRow(d, 3, 2, 300, 200)).ToList(), Total));
         }
 
         public Task<FlowPage<MarketDayRow>> GetMarketDayPageAsync(string symbol, int pageIndex, int pageSize, CancellationToken ct = default)
         {
             Record("market", symbol, pageIndex, pageSize);
             return Task.FromResult(new FlowPage<MarketDayRow>(
-                Page(pageIndex, pageSize).Select(d => new MarketDayRow(d, 100, 5000, 7, 700)).ToList(), Total));
+                Page("market", pageIndex, pageSize).Select(d => new MarketDayRow(d, 100, 5000, 7, 700)).ToList(), Total));
         }
 
         private void Record(string ep, string symbol, int page, int size)
         {
             Gets.Add((ep, symbol, page, size));
+            OnGet?.Invoke();
             var ex = FailEndpoint == null || FailEndpoint == ep ? Fail?.Invoke() : null;
             if (ex != null) throw ex;
         }
+    }
+
+    private sealed class ListLogger : ILogger<DailyFlowWarmup>
+    {
+        public List<(LogLevel Level, string Message)> Entries = new();
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
     }
 
     private sealed class FakeStore : IDailyFlowStore
@@ -66,6 +87,8 @@ public class DailyFlowWarmupTests
         public int Reads;
         public Task<DailyFlowSeries?> GetAsync(string symbol, CancellationToken ct = default) { Reads++; return Task.FromResult(Data.GetValueOrDefault(symbol)); }
         public Task SaveAsync(DailyFlowSeries series, CancellationToken ct = default) { Data[series.Symbol] = series; return Task.CompletedTask; }
+        public Task<IReadOnlyDictionary<string, int>> GetBackfillVersionsAsync(IReadOnlyCollection<string> symbols, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyDictionary<string, int>>(Data.Where(kv => symbols.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value.BackfillVersion));
         public Task<IReadOnlyDictionary<string, DateTime>> GetRefreshedAtAsync(IReadOnlyCollection<string> symbols, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyDictionary<string, DateTime>>(Data.Where(kv => symbols.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value.RefreshedAtUtc));
     }
@@ -73,6 +96,7 @@ public class DailyFlowWarmupTests
     private sealed class FakeBudget(int cap) : IFlowCallBudget
     {
         public int Used;
+        public Task<int> GetUsedAsync(DateTime vnDay, CancellationToken ct = default) => Task.FromResult(Used);
         public Task<bool> TryConsumeAsync(DateTime vnDay, int dailyCap, CancellationToken ct = default)
         {
             if (Used >= Math.Min(cap, dailyCap)) return Task.FromResult(false);
@@ -88,7 +112,7 @@ public class DailyFlowWarmupTests
     }
 
     private static (DailyFlowWarmup Sut, FakeSource Source, FakeStore Store, FakeBudget Budget, FakeTime Time, FakeTracked Tracked) Build(
-        DateTimeOffset now, string[] symbols, int budgetCap = 1000, Action<DailyFlowOptions>? tweak = null)
+        DateTimeOffset now, string[] symbols, int budgetCap = 1000, Action<DailyFlowOptions>? tweak = null, ILogger<DailyFlowWarmup>? logger = null)
     {
         var source = new FakeSource();
         var store = new FakeStore();
@@ -97,9 +121,12 @@ public class DailyFlowWarmupTests
         var tracked = new FakeTracked(symbols);
         var options = new DailyFlowOptions();
         tweak?.Invoke(options);
-        var sut = new DailyFlowWarmup(source, store, budget, tracked, time, Options.Create(options), NullLogger<DailyFlowWarmup>.Instance);
+        var sut = new DailyFlowWarmup(source, store, budget, tracked, time, Options.Create(options), logger ?? NullLogger<DailyFlowWarmup>.Instance);
         return (sut, source, store, budget, time, tracked);
     }
+
+    private static DailyFlowSeries Stored(string symbol, DateTime refreshedAtUtc, IReadOnlyList<DailyFlowBar> bars)
+        => new(symbol, refreshedAtUtc, bars) { BackfillVersion = DailyFlowWarmup.CurrentBackfillVersion };
 
     private static readonly DateTimeOffset Mon1600 = Vn(2026, 11, 30, 16);   // thứ Hai 16:00, sau 15:30
 
@@ -177,7 +204,7 @@ public class DailyFlowWarmupTests
     {
         var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "FPT" });
         var existing = Enumerable.Range(0, 246).Select(i => new DailyFlowBar { Date = new DateTime(2026, 11, 26).AddDays(-i), ForeignNetVal = 1m }).ToList();
-        store.Data["FPT"] = new DailyFlowSeries("FPT", Vn(2026, 11, 27, 16).UtcDateTime, existing);
+        store.Data["FPT"] = Stored("FPT", Vn(2026, 11, 27, 16).UtcDateTime, existing);
 
         await sut.RunAsync();
 
@@ -190,7 +217,7 @@ public class DailyFlowWarmupTests
     public async Task a_gap_longer_than_one_page_fetches_a_second_page_but_never_more()
     {
         var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "FPT" });
-        store.Data["FPT"] = new DailyFlowSeries("FPT", Vn(2026, 11, 20, 16).UtcDateTime,
+        store.Data["FPT"] = Stored("FPT", Vn(2026, 11, 20, 16).UtcDateTime,
             new[] { new DailyFlowBar { Date = new DateTime(2026, 6, 1), ForeignNetVal = 1m } });
 
         await sut.RunAsync();
@@ -219,7 +246,7 @@ public class DailyFlowWarmupTests
     public async Task refresh_threshold_is_exactly_the_last_15_30(int secondsFromClose, int expectedGets)
     {
         var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "FPT" });
-        store.Data["FPT"] = new DailyFlowSeries("FPT", Vn(2026, 11, 30, 15, 30).UtcDateTime.AddSeconds(secondsFromClose),
+        store.Data["FPT"] = Stored("FPT", Vn(2026, 11, 30, 15, 30).UtcDateTime.AddSeconds(secondsFromClose),
             new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 27) } });
 
         await sut.RunAsync();
@@ -272,7 +299,7 @@ public class DailyFlowWarmupTests
     [Fact]
     public async Task the_options_cap_is_passed_to_the_budget()
     {
-        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" }, tweak: o => o.DailyCallCap = 6);
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" }, tweak: o => { o.DailyCallCap = 6; o.BackfillCallEstimate = 1; });
 
         await sut.RunAsync();
 
@@ -293,8 +320,8 @@ public class DailyFlowWarmupTests
     public async Task symbols_without_a_stored_series_go_first_then_the_oldest()
     {
         var (sut, _, store, _, _, _) = Build(Mon1600, new[] { "OLD", "NEW", "OLDER" }, tweak: o => o.SymbolsPerRun = 2);
-        store.Data["OLD"] = new DailyFlowSeries("OLD", Vn(2026, 11, 26, 16).UtcDateTime, Array.Empty<DailyFlowBar>());
-        store.Data["OLDER"] = new DailyFlowSeries("OLDER", Vn(2026, 11, 25, 16).UtcDateTime, Array.Empty<DailyFlowBar>());
+        store.Data["OLD"] = Stored("OLD", Vn(2026, 11, 26, 16).UtcDateTime, Array.Empty<DailyFlowBar>());
+        store.Data["OLDER"] = Stored("OLDER", Vn(2026, 11, 25, 16).UtcDateTime, Array.Empty<DailyFlowBar>());
 
         await sut.RunAsync();
 
@@ -446,6 +473,359 @@ public class DailyFlowWarmupTests
         tracked.RequestedMax.Should().Be(60);
     }
 
+
+    // ---------------- lấy ngược khi nguồn lặng lẽ chặn kích thước trang (CafeF: GDKhoiNgoai và PriceHistory tối đa 30 dòng)
+
+    [Fact]
+    public async Task a_source_that_caps_the_page_at_30_is_walked_page_by_page_until_every_row_is_in()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "NEW" });
+        source.Caps["foreign"] = 30;
+        source.Caps["market"] = 30;     // tự doanh không bị chặn
+
+        var outcome = await sut.RunAsync();
+
+        source.Gets.Count(g => g.Endpoint == "foreign").Should().Be(9, "ceil(246 / 30) trang");
+        source.Gets.Count(g => g.Endpoint == "market").Should().Be(9);
+        source.Gets.Count(g => g.Endpoint == "prop").Should().Be(2, "tự doanh trả đủ 150 mỗi trang: hai trang là hết");
+        source.Gets.Where(g => g.Endpoint == "foreign").Select(g => g.Page).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9);
+        source.Gets.Where(g => g.Endpoint == "foreign").Select(g => g.Size).Should().Equal(new[] { 150 }.Concat(Enumerable.Repeat(30, 8)), "trang một xin 150 để phát hiện trần, các trang sau xin đúng cỡ thật");
+        outcome.Calls.Should().Be(20);
+        var bars = store.Data["NEW"].Bars;
+        bars.Should().HaveCount(246);
+        bars.Should().OnlyContain(b => b.ForeignNetVal != null && b.PropNetVal != null && b.PutThroughVal != null, "đủ ba nguồn cho mọi phiên, không chỉ 60 phiên đầu");
+        store.Data["NEW"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+    }
+
+    [Fact]
+    public async Task an_uncapped_source_still_needs_only_two_pages_of_150()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "NEW" });
+
+        await sut.RunAsync();
+
+        source.Gets.Should().HaveCount(6);
+        source.Gets.Should().OnlyContain(g => g.Size == 150 && g.Page <= 2);
+        store.Data["NEW"].Bars.Should().HaveCount(246);
+    }
+
+    [Fact]
+    public async Task a_short_history_behind_a_capped_source_stops_after_the_last_partial_page()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "NEW" });
+        source.Total = 35;
+        source.Caps["foreign"] = 30;
+
+        await sut.RunAsync();
+
+        source.Gets.Where(g => g.Endpoint == "foreign").Select(g => g.Page).Should().Equal(new[] { 1, 2 }, "30 dòng rồi 5 dòng còn lại là hết");
+        source.Gets.Count(g => g.Endpoint == "prop").Should().Be(1, "35 dòng nằm gọn trong một trang 150");
+        store.Data["NEW"].Bars.Should().HaveCount(35);
+    }
+
+    [Fact]
+    public async Task an_empty_page_ends_the_walk_even_when_the_total_says_there_is_more()
+    {
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "NEW" });
+        source.Caps["foreign"] = 30;
+        source.EmptyFromPage = 3;
+
+        await sut.RunAsync();
+
+        source.Gets.Where(g => g.Endpoint == "foreign").Select(g => g.Page).Should().Equal(1, 2, 3);
+    }
+
+    [Fact]
+    public async Task the_page_count_is_bounded_by_the_hard_cap_even_for_a_huge_total()
+    {
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "NEW" }, tweak: o => o.MaxPagesPerSource = 4);
+        source.Total = 5000;
+        source.Caps["foreign"] = 30;
+
+        await sut.RunAsync();
+
+        source.Gets.Count(g => g.Endpoint == "foreign").Should().Be(4);
+    }
+
+    [Fact]
+    public async Task a_refresh_is_not_affected_by_the_adaptive_backfill()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "FPT" });
+        source.Caps["foreign"] = 30;
+        store.Data["FPT"] = Stored("FPT", Vn(2026, 11, 27, 16).UtcDateTime,
+            Enumerable.Range(0, 246).Select(i => new DailyFlowBar { Date = new DateTime(2026, 11, 26).AddDays(-i), ForeignNetVal = 1m }).ToList());
+
+        await sut.RunAsync();
+
+        source.Gets.Should().HaveCount(3);
+        source.Gets.Should().OnlyContain(g => g.Size == 30 && g.Page == 1);
+    }
+
+    // ---------------- chuỗi đã lưu thiếu (phiên bản chưa đủ) được lấy lại mà không cần ghi tay vào DB
+
+    [Fact]
+    public async Task a_short_series_stored_without_the_version_marker_is_backfilled_again_on_the_next_run()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "ACB" });
+        source.Caps["foreign"] = 30;
+        var shortBars = Enumerable.Range(0, 60).Select(i => new DailyFlowBar { Date = new DateTime(2026, 11, 27).AddDays(-i), ForeignNetVal = 7m, PropNetVal = 1m }).ToList();
+        shortBars.Add(new DailyFlowBar { Date = new DateTime(2020, 1, 2), ForeignNetVal = 7m });   // ngày cũ hơn mọi thứ nguồn trả về: gộp phải giữ lại
+        store.Data["ACB"] = new DailyFlowSeries("ACB", Vn(2026, 11, 30, 15, 45).UtcDateTime, shortBars);   // mới làm mới sau đóng cửa, nhưng chưa có dấu: coi như chưa từng lưu
+
+        await sut.RunAsync();
+
+        store.Data["ACB"].Bars.Should().HaveCount(247, "246 phiên từ nguồn cộng một ngày cũ đã lưu từ trước");
+        store.Data["ACB"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+        source.Gets.Count(g => g.Endpoint == "foreign").Should().Be(9);
+        store.Data["ACB"].Bars.First(b => b.Date == new DateTime(2020, 1, 2)).ForeignNetVal.Should().Be(7m, "gộp giữ ngày đã có mà nguồn không còn trả");
+    }
+
+    [Fact]
+    public async Task a_series_with_the_marker_is_not_backfilled_again()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "ACB" });
+        store.Data["ACB"] = Stored("ACB", Vn(2026, 11, 30, 15, 45).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 27) } });
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("all-fresh");
+        source.Gets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task unversioned_series_sort_with_the_never_stored_ones_before_plain_refreshes()
+    {
+        var (sut, _, store, _, _, _) = Build(Mon1600, new[] { "STALE", "UNVER", "NEW" }, tweak: o => { o.SymbolsPerRun = 2; o.BackfillSymbolsPerRun = 2; });
+        store.Data["STALE"] = Stored("STALE", Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+        store.Data["UNVER"] = new DailyFlowSeries("UNVER", Vn(2026, 11, 30, 15, 45).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+
+        await sut.RunAsync();
+
+        store.Data["NEW"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+        store.Data["UNVER"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+        store.Data["STALE"].RefreshedAtUtc.Should().Be(Vn(2026, 11, 26, 16).UtcDateTime, "hai chỗ trong lượt đã dành cho hai mã lấy ngược");
+    }
+
+    // ---------------- giới hạn thời gian và ngân sách của lấy ngược (khoảng 20 GET mỗi mã, tất cả-hoặc-không)
+
+    [Fact]
+    public async Task at_most_four_backfills_are_started_per_run_but_plain_refreshes_still_go_ahead()
+    {
+        var symbols = new[] { "AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "OLA", "OLB" };
+        var (sut, _, store, _, _, _) = Build(Mon1600, symbols);
+        store.Data["OLA"] = Stored("OLA", Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+        store.Data["OLB"] = Stored("OLB", Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+
+        var outcome = await sut.RunAsync();
+
+        store.Data.Keys.Where(k => !k.StartsWith("OL")).Should().HaveCount(4, "tối đa 4 lần lấy ngược mỗi lượt");
+        store.Data["OLA"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        store.Data["OLB"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        outcome.Symbols.Should().Be(6);
+    }
+
+    [Fact]
+    public async Task no_backfill_is_started_when_the_remaining_daily_budget_cannot_cover_it()
+    {
+        var (sut, source, store, budget, _, _) = Build(Mon1600, new[] { "NEW" }, tweak: o => o.DailyCallCap = 15);
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("budget-low");
+        outcome.Symbols.Should().Be(0);
+        source.Gets.Should().BeEmpty();
+        budget.Used.Should().Be(0);
+        store.Data.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task a_low_budget_skips_the_backfill_but_a_plain_refresh_still_runs()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "NEW", "OLD" }, tweak: o => o.DailyCallCap = 15);
+        store.Data["OLD"] = Stored("OLD", Vn(2026, 11, 26, 16).UtcDateTime, new[] { new DailyFlowBar { Date = new DateTime(2026, 11, 25) } });
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        outcome.Symbols.Should().Be(1);
+        store.Data.ContainsKey("NEW").Should().BeFalse();
+        store.Data["OLD"].RefreshedAtUtc.Should().Be(Mon1600.UtcDateTime);
+        source.Gets.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task the_budget_check_counts_calls_already_used_today()
+    {
+        var (sut, source, _, budget, _, _) = Build(Mon1600, new[] { "NEW" });
+        budget.Used = 185;      // còn 15 < 20
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("budget-low");
+        source.Gets.Should().BeEmpty();
+    }
+
+
+    // ---------------- "đủ" chỉ khi MỌI nguồn đã phủ hết min(TotalCount, mục tiêu); trần số trang chạm trước thì là "một phần" (phiên bản 1)
+
+    [Fact]
+    public async Task a_source_still_short_when_the_page_cap_hits_saves_a_partial_series_and_warns()
+    {
+        var log = new ListLogger();
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "NEW" }, logger: log);
+        source.Caps["foreign"] = 20;     // 10 trang x 20 = 200 dòng < 246
+        source.Caps["market"] = 10;      // 100/246: cảnh báo phải nêu nguồn thiếu ĐẦU TIÊN (khối ngoại), không phải nguồn cuối
+
+        await sut.RunAsync();
+
+        store.Data["NEW"].BackfillVersion.Should().Be(1, "chưa phủ hết: không được đóng dấu đã lấy đủ");
+        store.Data["NEW"].Bars.Should().NotBeEmpty("phần lấy được vẫn được lưu");
+        source.Gets.Count(g => g.Endpoint == "foreign").Should().Be(10);
+        log.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message == "partial backfill NEW: 200/246");
+    }
+
+    [Fact]
+    public async Task a_partial_series_is_not_due_again_the_same_day()
+    {
+        var (sut, source, store, _, time, _) = Build(Mon1600, new[] { "NEW" });
+        source.Caps["foreign"] = 20;
+        await sut.RunAsync();
+        source.Gets.Clear();
+
+        time.Advance(TimeSpan.FromHours(1));
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("all-fresh");
+        source.Gets.Should().BeEmpty("một nguồn bị chặn dai dẳng chỉ tốn tối đa một lần lấy ngược mỗi ngày, không bao giờ thành vòng lặp");
+        store.Data["NEW"].BackfillVersion.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task a_partial_series_is_backfilled_again_in_full_pages_on_the_next_trading_day()
+    {
+        var (sut, source, store, _, time, _) = Build(Mon1600, new[] { "NEW" });
+        source.Caps["foreign"] = 20;
+        await sut.RunAsync();
+        source.Gets.Clear();
+
+        time.Advance(TimeSpan.FromDays(1));       // thứ Ba 16:00
+        await sut.RunAsync();
+
+        source.Gets.Count(g => g.Endpoint == "foreign").Should().Be(10, "vẫn ở chế độ lấy ngược (trang đầy đủ), không phải làm mới 30 dòng");
+        source.Gets.Where(g => g.Endpoint == "prop").Select(g => g.Size).Should().OnlyContain(s => s == 150);
+        store.Data["NEW"].BackfillVersion.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task a_partial_series_that_is_later_fully_covered_is_stamped_complete()
+    {
+        var (sut, source, store, _, time, _) = Build(Mon1600, new[] { "NEW" });
+        source.Caps["foreign"] = 20;
+        await sut.RunAsync();
+
+        source.Caps["foreign"] = 30;             // nguồn nới trần
+        time.Advance(TimeSpan.FromDays(1));
+        await sut.RunAsync();
+
+        store.Data["NEW"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+    }
+
+    [Fact]
+    public async Task a_source_with_more_rows_than_the_target_is_complete_once_the_target_is_covered()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "NEW" });
+        source.Total = 300;
+        source.Caps["foreign"] = 30;     // 9 trang x 30 = 270 dòng: đủ mục tiêu 260 dù chưa hết 300
+        source.Caps["market"] = 30;
+
+        await sut.RunAsync();
+
+        store.Data["NEW"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+    }
+
+    [Fact]
+    public async Task a_short_listing_whose_total_is_covered_is_complete_even_though_it_is_below_the_target()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "NEW" });
+        source.Total = 105;
+        source.Caps["foreign"] = 30;
+        source.Caps["market"] = 30;
+
+        await sut.RunAsync();
+
+        store.Data["NEW"].Bars.Should().HaveCount(105);
+        store.Data["NEW"].BackfillVersion.Should().Be(DailyFlowWarmup.CurrentBackfillVersion);
+    }
+
+    // ---------------- hạn bắt đầu: job có hạn 120 giây, mỗi lần lấy ngược có thể mất hàng chục giây
+
+    [Fact]
+    public async Task no_symbol_is_started_after_the_start_deadline_and_the_run_is_ok_if_something_was_done()
+    {
+        var (sut, source, store, _, time, _) = Build(Mon1600, new[] { "AAA", "BBB", "CCC", "DDD" });
+        source.OnGet = () => time.Advance(TimeSpan.FromSeconds(5));     // 6 GET x 5 giây = 30 giây mỗi mã
+        // mã ba bắt đầu ở giây 60 (< 75) nên chạy; mã bốn sẽ bắt đầu ở giây 90 (>= 75) nên không chạy
+
+        var outcome = await sut.RunAsync();
+
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "AAA", "BBB", "CCC" });
+        outcome.Symbols.Should().Be(3);
+        outcome.Note.Should().Be("ok");
+    }
+
+    [Fact]
+    public async Task the_start_deadline_stops_new_symbols_but_keeps_the_ones_already_done()
+    {
+        var (sut, source, store, _, time, _) = Build(Mon1600, new[] { "AAA", "BBB", "CCC", "DDD" }, tweak: o => o.BackfillStartDeadlineSeconds = 45);
+        source.OnGet = () => time.Advance(TimeSpan.FromSeconds(5));     // 30 giây mỗi mã
+
+        var outcome = await sut.RunAsync();
+
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "AAA", "BBB" }, "mã ba bắt đầu ở giây 60 >= 45");
+        outcome.Symbols.Should().Be(2);
+        outcome.Note.Should().Be("ok");
+    }
+
+    [Fact]
+    public async Task when_the_deadline_is_already_reached_before_any_work_the_note_is_time_low()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "AAA" }, tweak: o => o.BackfillStartDeadlineSeconds = 0);
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("time-low");
+        outcome.Symbols.Should().Be(0);
+        source.Gets.Should().BeEmpty();
+        store.Data.Should().BeEmpty();
+    }
+
+    // ---------------- biên của kiểm ngân sách: trần 200, ước lượng 20
+
+    [Fact]
+    public async Task a_backfill_starts_when_exactly_the_estimate_is_left_in_the_budget()
+    {
+        var (sut, _, store, budget, _, _) = Build(Mon1600, new[] { "NEW" });
+        budget.Used = 180;      // còn đúng 20
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        store.Data.ContainsKey("NEW").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task a_backfill_is_refused_when_one_call_short_of_the_estimate()
+    {
+        var (sut, source, store, budget, _, _) = Build(Mon1600, new[] { "NEW" });
+        budget.Used = 181;      // còn 19
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("budget-low");
+        source.Gets.Should().BeEmpty();
+        store.Data.Should().BeEmpty();
+    }
+
     [Fact]
     public void defaults_match_the_design_cap_200_gets_60_symbols_15_30()
     {
@@ -453,7 +833,11 @@ public class DailyFlowWarmupTests
         o.DailyCallCap.Should().Be(200);
         o.MaxTrackedSymbols.Should().Be(60);
         o.RefreshAfter.Should().Be(new TimeOnly(15, 30));
-        o.BackfillMaxPages.Should().Be(2);
+        o.BackfillTargetRows.Should().Be(260);
+        o.MaxPagesPerSource.Should().Be(10);
+        o.BackfillSymbolsPerRun.Should().Be(4);
+        o.BackfillCallEstimate.Should().Be(20);
+        o.BackfillStartDeadlineSeconds.Should().Be(75);
         (o.MaxTrackedSymbols * 3).Should().BeLessThanOrEqualTo(o.DailyCallCap, "làm mới hằng ngày 3 × 60 nằm trong trần");
     }
 }
