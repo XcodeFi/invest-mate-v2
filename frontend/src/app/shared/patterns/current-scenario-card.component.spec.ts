@@ -173,6 +173,11 @@ describe('CurrentScenarioCardComponent: Kịch bản hiện tại so với lịc
     expect(q('scenario-no-edge')).toBeNull();
   });
 
+  it('a warning text without the stale flag is not shown', () => {
+    show(scenario({ states: [state({ historicalMatch: bullishMatch({ isStale: false, staleWarning: 'Cảnh báo lạc.' }) })] }));
+    expect(q('scenario-stale')).toBeNull();
+  });
+
   // ---------------- các lần trước của chính mã, và bấm ngày để tới biểu đồ
 
   it('lists the symbol\'s own earlier episodes as a count and clickable dates, with no outcome split', () => {
@@ -199,6 +204,11 @@ describe('CurrentScenarioCardComponent: Kịch bản hiện tại so với lịc
     const b = qa('scenario-own-date')[0];
     expect(b.tagName).toBe('BUTTON');
     expect(b.getAttribute('aria-label')).toBe('Xem biểu đồ quanh ngày 04/05/2026');
+  });
+
+  it('words a single earlier episode as one, not as none', () => {
+    show(scenario({ states: [state({ ownEpisodes: { count: 1, dates: ['2026-05-04T00:00:00'], note: 'x' } })] }));
+    expect(flat(q('scenario-own-count'))).toBe('Chính mã này: 1 lần trước ở kịch bản này');
   });
 
   it('says there is no earlier episode when the count is zero', () => {

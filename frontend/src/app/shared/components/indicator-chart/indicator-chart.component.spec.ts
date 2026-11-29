@@ -752,6 +752,18 @@ describe('IndicatorChartComponent', () => {
       expect(spy.calls.allArgs()).toEqual([[{ from: N - 1 - 30, to: N - 1 + 30 }], [{ from: -30, to: 30 }]]);
     });
 
+    it('asks for the window centred exactly on the session whose date is given', async () => {
+      setInputs(layers([]));
+      await frame();
+      const charts = (component as any).charts as { timeScale: () => { setVisibleLogicalRange: (r: { from: number; to: number }) => void } }[];
+      const spy = spyOn(charts[charts.length - 1].timeScale(), 'setVisibleLogicalRange');
+
+      fixture.componentRef.setInput('focusDate', dates[20]);
+      fixture.detectChanges();
+
+      expect(spy.calls.allArgs()).toEqual([[{ from: 20 - 30, to: 20 + 30 }]]);
+    });
+
     it('a null focusDate leaves the range alone', async () => {
       setInputs(layers([]));
       await frame();
