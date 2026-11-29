@@ -219,6 +219,18 @@ builder.Services.AddScoped<IStockInfoProvider>(sp =>
 builder.Services.AddScoped<IAdjustedSeriesWarmer>(sp =>
     sp.GetRequiredService<InvestmentApp.Infrastructure.Services.Hmoney.HmoneyMarketDataProvider>());
 builder.Services.Configure<SignalWarmupOptions>(builder.Configuration.GetSection(SignalWarmupOptions.SectionName));
+builder.Services.AddScoped<IDailyFlowStore, DailyFlowStore>();   // dòng tiền khối ngoại/tự doanh/thoả thuận theo ngày (collection daily_flow_series, ADR-0023)
+builder.Services.AddScoped<IFlowCallBudget, FlowCallBudgetStore>();
+builder.Services.AddScoped<IFlowTrackedSymbols, InvestmentApp.Infrastructure.Services.Flow.FlowTrackedSymbols>();
+builder.Services.Configure<InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions>(builder.Configuration.GetSection(InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions.SectionName));
+builder.Services.AddHttpClient<IDailyFlowSource, InvestmentApp.Infrastructure.Services.Flow.CafefDailyFlowSource>(client =>
+{
+    // Địa chỉ gốc từ cấu hình (placeholder trong appsettings); thiếu hoặc chưa thay thì nguồn tắt, không phải lỗi khởi động.
+    var baseUrl = builder.Configuration["ExternalApis:Cafef:BaseUrl"];
+    if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)) client.BaseAddress = uri;
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("ExternalApis:Cafef:TimeoutSeconds", 15));
+});
+builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới sau 15:30 qua job giá, tắt bằng DailyFlow__Enabled=false
 builder.Services.AddScoped<ISignalSeriesWarmup, SignalSeriesWarmup>();   // lấy trước chuỗi giá VN30 qua job prices (S3), tắt bằng SignalWarmup__Enabled=false
 builder.Services.AddScoped<ISnapshotService, SnapshotService>();
 builder.Services.AddScoped<ICashFlowAdjustedReturnService, CashFlowAdjustedReturnService>();
