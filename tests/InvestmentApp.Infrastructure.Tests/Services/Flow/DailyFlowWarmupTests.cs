@@ -25,6 +25,7 @@ public class DailyFlowWarmupTests
         public DateTime LastDay = new(2026, 11, 27);
         public List<(string Endpoint, string Symbol, int Page, int Size)> Gets = new();
         public Func<Exception?>? Fail;
+        public bool IsConfigured { get; set; } = true;
         public string? FailEndpoint;
 
         private IEnumerable<DateTime> Page(int page, int size)
@@ -62,7 +63,8 @@ public class DailyFlowWarmupTests
     private sealed class FakeStore : IDailyFlowStore
     {
         public Dictionary<string, DailyFlowSeries> Data = new();
-        public Task<DailyFlowSeries?> GetAsync(string symbol, CancellationToken ct = default) => Task.FromResult(Data.GetValueOrDefault(symbol));
+        public int Reads;
+        public Task<DailyFlowSeries?> GetAsync(string symbol, CancellationToken ct = default) { Reads++; return Task.FromResult(Data.GetValueOrDefault(symbol)); }
         public Task SaveAsync(DailyFlowSeries series, CancellationToken ct = default) { Data[series.Symbol] = series; return Task.CompletedTask; }
         public Task<IReadOnlyDictionary<string, DateTime>> GetRefreshedAtAsync(IReadOnlyCollection<string> symbols, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyDictionary<string, DateTime>>(Data.Where(kv => symbols.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value.RefreshedAtUtc));
@@ -163,7 +165,7 @@ public class DailyFlowWarmupTests
     public async Task start_date_is_never_a_parameter_so_no_digging_deeper_is_possible()
     {
         // Giao diện nguồn không có StartDate: khoá bằng phản chiếu để thêm tham số này là phải sửa test (và nghĩ lại).
-        foreach (var m in typeof(IDailyFlowSource).GetMethods())
+        foreach (var m in typeof(IDailyFlowSource).GetMethods().Where(x => !x.IsSpecialName))
             m.GetParameters().Select(p => p.Name).Should().BeEquivalentTo(new[] { "symbol", "pageIndex", "pageSize", "ct" });
         CafefDailyFlowSource.BuildPath("GDKhoiNgoai", "FPT", 1, 3).Should().Be(
             "du-lieu/ajax/pagenew/datahistory/GDKhoiNgoai.ashx?Symbol=FPT&StartDate=&EndDate=&PageIndex=1&PageSize=3");
@@ -353,6 +355,49 @@ public class DailyFlowWarmupTests
         source.Fail = () => new NullReferenceException("lỗi lập trình");
 
         await FluentActions.Awaiting(() => sut.RunAsync()).Should().ThrowAsync<NullReferenceException>();
+        store.Data.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task an_unconfigured_source_stops_before_reading_symbols_or_the_store_and_never_touches_the_budget()
+    {
+        var (sut, source, store, budget, _, tracked) = Build(Mon1600, new[] { "AAA", "BBB" });
+        source.IsConfigured = false;
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("not-configured");
+        outcome.Symbols.Should().Be(0);
+        outcome.Calls.Should().Be(0);
+        tracked.RequestedMax.Should().BeNull();
+        store.Reads.Should().Be(0);
+        budget.Used.Should().Be(0);
+        source.Gets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task before_close_and_disabled_still_win_over_not_configured()
+    {
+        var (early, src1, _, _, _, _) = Build(Vn(2026, 11, 30, 15, 29), new[] { "AAA" });
+        src1.IsConfigured = false;
+        (await early.RunAsync()).Note.Should().Be("before-close");
+
+        var (off, src2, _, _, _, _) = Build(Mon1600, new[] { "AAA" }, tweak: o => o.Enabled = false);
+        src2.IsConfigured = false;
+        (await off.RunAsync()).Note.Should().Be("disabled");
+    }
+
+    [Fact]
+    public async Task a_source_without_a_base_address_stops_the_run_with_the_not_configured_note()
+    {
+        var (sut, source, store, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" });
+        source.Fail = () => new FlowSourceNotConfiguredException();
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("not-configured");
+        outcome.Symbols.Should().Be(0);
+        source.Gets.Should().HaveCount(1, "dừng ngay ở lần gọi đầu, không thử các mã còn lại");
         store.Data.Should().BeEmpty();
     }
 

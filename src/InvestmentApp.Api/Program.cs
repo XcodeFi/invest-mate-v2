@@ -225,9 +225,8 @@ builder.Services.AddScoped<IFlowTrackedSymbols, InvestmentApp.Infrastructure.Ser
 builder.Services.Configure<InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions>(builder.Configuration.GetSection(InvestmentApp.Infrastructure.Services.Flow.DailyFlowOptions.SectionName));
 builder.Services.AddHttpClient<IDailyFlowSource, InvestmentApp.Infrastructure.Services.Flow.CafefDailyFlowSource>(client =>
 {
-    // Địa chỉ gốc từ cấu hình (placeholder trong appsettings); thiếu hoặc chưa thay thì nguồn tắt, không phải lỗi khởi động.
-    var baseUrl = builder.Configuration["ExternalApis:Cafef:BaseUrl"];
-    if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)) client.BaseAddress = uri;
+    // Địa chỉ gốc từ cấu hình (placeholder trong appsettings); thiếu hoặc chưa thay thì nguồn tắt, không phải lỗi khởi động. Lý do cụ thể được log một lần lúc khởi động.
+    if (InvestmentApp.Infrastructure.Services.Flow.CafefSourceConfig.TryResolveBaseAddress(builder.Configuration["ExternalApis:Cafef:BaseUrl"], out var uri, out _)) client.BaseAddress = uri;
     client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("ExternalApis:Cafef:TimeoutSeconds", 15));
 });
 builder.Services.AddScoped<IDailyFlowWarmup, InvestmentApp.Infrastructure.Services.Flow.DailyFlowWarmup>();   // làm mới sau 15:30 qua job dòng tiền riêng (/internal/jobs/daily-flow), tắt bằng DailyFlow__Enabled=false
@@ -543,6 +542,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.Logger.LogInformation("{Message}", InvestmentApp.Infrastructure.Services.Flow.CafefSourceConfig.Describe(builder.Configuration["ExternalApis:Cafef:BaseUrl"]));
 
 // Seed template data on startup
 using (var scope = app.Services.CreateScope())
