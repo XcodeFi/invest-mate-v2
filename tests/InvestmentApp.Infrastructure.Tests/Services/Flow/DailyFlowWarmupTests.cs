@@ -1173,6 +1173,90 @@ public class DailyFlowWarmupTests
         store.Data.Keys.Should().BeEquivalentTo(new[] { "REQOK" });
     }
 
+    [Fact]
+    public async Task before_close_a_requested_never_stored_symbol_that_failed_today_is_skipped_and_costs_no_budget()
+    {
+        var marks = new FakeMarks();
+        marks.Set.Add((MonDay, "REQBAD"));
+        var (sut, source, store, budget, _, tracked) = Build(Mon1000, new[] { "REQBAD", "REQOK" }, marks: marks);
+        tracked.Meta["REQBAD"] = (3, true);
+        tracked.Meta["REQOK"] = (3, true);
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("ok");
+        source.Gets.Select(g => g.Symbol).Distinct().Should().Equal("REQOK");
+        store.Data.Keys.Should().BeEquivalentTo(new[] { "REQOK" });
+        budget.Used.Should().Be(6);
+    }
+
+    [Fact]
+    public async Task before_close_when_every_requested_symbol_already_failed_today_nothing_is_called()
+    {
+        var marks = new FakeMarks();
+        marks.Set.Add((MonDay, "REQBAD"));
+        var (sut, source, _, budget, _, tracked) = Build(Mon1000, new[] { "REQBAD" }, marks: marks);
+        tracked.Meta["REQBAD"] = (3, true);
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("before-close");
+        source.Gets.Should().BeEmpty();
+        budget.Used.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task a_budget_exhausted_stop_does_not_mark_the_symbol_as_failed()
+    {
+        var marks = new FakeMarks();
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" }, budgetCap: 1, marks: marks);
+        source.Total = 40;
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("budget-exhausted");
+        marks.Set.Should().BeEmpty("hết ngân sách không phải lỗi của mã");
+    }
+
+    [Fact]
+    public async Task the_source_failed_stop_after_two_failures_reports_exactly_the_gets_that_were_sent()
+    {
+        var (sut, source, _, budget, _, _) = Build(Mon1600, new[] { "AAA", "BBB", "CCC" });
+        source.Total = 40;
+        source.FailSymbols = new() { "AAA", "BBB" };
+        source.FailEndpoint = "prop";                    // mỗi mã lỗi gửi 2 GET (foreign, prop)
+        source.Fail = () => new HttpRequestException("chết");
+
+        var outcome = await sut.RunAsync();
+
+        outcome.Note.Should().Be("source-failed");
+        source.Gets.Should().HaveCount(4);
+        outcome.Calls.Should().Be(4);
+        budget.Used.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task a_cancelled_run_is_not_swallowed_by_the_mark_store_read()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var marks = new FakeMarks { ThrowOnRead = () => new OperationCanceledException(cts.Token) };
+        var (sut, _, _, _, _, _) = Build(Mon1600, new[] { "AAA" }, marks: marks);
+
+        await FluentActions.Awaiting(() => sut.RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task a_cancelled_run_is_not_swallowed_by_the_mark_store_write()
+    {
+        using var cts = new CancellationTokenSource();
+        var marks = new FakeMarks { ThrowOnWrite = () => new OperationCanceledException(cts.Token) };
+        var (sut, source, _, _, _, _) = Build(Mon1600, new[] { "AAA", "BBB" }, marks: marks);
+        source.Fail = () => { cts.Cancel(); return new HttpRequestException("chết"); };      // lỗi nguồn rồi người gọi huỷ
+
+        await FluentActions.Awaiting(() => sut.RunAsync(cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+    }
+
     // ---------------- trước giờ đóng cửa vẫn tôn trọng hạn bắt đầu 75 giây và số mã mỗi lượt
 
     [Fact]

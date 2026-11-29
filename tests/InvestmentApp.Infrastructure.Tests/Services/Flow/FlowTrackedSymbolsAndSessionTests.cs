@@ -118,6 +118,32 @@ public class FlowTrackedSymbolsAndSessionTests
     }
 
     [Fact]
+    public async Task The_window_counts_13_9_days_old_interest_and_not_14_1_days_old_with_literal_boundaries()
+    {
+        var sut = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(),
+            new FlowInterest("IN139", Now.AddDays(-13.9), null), new FlowInterest("OUT141", Now.AddDays(-14.1), null),
+            new FlowInterest("REQIN", null, Now.AddDays(-13.9)), new FlowInterest("REQOUT", null, Now.AddDays(-14.1)));
+
+        var symbols = (await sut.GetAsync(60)).ToDictionary(s => s.Symbol);
+
+        symbols.Keys.Should().BeEquivalentTo(new[] { "IN139", "REQIN" });
+        symbols["REQIN"].Requested.Should().BeTrue("yêu cầu cách 13,9 ngày vẫn còn trong cửa sổ 14 ngày");
+        symbols["IN139"].Requested.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task With_equal_flags_the_most_recent_interest_comes_first_for_viewed_and_for_requested_alike()
+    {
+        var viewed = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(),
+            new FlowInterest("OLDV", Now.AddDays(-9), null), new FlowInterest("NEWV", Now.AddDays(-1), null), new FlowInterest("MIDV", Now.AddDays(-4), null));
+        (await viewed.GetAsync(60)).Select(s => s.Symbol).Should().Equal("NEWV", "MIDV", "OLDV");
+
+        var requested = Build(Array.Empty<Watchlist>(), Array.Empty<Trade>(),
+            new FlowInterest("OLDR", Now.AddDays(-2), Now.AddDays(-9)), new FlowInterest("NEWR", Now.AddDays(-2), Now.AddHours(-3)), new FlowInterest("MIDR", Now.AddDays(-2), Now.AddDays(-4)));
+        (await requested.GetAsync(60)).Select(s => s.Symbol).Should().Equal("NEWR", "MIDR", "OLDR");
+    }
+
+    [Fact]
     public async Task A_dead_interest_store_costs_only_tier_three_positions_and_watchlists_are_still_tracked()
     {
         var (sut, interest) = BuildWithInterest(new[] { Watch(false, "WWW") }, new[] { T("PPP", TradeType.BUY, 10) });
