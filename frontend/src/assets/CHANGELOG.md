@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.143.0] — 2026-12-05 · MCP: đọc sổ lệnh và danh mục
+
+### Thêm mới
+
+- Ba công cụ MCP chỉ đọc: **`list_trades`** (lệnh của một danh mục, lọc theo mã và loại lệnh, phân trang), **`get_portfolio`** (chi tiết danh mục) và **`get_last_trade_activity`** (ngày lệnh gần nhất). Trước đây agent ghi được lệnh nhưng không đọc lại được sổ lệnh.
+
+---
+
 ## [v2.141.0] — 2026-11-29 · Sàng lọc: chế độ "Thị trường giảm: chất lượng, P/E thấp hơn trung vị ngành"
 
 ### Thêm mới

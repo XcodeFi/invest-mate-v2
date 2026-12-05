@@ -19,6 +19,8 @@ public class McpToolDiscoveryTests
     private static readonly string[] ReadTools =
     {
         "list_trade_plans", "get_trade_plan", "list_portfolios", "list_positions",
+        // Đọc sổ lệnh và danh mục (FIFO #27 R1): sao chép truy vấn REST, chủ khóa lấy từ khóa API
+        "get_portfolio", "list_trades", "get_last_trade_activity",
         "calculate_fees", "get_symbol_timeline", "list_watchlists", "get_watchlist",
         "list_journals", "get_journal_by_trade", "list_trades_pending_review",
         "list_journal_entries_by_symbol",
@@ -123,12 +125,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_91_Tools()
+    public void Registers_All_94_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(91);
+        (ReadTools.Length + WriteTools.Length).Should().Be(94);
     }
 
     [Fact]
@@ -316,6 +318,10 @@ public class McpToolDiscoveryTests
 
         // Tool đọc có bộ lọc tùy chọn: agent bỏ trống thì phải gọi được.
         Required(schema["list_positions"]).Should().BeEmpty();
+        Required(schema["get_portfolio"]).Should().BeEquivalentTo(new[] { "id" });
+        Required(schema["list_trades"]).Should().BeEquivalentTo(new[] { "portfolioId" }, "symbol, tradeType, page, pageSize đều tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");
+        schema["list_trades"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should().Contain(new[] { "portfolioId", "symbol", "tradeType", "page", "pageSize" });
+        Required(schema["get_last_trade_activity"]).Should().BeEmpty();
         Required(schema["list_trade_plans"]).Should().BeEmpty();
         Required(schema["list_journals"]).Should().BeEmpty();
         Required(schema["list_trades_pending_review"]).Should().BeEmpty();
