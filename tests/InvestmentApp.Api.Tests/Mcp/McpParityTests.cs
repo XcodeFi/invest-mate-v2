@@ -127,6 +127,18 @@ public class McpParityTests
         ["TradePlansController.GetCampaignAnalytics"] = new[] { "get_campaign_analytics" },
         ["TradePlansController.GetEstimateCalibration"] = new[] { "get_estimate_calibration" },
         ["TradesController.CreateTrade"] = new[] { "create_trade" },
+        ["SnapshotsController.GetSnapshotAtDate"] = new[] { "get_snapshot_at_date" },
+        ["SnapshotsController.GetSnapshotRange"] = new[] { "get_snapshot_range" },
+        ["SnapshotsController.CompareSnapshots"] = new[] { "compare_snapshots" },
+        ["SnapshotsController.GetTimeline"] = new[] { "get_snapshot_range" },
+        ["StrategiesController.GetStrategies"] = new[] { "list_strategies" },
+        ["StrategiesController.GetStrategy"] = new[] { "get_strategy" },
+        ["StrategiesController.GetPerformance"] = new[] { "get_strategy_performance" },
+        ["StrategiesController.CompareStrategies"] = new[] { "compare_strategies" },
+        ["BacktestsController.GetAll"] = new[] { "list_backtests" },
+        ["BacktestsController.GetById"] = new[] { "get_backtest" },
+        ["BacktestsController.GetEquityCurve"] = new[] { "get_backtest_equity_curve" },
+        ["BacktestsController.GetTrades"] = new[] { "get_backtest_trades" },
         ["TradesController.GetLastActivity"] = new[] { "get_last_trade_activity" },
         ["WatchlistsController.GetAll"] = new[] { "list_watchlists" },
         ["WatchlistsController.GetDetail"] = new[] { "get_watchlist" },
@@ -179,7 +191,7 @@ public class McpParityTests
         ["TradePlansController.UpdateReviewLessons"] = "human attestation: the user's own act",
     };
 
-    // Lát cắt: R1 trades, R2 history, R3 utilities (đọc, vòng này); W1..W6 ghi (backlog, chưa xây).
+    // Lát cắt: R1 trades, R3 utilities (đọc; R2 history đã xong); W1..W6 ghi (backlog, chưa xây).
     private static readonly Dictionary<string, string> Pending = new()
     {
         ["AdvancedAnalyticsController.GetHouseholdPerformance"] = "R3-utilities",
@@ -188,10 +200,6 @@ public class McpParityTests
         ["AlertsController.UpdateAlertRule"] = "W1-alerts",
         ["AlertsController.MarkAsRead"] = "W1-alerts",
         ["BacktestsController.RunBacktest"] = "W5-backtest-run",
-        ["BacktestsController.GetAll"] = "R2-history",
-        ["BacktestsController.GetById"] = "R2-history",
-        ["BacktestsController.GetEquityCurve"] = "R2-history",
-        ["BacktestsController.GetTrades"] = "R2-history",
         ["CapitalFlowsController.RecordCapitalFlow"] = "W2-ledger",
         ["CompanyDossiersController.NeedingReview"] = "R3-utilities",
         ["CompanyDossiersController.SuggestedRules"] = "R3-utilities",
@@ -219,18 +227,10 @@ public class McpParityTests
         ["RiskController.SetRiskProfile"] = "W6-misc-writes",
         ["RiskController.SetStopLossTarget"] = "W6-misc-writes",
         ["RiskController.RunStressTest"] = "R3-utilities",
-        ["SnapshotsController.GetSnapshotAtDate"] = "R2-history",
-        ["SnapshotsController.GetSnapshotRange"] = "R2-history",
-        ["SnapshotsController.CompareSnapshots"] = "R2-history",
         ["SnapshotsController.TakeSnapshot"] = "W6-misc-writes",
-        ["SnapshotsController.GetTimeline"] = "R2-history",
-        ["StrategiesController.GetStrategies"] = "R2-history",
-        ["StrategiesController.GetStrategy"] = "R2-history",
         ["StrategiesController.CreateStrategy"] = "W3-strategies-links",
         ["StrategiesController.UpdateStrategy"] = "W3-strategies-links",
         ["StrategiesController.LinkTrade"] = "W3-strategies-links",
-        ["StrategiesController.GetPerformance"] = "R2-history",
-        ["StrategiesController.CompareStrategies"] = "R2-history",
         ["TemplatesController.GetTradePlanTemplates"] = "R3-utilities",
         ["TradePlansController.SaveScenarioTemplate"] = "W4-plan-leftovers",
         ["TradePlansController.AbortTradePlan"] = "W4-plan-leftovers",
@@ -331,7 +331,7 @@ public class McpParityTests
     public void Pending_count_is_pinned_so_closing_a_gap_is_deliberate()
     {
         // Mỗi PR thêm tool phải chuyển dòng Pending sang Covered VÀ hạ con số này; thêm dòng Pending mới cũng phải sửa nó.
-        Pending.Count.Should().Be(56, "34 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
+        Pending.Count.Should().Be(44, "22 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
     }
 
     [Fact]
