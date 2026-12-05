@@ -109,7 +109,7 @@ public class McpToolDiscoveryTests
     [InlineData("get_daily_digest")]
     public void Ordinary_names_are_not_flagged(string name) => IsSigningName(name).Should().BeFalse(name);
 
-    private static IReadOnlyList<McpServerTool> Tools()
+    internal static IReadOnlyList<McpServerTool> Tools()
     {
         var services = new ServiceCollection();
         services.AddLogging();
