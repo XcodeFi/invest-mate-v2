@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.141.2] — 2026-12-05 · Cổng đối chiếu REST với MCP (chỉ test và tài liệu)
+
+### Thay đổi
+
+- Thêm `McpParityTests`: mọi action REST của controller người dùng phải có tool MCP, hoặc nằm trong danh sách loại trừ kèm lý do, hoặc trong danh sách chờ kèm lát cắt PR. Tính năng mới không thể lặng lẽ bỏ qua bề mặt agent.
+- Không đổi hành vi ứng dụng; không có tool MCP mới.
+
+---
+
 ## [v2.141.1] — 2026-12-05 · Sửa test đệm tín hiệu phụ thuộc đồng hồ thật
 
 ### Sửa lỗi
