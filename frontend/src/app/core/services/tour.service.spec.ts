@@ -15,7 +15,7 @@ describe('TourService', () => {
 
   const fakeFactory = (config: Config): Driver => {
     configs.push(config);
-    return { drive: () => { drives++; }, destroy: () => { destroys++; } } as unknown as Driver;
+    return { drive: () => { drives++; }, destroy: () => { destroys++; config.onDestroyed?.(undefined, undefined as never, undefined as never); } } as unknown as Driver;
   };
   const anchors = () => TOURS['trade-plan'].steps.map(s => s.anchor);
   const addAnchor = (anchor: string, style = ''): HTMLElement => {
@@ -74,6 +74,17 @@ describe('TourService', () => {
     expect(warn).toHaveBeenCalledTimes(2);
   });
 
+  it('skips an anchor that has a box but visibility:hidden', () => {
+    spyOn(console, 'warn');
+    anchors().forEach((a, i) => addAnchor(a, i === 1 ? 'visibility:hidden' : ''));
+
+    service.start('trade-plan');
+
+    const shown = configs[0].steps!.map(s => (s.element as HTMLElement).getAttribute('data-tour'));
+    expect(shown).not.toContain(anchors()[1]);
+    expect(shown.length).toBe(anchors().length - 1);
+  });
+
   it('shows "Trang chưa sẵn sàng" instead of an empty tour when no step is visible', () => {
     expect(service.start('trade-plan')).toBeFalse();
 
@@ -94,13 +105,28 @@ describe('TourService', () => {
     expect(opener.focus).toHaveBeenCalledTimes(1);
   });
 
-  it('destroys a tour that is still open before starting another', () => {
+  it('destroys a tour that is still open exactly once before starting another, and does not refocus on the stale one', () => {
+    anchors().forEach(a => addAnchor(a));
+    const opener = document.createElement('button');
+    host.appendChild(opener);
+    const focus = spyOn(opener, 'focus');
+
+    service.start('trade-plan', opener);
+    service.start('trade-plan', opener);
+
+    expect(destroys).toBe(1);
+    expect(drives).toBe(2);
+    expect(focus).toHaveBeenCalledTimes(1);   // chỉ từ lần huỷ cái cũ, không thêm lần nào nữa
+  });
+
+  it('clears the active tour when it closes, so a later start never destroys a stale instance', () => {
     anchors().forEach(a => addAnchor(a));
 
     service.start('trade-plan');
+    configs[0].onDestroyed!(undefined, undefined as never, undefined as never);   // người dùng bấm Esc
     service.start('trade-plan');
 
-    expect(destroys).toBe(1);
+    expect(destroys).toBe(0);
     expect(drives).toBe(2);
   });
 });
@@ -139,6 +165,9 @@ describe('TourService popover in a real frame', () => {
         const e = pop.querySelector(sel) as HTMLElement;
         pairs.push([sel, hex(getComputedStyle(e).color, popBg), popBg]);
       }
+      const close = pop.querySelector('.driver-popover-close-btn') as HTMLElement;
+      const closeCss = getComputedStyle(close);
+      expect([closeCss.width, closeCss.height]).withContext('nút đóng').toEqual(['44px', '44px']);
       for (const b of Array.from(pop.querySelectorAll('.driver-popover-footer-btn')) as HTMLElement[]) {
         const cs = getComputedStyle(b);
         pairs.push([`nút ${b.textContent}`, hex(cs.color, popBg), hex(cs.backgroundColor, popBg)]);
