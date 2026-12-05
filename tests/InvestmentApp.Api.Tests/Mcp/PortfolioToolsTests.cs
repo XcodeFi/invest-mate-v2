@@ -1,6 +1,7 @@
 using FluentAssertions;
 using InvestmentApp.Api.Mcp;
 using InvestmentApp.Application.Portfolios.Queries.GetAllPortfolios;
+using InvestmentApp.Application.Portfolios.Queries.GetPortfolio;
 using InvestmentApp.Application.TradePlans.Queries.GetActivePositions;
 using MediatR;
 using Moq;
@@ -28,5 +29,16 @@ public class PortfolioToolsTests
         await PortfolioTools.ListPositions(_mediator.Object, McpTestContext.WithUser("u-2"), CancellationToken.None, portfolioId: "p1");
         sent()!.UserId.Should().Be("u-2");
         sent()!.PortfolioId.Should().Be("p1");
+    }
+
+    [Fact]
+    public async Task GetPortfolio_SetsUserIdFromTheKey_AndForwardsTheId()
+    {
+        McpTestContext.Capture<PortfolioDto?, GetPortfolioQuery>(_mediator, out var sent, null);
+
+        var result = await PortfolioTools.GetPortfolio("p9", _mediator.Object, McpTestContext.WithUser("u-3"), CancellationToken.None);
+
+        result.Should().BeNull("danh mục không tồn tại hoặc không thuộc chủ khóa thì null, giống REST 404");
+        (sent()!.Id, sent()!.UserId).Should().Be(("p9", "u-3"));
     }
 }
