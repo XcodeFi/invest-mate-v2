@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { LessonPlayerComponent, startTourWhenReady } from './lesson-player.component';
 import { LessonService, LessonDto, LessonsOverviewDto } from '../../core/services/lesson.service';
 import { TourService } from '../../core/services/tour.service';
@@ -149,6 +149,64 @@ describe('LessonPlayerComponent', () => {
     svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null }));
     click('[data-testid="lesson-retry-save"]');
     expect(text()).toContain('Đã xong');
+  });
+
+  describe('đổi bài khi component vẫn sống (Bài tiếp theo)', () => {
+    const overviewOf = (...ls: LessonDto[]): LessonsOverviewDto => ({ lessons: ls, streak: 0, nextLessonId: null, completedCount: 0, totalCount: ls.length });
+
+    it('đổi lessonId: về bước đầu, xoá kết quả câu hỏi và màn kết thúc', () => {
+      setup([mk({}), mk({ id: 'l2', title: 'Bài hai' })]);
+      finish(true);
+      expect(text()).toContain('Đã xong');
+      params$.next({ get: () => 'l2' });
+      fixture.detectChanges();
+      expect(text()).toContain('Bài hai');
+      expect(text()).toContain('1/3');
+      expect(q('[data-testid="lesson-finish"]')).toBeNull();
+      // sai ở bài trước không được tính sang bài sau
+      click('[data-testid="lesson-next"]');
+      click('[data-testid="quiz-option-1"]');
+      click('[data-testid="lesson-next"]');
+      click('[data-testid="lesson-next"]');
+      expect(svc.complete.calls.mostRecent().args).toEqual(['l2', true]);
+    });
+
+    it('phản hồi tải bài cũ đến muộn không ghi đè bài mới', () => {
+      const first = new Subject<LessonsOverviewDto>();
+      svc.getOverview.and.returnValues(first, of(overviewOf(mk({ id: 'l2', title: 'Bài hai' }))));
+      params$.next({ get: () => 'l1' });
+      fixture = TestBed.createComponent(LessonPlayerComponent);
+      el = fixture.nativeElement;
+      fixture.detectChanges();
+      params$.next({ get: () => 'l2' });
+      fixture.detectChanges();
+      first.next(overviewOf(mk({ id: 'l1', title: 'Bài một' })));
+      fixture.detectChanges();
+      expect(text()).toContain('Bài hai');
+      expect(text()).not.toContain('Bài một');
+    });
+
+    it('kết quả ghi hoàn thành của bài cũ đến muộn không hiện ở bài mới', () => {
+      const pending = new Subject<any>();
+      svc.complete.and.returnValue(pending);
+      setup([mk({}), mk({ id: 'l2', title: 'Bài hai' })]);
+      finish(false);
+      params$.next({ get: () => 'l2' });
+      fixture.detectChanges();
+      pending.next({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 9, nextLessonId: 'l2' });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.completion).toBeNull();
+      expect(text()).toContain('1/3');
+    });
+
+    it('bấm lưu hai lần liên tiếp chỉ gọi complete một lần', () => {
+      svc.complete.and.returnValue(new Subject<any>());
+      setup([mk({})]);
+      finish(false);
+      fixture.componentInstance.save();
+      fixture.componentInstance.save();
+      expect(svc.complete.calls.count()).toBe(1);
+    });
   });
 
   describe('bước try', () => {

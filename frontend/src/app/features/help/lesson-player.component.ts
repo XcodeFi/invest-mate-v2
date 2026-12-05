@@ -139,6 +139,8 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
   private readonly lessons = inject(LessonService);
   private readonly tours = inject(TourService);
   private sub?: Subscription;
+  /** Yêu cầu đang bay của bài hiện tại (tải danh mục, ghi hoàn thành): huỷ khi đổi bài hoặc rời trang để phản hồi muộn không ghi đè. */
+  private inflight = new Subscription();
 
   loading = true;
   error = '';
@@ -161,9 +163,12 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.inflight.unsubscribe();
   }
 
   private load(id: string): void {
+    this.inflight.unsubscribe();
+    this.inflight = new Subscription();
     this.loading = true;
     this.error = '';
     this.lesson = null;
@@ -175,7 +180,7 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
     this.anyWrong = false;
     this.solved.clear();
     this.wrongPick = null;
-    this.lessons.getOverview().subscribe({
+    this.inflight.add(this.lessons.getOverview().subscribe({
       next: o => {
         this.lesson = o.lessons.find(l => l.id === id) ?? null;
         this.loading = false;
@@ -184,7 +189,7 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
         this.error = 'Không tải được bài học. Kiểm tra mạng rồi mở lại trang.';
         this.loading = false;
       }
-    });
+    }));
   }
 
   get step(): LessonStepDto | null {
@@ -247,7 +252,7 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
     if (!this.lesson || this.saving) return;
     this.saving = true;
     this.saveError = false;
-    this.lessons.complete(this.lesson.id, !this.anyWrong).subscribe({
+    this.inflight.add(this.lessons.complete(this.lesson.id, !this.anyWrong).subscribe({
       next: c => {
         this.completion = c;
         this.saving = false;
@@ -256,7 +261,7 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
         this.saveError = true;
         this.saving = false;
       }
-    });
+    }));
   }
 
   /** Chỉ mở tour khi tourId có trong TOURS; không thì bước chỉ hiện liên kết tới trang. */
