@@ -1878,6 +1878,13 @@ Lịch 2026 seed sẵn 12 phiên: 01/01; 16–20/02 (Tết Bính Ngọ); 27/04; 
 - **Theo dõi theo mối quan tâm (2026-11-29)**: dòng tiền chỉ được lấy sẵn cho mã người dùng quan tâm, theo ba tầng: (1) vị thế đang mở, (2) mọi watchlist, (3) mã xem hoặc yêu cầu trong 14 ngày gần đây; không còn rổ VN30 mặc định (tối đa 60 mã). Mở một mã chưa có dữ liệu thì ghi yêu cầu (một lần mỗi ngày VN), biểu đồ ghi "Đang lấy dữ liệu dòng tiền…" (`flowStatus = pending`) và lượt làm mới kế tiếp lấy mã đó trước các mã khác, kể cả trước giờ đóng cửa (chỉ lấy ngược, bỏ hàng của hôm nay mới có nửa phiên; sau 15:30 làm mới thường thêm hàng hôm nay). Hai tầng đầu chừa tối đa 5 chỗ cho mã được yêu cầu để một người mới vẫn được lấy dù watchlist đã đầy; một mã lỗi nguồn chỉ bị bỏ qua tới hết ngày VN (không chặn các mã khác, hai mã lỗi liên tiếp mới dừng lượt). Chưa có phát hiện phân kỳ, thẻ hay tham chiếu (F2b, sau hiệu chỉnh).
 - Hướng dẫn "Khối ngoại, tự doanh và thoả thuận" trong bảng hướng dẫn nhóm Dòng tiền và tệp Help Phân tích thị trường.
 
+## Bài học: dạy cách dùng ứng dụng và khái niệm đầu tư (FIFO #29 PR-1, 2026-12-05, ADR-0030)
+
+- **Backend (PR-1):** 10 bài khởi đầu trong danh mục JSON nhúng (`lessons.vi.json`): khái niệm (R và 1R; cắt lỗ đặt ở đâu; cỡ vị thế theo rủi ro; kỳ vọng EV; Kelly và một phần Kelly; kịch bản kết quả) và cách dùng ứng dụng (tạo kế hoạch giao dịch; đọc trang rủi ro; sàng lọc cổ phiếu; nhiệm vụ ngày). Mỗi bài có bước đọc, câu hỏi trắc nghiệm kèm lời giải và (bài ứng dụng) bước "Làm thử trên trang". Mọi con số và công thức trong bài khớp mã của ứng dụng.
+- **Tiến độ theo tài khoản trên máy chủ:** `GET /api/v1/lessons` (danh mục + tiến độ + chuỗi ngày + bài tiếp theo), `POST /api/v1/lessons/{id}/complete`. Chuỗi ngày = số ngày lịch Việt Nam liên tiếp có ít nhất một bài xong, tính đến hôm nay hoặc hôm qua. **Không có lời nhắc** và không có điểm số hay bảng xếp hạng.
+- **Trợ lý (MCP):** `get_learning_progress` (chỉ đọc) trả đã xong/tổng theo chủ đề, chuỗi ngày và bài tiếp theo. Không có công cụ ghi: hoàn thành bài cần người dùng tự trả lời trong giao diện.
+- **Chưa có giao diện người học:** mục "Bài học" ở /help và trình phát bài là PR-2 (sau khi tour trang FIFO #28 có mặt).
+
 ## Giao diện sáng/tối (2026-11-28)
 
 Ứng dụng mở ở **chế độ tối** theo mặc định; nút ☀️/🌙 trên header đổi qua lại và nhớ lựa chọn trên trình duyệt (localStorage). Lớp giao diện toàn cục `dark-theme.css` ánh xạ các màu sáng của Tailwind; biểu đồ nến và Chart.js đổi màu theo. Chế độ sáng giữ nguyên. Xem `docs/architecture.md` (ThemeService) và CHANGELOG v2.111.0.

@@ -133,16 +133,5 @@ public class SeedDataService
         }, cancellationToken);
     }
 
-    private static T? LoadEmbeddedJson<T>(string fileName)
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = assembly.GetManifestResourceNames()
-            .FirstOrDefault(n => n.EndsWith(fileName, StringComparison.OrdinalIgnoreCase));
-
-        if (resourceName == null)
-            throw new FileNotFoundException($"Embedded resource '{fileName}' not found.");
-
-        using var stream = assembly.GetManifestResourceStream(resourceName)!;
-        return JsonSerializer.Deserialize<T>(stream, JsonOptions);
-    }
+    private static T? LoadEmbeddedJson<T>(string fileName) => EmbeddedJson.Load<T>(Assembly.GetExecutingAssembly(), fileName, JsonOptions);
 }
