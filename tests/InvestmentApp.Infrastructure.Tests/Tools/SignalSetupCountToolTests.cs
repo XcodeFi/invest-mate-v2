@@ -164,7 +164,7 @@ public class SignalSetupCountToolTests
             var snap = snapshots[i++]!;
             store.Setup(s => s.GetAsync(symbol, It.IsAny<CancellationToken>())).ReturnsAsync(snap);
         }
-        var served = new SignalBaseRateService(store.Object, new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), new FixedClock(PooledNow))
+        var served = new SignalBaseRateService(store.Object, InvestmentApp.Infrastructure.Tests.Services.Signals.ClockedMemoryCache.At(PooledNow), new FixedClock(PooledNow))
             .GetPullbackBaseRateAsync().GetAwaiter().GetResult();
 
         served.BaseRate!.N.Should().Be(pooled.N);
