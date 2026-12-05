@@ -222,6 +222,28 @@ describe('LessonPlayerComponent', () => {
       expect(navSpy).toHaveBeenCalledWith('/trade-plan');
     });
 
+    it('đã chuyển sang trang khác trước khi tour kịp mở: không mở tour', (done) => {
+      setup([tryLesson('trade-plan')]);
+      spyOnProperty(router, 'url', 'get').and.returnValue('/dashboard');
+      click('[data-testid="try-open"]');
+      const anchor = document.createElement('div');
+      anchor.setAttribute('data-tour', TOURS['trade-plan'].steps[0].anchor);
+      anchor.style.width = '10px'; anchor.style.height = '10px';
+      document.body.appendChild(anchor);
+      setTimeout(() => { expect(tours.start).not.toHaveBeenCalled(); anchor.remove(); done(); }, 600);
+    });
+
+    it('vẫn ở trang đích: tour được mở', (done) => {
+      setup([tryLesson('trade-plan')]);
+      spyOnProperty(router, 'url', 'get').and.returnValue('/trade-plan?x=1');
+      click('[data-testid="try-open"]');
+      const anchor = document.createElement('div');
+      anchor.setAttribute('data-tour', TOURS['trade-plan'].steps[0].anchor);
+      anchor.style.width = '10px'; anchor.style.height = '10px';
+      document.body.appendChild(anchor);
+      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); anchor.remove(); done(); }, 600);
+    });
+
     it('tourId KHÔNG có trong TOURS: chỉ có liên kết tới trang, không có nút mở tour, không gọi start', () => {
       setup([tryLesson('khong-ton-tai')]);
       expect(q('[data-testid="try-open"]')).toBeNull();
@@ -257,6 +279,30 @@ describe('startTourWhenReady', () => {
     const tours = fakeTours();
     startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 50 });
     setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); done(); }, 200);
+  });
+
+  it('người dùng đã rời trang đích thì không mở tour (tour chỉ mở khi người dùng chủ động)', (done) => {
+    const tours = fakeTours();
+    let onPage = true;
+    startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 1000, stillOnPage: () => onPage });
+    onPage = false;
+    const anchor = document.createElement('div');
+    anchor.setAttribute('data-tour', TOURS['trade-plan'].steps[0].anchor);
+    anchor.style.width = '10px'; anchor.style.height = '10px';
+    document.body.appendChild(anchor);
+    setTimeout(() => { expect(tours.start).not.toHaveBeenCalled(); anchor.remove(); done(); }, 100);
+  });
+
+  it('rời trang đích đúng lúc hết hạn chờ cũng không mở tour', (done) => {
+    const tours = fakeTours();
+    startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 30, stillOnPage: () => false });
+    setTimeout(() => { expect(tours.start).not.toHaveBeenCalled(); done(); }, 150);
+  });
+
+  it('còn ở trang đích thì vẫn mở tour', (done) => {
+    const tours = fakeTours();
+    startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 30, stillOnPage: () => true });
+    setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); done(); }, 150);
   });
 
   it('tourId lạ: không gọi start', (done) => {

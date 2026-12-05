@@ -11,11 +11,13 @@ import { TOURS } from '../../shared/tour/tour-config';
  * Mở tour của trang vừa chuyển tới. Trang mới thường còn đang tải dữ liệu nên mỏ neo đầu tiên chưa hiện:
  * đợi tới khi nó hiện (hoặc hết hạn) rồi mới gọi `start`, nếu không tour báo "Trang chưa sẵn sàng".
  * Chạy ngoài vòng đời component vì trình phát bị huỷ ngay khi chuyển trang. tourId lạ thì không làm gì.
+ * `stillOnPage` hỏi lại ở mỗi nhịp và ngay trước khi mở: người dùng đã đi chỗ khác thì bỏ hẳn, vì tour chỉ được mở
+ * khi người dùng chủ động, không bao giờ tự bật lên trang họ đang xem.
  */
 export function startTourWhenReady(
   tours: TourService,
   tourId: string,
-  opts: { intervalMs?: number; maxMs?: number } = {}
+  opts: { intervalMs?: number; maxMs?: number; stillOnPage?: () => boolean } = {}
 ): void {
   const def = TOURS[tourId];
   if (!def || def.steps.length === 0) return;
@@ -23,7 +25,9 @@ export function startTourWhenReady(
   const maxMs = opts.maxMs ?? 3000;
   const selector = `[data-tour="${def.steps[0].anchor}"]`;
   const startedAt = Date.now();
+  const stillOnPage = opts.stillOnPage ?? (() => true);
   const tick = () => {
+    if (!stillOnPage()) return;
     const el = document.querySelector(selector);
     const ready = el instanceof HTMLElement && el.getClientRects().length > 0;
     if (ready || Date.now() - startedAt >= maxMs) {
@@ -276,8 +280,9 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
   openTry(s: LessonStepDto): void {
     if (!this.isTourKnown(s)) return;
     const tourId = s.tourId!;
+    const route = s.route!;
     this.router.navigateByUrl(s.route!).then(ok => {
-      if (ok) startTourWhenReady(this.tours, tourId);
+      if (ok) startTourWhenReady(this.tours, tourId, { stillOnPage: () => this.router.url.split(/[?#]/)[0] === route });
     });
   }
 }
