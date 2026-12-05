@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.143.0] — 2026-12-05 · Trợ lý AI đọc thêm tiện ích: thị trường, hồ sơ, routine, tài chính cá nhân, tiền tệ, stress test
+## [v2.144.0] — 2026-12-05 · Trợ lý AI đọc thêm tiện ích: thị trường, hồ sơ, routine, tài chính cá nhân, tiền tệ, stress test
 
 ### Thêm mới
 
@@ -12,6 +12,14 @@
 ### Lưu ý
 
 - Tính phí, hiệu suất cả hộ gia đình, lãi suất ngân hàng và mẫu kế hoạch chưa có công cụ (đợt R3b).
+
+---
+
+## [v2.143.0] — 2026-12-05 · MCP: đọc sổ lệnh và danh mục
+
+### Thêm mới
+
+- Ba công cụ MCP chỉ đọc: **`list_trades`** (lệnh của một danh mục, lọc theo mã và loại lệnh, phân trang), **`get_portfolio`** (chi tiết danh mục) và **`get_last_trade_activity`** (ngày lệnh gần nhất). Trước đây agent ghi được lệnh nhưng không đọc lại được sổ lệnh.
 
 ---
 
