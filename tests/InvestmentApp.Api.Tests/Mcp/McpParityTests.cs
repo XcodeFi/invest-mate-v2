@@ -167,6 +167,7 @@ public class McpParityTests
         ["TradePlansController.ReviewTradePlan"] = "human attestation: the user's own act",
         ["TradesController.BulkCreateTrades"] = "CSV-import UI; duplicates create_trade at scale",
         ["TradesController.DeleteTrade"] = "irreversible: human-only",
+        ["TradesController.GetTrade"] = "REST stub: returns only the id, no query",
         ["AlertsController.DeleteAlertRule"] = "irreversible: human-only",
         ["CapitalFlowsController.DeleteCapitalFlow"] = "irreversible: human-only",
         ["CorporateActionsController.Delete"] = "irreversible: human-only",
@@ -235,7 +236,6 @@ public class McpParityTests
         ["TradePlansController.ExecuteLot"] = "W4-plan-leftovers",
         ["TradePlansController.TriggerExitTarget"] = "W4-plan-leftovers",
         ["TradePlansController.TriggerScenarioNode"] = "W4-plan-leftovers",
-        ["TradesController.GetTrade"] = "R1-trades",
         ["TradesController.GetLastActivity"] = "R1-trades",
         ["TradesController.LinkTradeToPlan"] = "W3-strategies-links",
     };
@@ -331,7 +331,7 @@ public class McpParityTests
     public void Pending_count_is_pinned_so_closing_a_gap_is_deliberate()
     {
         // Mỗi PR thêm tool phải chuyển dòng Pending sang Covered VÀ hạ con số này; thêm dòng Pending mới cũng phải sửa nó.
-        Pending.Count.Should().Be(60, "38 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
+        Pending.Count.Should().Be(59, "37 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
     }
 
     [Fact]
