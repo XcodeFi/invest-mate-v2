@@ -11,6 +11,7 @@
 ### Lưu ý
 
 - Khu vực chưa hiện trên trang thì bước đó được bỏ qua. Tour chỉ có trên giao diện, không có công cụ MCP.
+
 ---
 
 ## [v2.141.2] — 2026-12-05 · Cổng đối chiếu REST với MCP (chỉ test và tài liệu)
