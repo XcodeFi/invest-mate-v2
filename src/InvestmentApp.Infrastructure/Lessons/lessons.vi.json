@@ -345,7 +345,7 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "**Risk Profile** (`/risk`) đặt giới hạn của riêng bạn. Giá trị mặc định của một hồ sơ mới: một vị thế tối đa **20%** danh mục, một ngành tối đa **40%**, cảnh báo sụt giảm **10%**, R:R mặc định **2,0**, rủi ro danh mục tối đa **5%**.\n\n**Risk Dashboard** (`/risk-dashboard`) tổng hợp cảnh báo. Mục tập trung vị thế: vị thế lớn nhất trên **20%** là \"Tập trung vừa\" (cảnh báo vàng), trên **30%** là \"Tập trung cao\" (đỏ).\n\nỞ tỷ trọng ngành, mã không có thông tin ngành hiện **n/a**, không phải 0%: *chưa tính được* khác *chưa giữ gì*."
+        "markdown": "**Risk Profile** (`/risk`) đặt giới hạn của riêng bạn. Một hồ sơ mới bắt đầu với: một vị thế tối đa **20%** danh mục, một ngành tối đa **40%**, R:R mặc định **2,0**. Các mức khác, như mức cảnh báo sụt giảm (drawdown) và rủi ro danh mục tối đa, do chính bạn đặt trong Hồ sơ rủi ro.\n\n**Risk Dashboard** (`/risk-dashboard`) tổng hợp cảnh báo. Mục tập trung vị thế: vị thế lớn nhất trên **20%** là \"Tập trung vừa\" (cảnh báo vàng), trên **30%** là \"Tập trung cao\" (đỏ).\n\nỞ tỷ trọng ngành, mã không có thông tin ngành hiện **n/a**, không phải 0%: *chưa tính được* khác *chưa giữ gì*."
       },
       {
         "type": "quiz",

@@ -120,6 +120,16 @@ public class LessonCatalogTests
     }
 
     [Fact]
+    public void Risk_lesson_states_no_default_for_values_whose_backend_and_form_defaults_disagree()
+    {
+        // maxDrawdownAlertPercent: backend 10 vs form điền sẵn 15; maxPortfolioRiskPercent: backend 5 vs form 2. Chủ sở hữu chưa chốt, nên bài không nêu số mặc định.
+        var text = string.Join(" ", Catalog.Find("doc-trang-rui-ro")!.Steps.Select(s => s.Markdown ?? ""));
+        text.Should().Contain("do chính bạn đặt");
+        text.Should().NotMatchRegex(@"sụt giảm\s*\*{0,2}\d");
+        text.Should().NotMatchRegex(@"rủi ro danh mục tối đa\s*\*{0,2}\d");
+    }
+
+    [Fact]
     public void All_learner_visible_text_is_vietnamese_with_diacritics()
     {
         foreach (var (where, text) in Catalog.Lessons.SelectMany(VisibleText))
