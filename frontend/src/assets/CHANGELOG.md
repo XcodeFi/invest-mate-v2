@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.143.0] — 2026-12-05 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
+## [v2.144.0] — 2026-12-05 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
 
 ### Thêm mới
 
