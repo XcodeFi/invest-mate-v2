@@ -10,7 +10,7 @@ namespace InvestmentApp.Infrastructure.Tests.Services.Signals;
 public class SignalBaseRateServiceTests
 {
     private readonly Mock<IAdjustedPriceSeriesStore> _store = new();
-    private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
+    private readonly IMemoryCache _cache = ClockedMemoryCache.At(NowUtc);
 
     // 2026-11-30 20:00 giờ Việt Nam = 13:00 UTC (sau giờ đóng cửa nên nến hôm nay, nếu có, là nến đã đóng)
     private static readonly DateTimeOffset NowUtc = new(2026, 11, 30, 13, 0, 0, TimeSpan.Zero);
@@ -121,7 +121,7 @@ public class SignalBaseRateServiceTests
         Setup((i, s) => Snapshot(s, 11 + i, bars: 1000, lastDate: Today));
 
         var before = await Sut(morning).GetPullbackBaseRateAsync();
-        var after = await new SignalBaseRateService(_store.Object, new MemoryCache(new MemoryCacheOptions()), new FixedTime(NowUtc)).GetPullbackBaseRateAsync();
+        var after = await new SignalBaseRateService(_store.Object, ClockedMemoryCache.At(NowUtc), new FixedTime(NowUtc)).GetPullbackBaseRateAsync();
 
         before.BaseRate!.AsOf.Should().Be(Today.AddDays(-1));
         after.BaseRate!.AsOf.Should().Be(Today);
