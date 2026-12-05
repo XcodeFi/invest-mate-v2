@@ -10,7 +10,7 @@ public class SignalSetupServiceTests
 {
     private readonly Mock<IMarketDataProvider> _prices = new();
     private readonly Mock<IStockInfoProvider> _info = new();
-    private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
+    private readonly IMemoryCache _cache = ClockedMemoryCache.At(NowUtc);
 
     // 2026-11-30 12:00 giờ Việt Nam = 05:00 UTC
     private static readonly DateTimeOffset NowUtc = new(2026, 11, 30, 5, 0, 0, TimeSpan.Zero);
@@ -452,7 +452,7 @@ public class SignalSetupServiceTests
         Prices(full.Take(full.Count - 1).ToList());
         var closedOnly = (await Sut(After1500Utc).GetSignalSetupsAsync("FPT")).Setups[0];
         Prices(full);
-        var afterClose = (await new SignalSetupService(_prices.Object, _info.Object, new MemoryCache(new MemoryCacheOptions()), new FixedTime(After1500Utc))
+        var afterClose = (await new SignalSetupService(_prices.Object, _info.Object, ClockedMemoryCache.At(After1500Utc), new FixedTime(After1500Utc))
             .GetSignalSetupsAsync("FPT")).Setups[0];
 
         beforeClose.Signals.Should().Be(closedOnly.Signals, "nến đang hình thành không được tính vào thống kê");
