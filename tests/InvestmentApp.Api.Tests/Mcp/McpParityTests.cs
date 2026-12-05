@@ -95,6 +95,8 @@ public class McpParityTests
         ["PnLController.GetPositionPnL"] = new[] { "get_position_pnl" },
         ["PnLController.GetOverallPnL"] = new[] { "get_pnl_summary" },
         ["PortfoliosController.GetAllPortfolios"] = new[] { "list_portfolios" },
+        ["PortfoliosController.GetPortfolio"] = new[] { "get_portfolio" },
+        ["PortfoliosController.GetPortfolioTrades"] = new[] { "list_trades" },
         ["PositionsController.GetActivePositions"] = new[] { "list_positions" },
         ["RiskController.GetRiskProfile"] = new[] { "get_risk_profile" },
         ["RiskController.GetPortfolioRisk"] = new[] { "get_portfolio_risk" },
@@ -137,6 +139,7 @@ public class McpParityTests
         ["BacktestsController.GetById"] = new[] { "get_backtest" },
         ["BacktestsController.GetEquityCurve"] = new[] { "get_backtest_equity_curve" },
         ["BacktestsController.GetTrades"] = new[] { "get_backtest_trades" },
+        ["TradesController.GetLastActivity"] = new[] { "get_last_trade_activity" },
         ["WatchlistsController.GetAll"] = new[] { "list_watchlists" },
         ["WatchlistsController.GetDetail"] = new[] { "get_watchlist" },
         ["WatchlistsController.Create"] = new[] { "create_watchlist" },
@@ -219,10 +222,8 @@ public class McpParityTests
         ["MarketEventsController.GetMarketEvents"] = "R3-utilities",
         ["PersonalFinanceController.GetProfile"] = "R3-utilities",
         ["PersonalFinanceController.GetGoldPrices"] = "R3-utilities",
-        ["PortfoliosController.GetPortfolio"] = "R1-trades",
         ["PortfoliosController.CreatePortfolio"] = "W6-misc-writes",
         ["PortfoliosController.UpdatePortfolio"] = "W6-misc-writes",
-        ["PortfoliosController.GetPortfolioTrades"] = "R1-trades",
         ["RiskController.SetRiskProfile"] = "W6-misc-writes",
         ["RiskController.SetStopLossTarget"] = "W6-misc-writes",
         ["RiskController.RunStressTest"] = "R3-utilities",
@@ -236,7 +237,6 @@ public class McpParityTests
         ["TradePlansController.ExecuteLot"] = "W4-plan-leftovers",
         ["TradePlansController.TriggerExitTarget"] = "W4-plan-leftovers",
         ["TradePlansController.TriggerScenarioNode"] = "W4-plan-leftovers",
-        ["TradesController.GetLastActivity"] = "R1-trades",
         ["TradesController.LinkTradeToPlan"] = "W3-strategies-links",
     };
 
@@ -331,7 +331,7 @@ public class McpParityTests
     public void Pending_count_is_pinned_so_closing_a_gap_is_deliberate()
     {
         // Mỗi PR thêm tool phải chuyển dòng Pending sang Covered VÀ hạ con số này; thêm dòng Pending mới cũng phải sửa nó.
-        Pending.Count.Should().Be(47, "25 đọc (R1, R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
+        Pending.Count.Should().Be(44, "22 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
     }
 
     [Fact]

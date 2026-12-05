@@ -16,13 +16,14 @@ public class CompareStrategiesQueryHandlerTests
             .ReturnsAsync(expected);
         var handler = new CompareStrategiesQueryHandler(service.Object);
 
+        using var cts = new CancellationTokenSource();
         var result = await handler.Handle(
             new CompareStrategiesQuery { UserId = "u-1", StrategyIds = new List<string> { "s1", "s2" } },
-            CancellationToken.None);
+            cts.Token);
 
         result.Should().BeSameAs(expected);
         service.Verify(s => s.CompareStrategiesAsync(
-            It.Is<IEnumerable<string>>(ids => ids.SequenceEqual(new[] { "s1", "s2" })), "u-1", It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<IEnumerable<string>>(ids => ids.SequenceEqual(new[] { "s1", "s2" })), "u-1", cts.Token), Times.Once);
     }
 
     [Fact]

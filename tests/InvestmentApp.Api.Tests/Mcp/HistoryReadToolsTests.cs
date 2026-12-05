@@ -258,4 +258,76 @@ public class HistoryReadToolsTests
 
         (await BacktestTools.GetBacktestTrades("nope", _mediator.Object, McpTestContext.WithUser("u-9"), Ct)).Should().BeNull();
     }
+
+    // ---------- r1 test gaps (PR #256 review) ----------
+
+    [Fact]
+    public async Task GetBacktestTrades_SendsCallerUserId_AndForeignOwnerGetsNull()
+    {
+        var b = Done(user: "owner");
+        // Giả lập handler thật: chỉ trả back-test khi UserId trong query là chủ sở hữu.
+        GetBacktestQuery? seen = null;
+        _mediator.Setup(m => m.Send(It.IsAny<GetBacktestQuery>(), It.IsAny<CancellationToken>()))
+            .Callback<IRequest<Backtest?>, CancellationToken>((q, _) => seen = (GetBacktestQuery)q)
+            .ReturnsAsync((IRequest<Backtest?> q, CancellationToken _) => ((GetBacktestQuery)q).UserId == "owner" ? b : null);
+
+        var own = await BacktestTools.GetBacktestTrades(b.Id, _mediator.Object, McpTestContext.WithUser("owner"), Ct);
+        seen!.UserId.Should().Be("owner");
+        seen.BacktestId.Should().Be(b.Id);
+        own.Should().NotBeNull();
+
+        var foreign = await BacktestTools.GetBacktestTrades(b.Id, _mediator.Object, McpTestContext.WithUser("intruder"), Ct);
+        seen!.UserId.Should().Be("intruder");
+        foreign.Should().BeNull("back-test của người khác không lộ ra, cùng kết quả với id không tồn tại");
+    }
+
+    [Fact]
+    public async Task GetBacktestTrades_ReturnsTheFirstLimitTrades_NotTheLast()
+    {
+        var b = Done(trades: 50);
+        McpTestContext.Capture<Backtest?, GetBacktestQuery>(_mediator, out _, b);
+
+        var r = await BacktestTools.GetBacktestTrades(b.Id, _mediator.Object, McpTestContext.WithUser("u-8"), Ct, limit: 5);
+
+        r!.Trades.Select(t => t.Symbol).Should().Equal("S0", "S1", "S2", "S3", "S4");
+    }
+
+    [Theory]
+    [InlineData(null, 250)]
+    [InlineData(5000, 2000)]
+    [InlineData(0, 1)]
+    [InlineData(-3, 1)]
+    public async Task GetBacktestEquityCurve_DefaultsAndClampsLastN(int? lastN, int expected)
+    {
+        var b = Done(curvePoints: 3000);
+        McpTestContext.Capture<Backtest?, GetBacktestQuery>(_mediator, out _, b);
+
+        var r = await BacktestTools.GetBacktestEquityCurve(b.Id, _mediator.Object, McpTestContext.WithUser("u-8"), Ct, lastN);
+
+        r!.Total.Should().Be(3000);
+        r.Returned.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task CompareStrategies_AcceptsExactlyTenIds()
+    {
+        McpTestContext.Capture<IEnumerable<StrategyComparisonItem>, CompareStrategiesQuery>(_mediator, out var sent, new List<StrategyComparisonItem>());
+        var ids = Enumerable.Range(0, 10).Select(i => $"s{i}").ToList();
+
+        await StrategyTools.CompareStrategies(ids, _mediator.Object, McpTestContext.WithUser("u"), Ct);
+
+        sent()!.StrategyIds.Should().HaveCount(10);
+    }
+
+    [Fact]
+    public async Task CompareStrategies_DropsBlankIds_AndRejectsNullList()
+    {
+        McpTestContext.Capture<IEnumerable<StrategyComparisonItem>, CompareStrategiesQuery>(_mediator, out var sent, new List<StrategyComparisonItem>());
+
+        await StrategyTools.CompareStrategies(new List<string> { "a", " ", "" }, _mediator.Object, McpTestContext.WithUser("u"), Ct);
+        sent()!.StrategyIds.Should().Equal("a");
+
+        var act = () => StrategyTools.CompareStrategies(null!, _mediator.Object, McpTestContext.WithUser("u"), Ct);
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
 }

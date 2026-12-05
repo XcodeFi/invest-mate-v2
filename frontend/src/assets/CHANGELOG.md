@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.142.0] — 2026-12-05 · Trợ lý AI đọc được ảnh chụp danh mục, chiến lược và back-test
+## [v2.144.0] — 2026-12-05 · Trợ lý AI đọc được ảnh chụp danh mục, chiến lược và back-test
 
 ### Thêm mới
 
@@ -12,6 +12,26 @@
 ### Lưu ý
 
 - Chạy back-test mới và tạo/sửa chiến lược chưa có công cụ (là thao tác ghi, thuộc đợt sau).
+
+---
+
+## [v2.143.0] — 2026-12-05 · MCP: đọc sổ lệnh và danh mục
+
+### Thêm mới
+
+- Ba công cụ MCP chỉ đọc: **`list_trades`** (lệnh của một danh mục, lọc theo mã và loại lệnh, phân trang), **`get_portfolio`** (chi tiết danh mục) và **`get_last_trade_activity`** (ngày lệnh gần nhất). Trước đây agent ghi được lệnh nhưng không đọc lại được sổ lệnh.
+
+---
+
+## [v2.142.0] — 2026-12-05 · Nút Hướng dẫn: tour từng trang, bắt đầu với Kế hoạch giao dịch
+
+### Thêm mới
+
+- Nút **Hướng dẫn** ở đầu trang **Kế hoạch giao dịch**: mở tour 7 bước tô sáng từng khu vực (kế hoạch đã lưu, thiết lập, thoát lệnh, kỷ luật mua, tính vị thế, chỉ số, checklist) kèm lời giải thích. Chỉ mở khi bấm, đóng bằng Esc hoặc nút ×, có chế độ tối và vừa màn hình điện thoại.
+
+### Lưu ý
+
+- Khu vực chưa hiện trên trang thì bước đó được bỏ qua. Tour chỉ có trên giao diện, không có công cụ MCP.
 
 ---
 

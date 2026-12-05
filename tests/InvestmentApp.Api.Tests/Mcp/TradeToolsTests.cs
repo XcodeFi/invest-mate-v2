@@ -3,6 +3,8 @@ using InvestmentApp.Api.Mcp;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.Portfolios.Queries.GetAllPortfolios;
 using InvestmentApp.Application.Trades.Commands.CreateTrade;
+using InvestmentApp.Application.Trades.Queries.GetLastTradeActivity;
+using InvestmentApp.Application.Trades.Queries.GetTradesByPortfolio;
 using InvestmentApp.Domain.Entities;
 using InvestmentApp.Domain.ValueObjects;
 using MediatR;
@@ -61,5 +63,43 @@ public class TradeToolsTests
         var act = async () => await TradeTools.CreateTrade("HHV", "BUY", 100, 1000,
             _mediator.Object, _fees.Object, McpTestContext.WithUser("u-9"), CancellationToken.None);
         await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task ListTrades_SetsUserIdFromTheKey_AndForwardsEveryFilter()
+    {
+        McpTestContext.Capture<TradeListDto, GetTradesByPortfolioQuery>(_mediator, out var sent, new TradeListDto());
+
+        await TradeTools.ListTrades("p1", _mediator.Object, McpTestContext.WithUser("u-1"), CancellationToken.None,
+            symbol: "FPT", tradeType: "BUY", page: 3, pageSize: 50);
+
+        var q = sent()!;
+        (q.PortfolioId, q.UserId, q.Symbol, q.TradeType, q.Page, q.PageSize).Should().Be(("p1", "u-1", "FPT", "BUY", 3, 50));
+    }
+
+    [Fact]
+    public async Task ListTrades_DefaultsToPage1Size20_AndClampsOutOfRangePaging()
+    {
+        McpTestContext.Capture<TradeListDto, GetTradesByPortfolioQuery>(_mediator, out var sent, new TradeListDto());
+        var http = McpTestContext.WithUser("u-1");
+
+        await TradeTools.ListTrades("p1", _mediator.Object, http, CancellationToken.None);
+        (sent()!.Page, sent()!.PageSize).Should().Be((1, 20));
+
+        await TradeTools.ListTrades("p1", _mediator.Object, http, CancellationToken.None, page: 0, pageSize: 0);
+        (sent()!.Page, sent()!.PageSize).Should().Be((1, 1), "pageSize 0 làm TotalPages chia cho 0 và page 0 làm Skip âm");
+
+        await TradeTools.ListTrades("p1", _mediator.Object, http, CancellationToken.None, page: -5, pageSize: 100000);
+        (sent()!.Page, sent()!.PageSize).Should().Be((1, 100));
+    }
+
+    [Fact]
+    public async Task GetLastTradeActivity_SetsUserIdFromTheKey()
+    {
+        McpTestContext.Capture<LastTradeActivityDto, GetLastTradeActivityQuery>(_mediator, out var sent, new LastTradeActivityDto());
+
+        await TradeTools.GetLastTradeActivity(_mediator.Object, McpTestContext.WithUser("u-7"), CancellationToken.None);
+
+        sent()!.UserId.Should().Be("u-7");
     }
 }
