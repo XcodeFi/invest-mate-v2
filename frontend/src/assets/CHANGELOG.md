@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.141.1] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
+
+### Sửa lỗi
+
+- Tài liệu trợ giúp "Quản lý rủi ro" ghi cảnh báo drawdown ở mức trên 10% và trên 20%, nhưng thẻ sức khoẻ trên Risk Dashboard thực tế dùng **trên 8% (vàng) và trên 15% (đỏ)** theo **drawdown hiện tại**, còn mức trên 10% và trên 20% thuộc về **drawdown tối đa** (trang Rủi ro chi tiết và điểm sức khoẻ ở thanh trên). Tài liệu nay phân biệt hai loại drawdown và ghi đúng từng mức. Chỉ sửa tài liệu, ứng dụng không đổi.
+
+---
+
 ## [v2.141.0] — 2026-11-29 · Sàng lọc: chế độ "Thị trường giảm: chất lượng, P/E thấp hơn trung vị ngành"
 
 ### Thêm mới
