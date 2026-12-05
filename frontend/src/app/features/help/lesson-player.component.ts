@@ -1,0 +1,278 @@
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { marked } from 'marked';
+import { LessonService, LessonDto, LessonStepDto, LessonCompletionDto } from '../../core/services/lesson.service';
+import { TourService } from '../../core/services/tour.service';
+import { TOURS } from '../../shared/tour/tour-config';
+
+/**
+ * Mở tour của trang vừa chuyển tới. Trang mới thường còn đang tải dữ liệu nên mỏ neo đầu tiên chưa hiện:
+ * đợi tới khi nó hiện (hoặc hết hạn) rồi mới gọi `start`, nếu không tour báo "Trang chưa sẵn sàng".
+ * Chạy ngoài vòng đời component vì trình phát bị huỷ ngay khi chuyển trang. tourId lạ thì không làm gì.
+ */
+export function startTourWhenReady(
+  tours: TourService,
+  tourId: string,
+  opts: { intervalMs?: number; maxMs?: number } = {}
+): void {
+  const def = TOURS[tourId];
+  if (!def || def.steps.length === 0) return;
+  const intervalMs = opts.intervalMs ?? 200;
+  const maxMs = opts.maxMs ?? 3000;
+  const selector = `[data-tour="${def.steps[0].anchor}"]`;
+  const startedAt = Date.now();
+  const tick = () => {
+    const el = document.querySelector(selector);
+    const ready = el instanceof HTMLElement && el.getClientRects().length > 0;
+    if (ready || Date.now() - startedAt >= maxMs) {
+      tours.start(tourId);
+      return;
+    }
+    setTimeout(tick, intervalMs);
+  };
+  setTimeout(tick, intervalMs);
+}
+
+@Component({
+  selector: 'app-lesson-player',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  template: `
+    <div class="min-h-screen bg-gray-50">
+      <div class="max-w-2xl mx-auto px-4 sm:px-6 py-6">
+        <a routerLink="/help" class="inline-flex items-center min-h-[44px] text-sm text-blue-600 hover:text-blue-800">← Hướng dẫn và bài học</a>
+
+        <div *ngIf="loading" class="py-24 text-center text-sm text-gray-500">Đang tải bài học...</div>
+        <div *ngIf="error" class="py-24 text-center text-sm text-red-600">{{ error }}</div>
+
+        <div *ngIf="!loading && !error && !lesson" class="py-24 text-center">
+          <p class="text-gray-700 mb-4">Không tìm thấy bài học này.</p>
+          <a routerLink="/help" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Về danh sách bài học</a>
+        </div>
+
+        <ng-container *ngIf="lesson as l">
+          <h1 class="text-xl font-bold text-gray-900 mt-2 break-words" data-testid="lesson-title">{{ l.title }}</h1>
+
+          <!-- Màn kết thúc -->
+          <div *ngIf="finished" class="mt-6 bg-white rounded-lg border border-gray-200 p-6 text-center" data-testid="lesson-finish">
+            <ng-container *ngIf="completion">
+              <div class="text-3xl mb-2" aria-hidden="true">🎉</div>
+              <h2 class="text-lg font-semibold text-gray-900">Đã xong</h2>
+              <p class="text-sm text-gray-600 mt-2" *ngIf="completion.quizCount > 0">
+                {{ completion.firstTryCorrect ? 'Trả lời đúng ngay lần đầu mọi câu hỏi.' : 'Đã làm xong, có câu phải thử lại. Học lại lúc nào cũng được.' }}
+              </p>
+              <p class="text-sm text-gray-700 mt-2">Chuỗi ngày học: <strong>{{ completion.streak }}</strong> ngày</p>
+              <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+                <a *ngIf="completion.nextLessonId" [routerLink]="['/help/lessons', completion.nextLessonId]" data-testid="lesson-next-lesson"
+                  class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Bài tiếp theo</a>
+                <a routerLink="/help" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium">Về danh sách bài học</a>
+              </div>
+            </ng-container>
+            <ng-container *ngIf="!completion">
+              <p class="text-sm text-red-600" *ngIf="saveError">Chưa lưu được tiến độ. Kiểm tra mạng rồi thử lại.</p>
+              <p class="text-sm text-gray-500" *ngIf="saving">Đang lưu...</p>
+              <button *ngIf="saveError && !saving" type="button" (click)="save()" data-testid="lesson-retry-save"
+                class="mt-4 inline-flex items-center justify-center min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Lưu lại</button>
+            </ng-container>
+          </div>
+
+          <!-- Từng bước -->
+          <ng-container *ngIf="!finished && step as s">
+            <div class="mt-3 flex items-center gap-3">
+              <div class="flex-1 h-2 rounded-full bg-gray-200 overflow-hidden" role="progressbar" aria-label="Tiến độ bài học"
+                [attr.aria-valuenow]="index + 1" aria-valuemin="1" [attr.aria-valuemax]="l.steps.length">
+                <div class="h-full bg-blue-600" [style.width.%]="((index + 1) / l.steps.length) * 100"></div>
+              </div>
+              <span class="text-xs text-gray-500 whitespace-nowrap">{{ index + 1 }}/{{ l.steps.length }}</span>
+            </div>
+
+            <div class="mt-4 bg-white rounded-lg border border-gray-200 p-5 sm:p-6">
+              <!-- read -->
+              <div *ngIf="s.type === 'read'" data-testid="lesson-body" [innerHTML]="html(s.markdown)"
+                class="text-sm text-gray-700 break-words [&_p]:mb-3 [&_p]:leading-relaxed [&_strong]:font-semibold [&_strong]:text-gray-900 [&_code]:font-mono [&_code]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1"></div>
+
+              <!-- quiz -->
+              <div *ngIf="s.type === 'quiz'">
+                <p class="text-sm font-semibold text-gray-900 mb-3 break-words">{{ s.question }}</p>
+                <div class="space-y-2" role="group" aria-label="Các đáp án">
+                  <button *ngFor="let o of s.options; let i = index" type="button" (click)="pick(i)" [attr.data-testid]="'quiz-option-' + i"
+                    [disabled]="isSolved"
+                    class="w-full min-h-[44px] text-left px-4 py-2 rounded-lg border text-sm break-words transition-colors"
+                    [ngClass]="optionClass(i)">{{ o }}</button>
+                </div>
+                <div *ngIf="isSolved || wrongPick !== null" class="mt-4 text-sm rounded-lg border p-3" role="status"
+                  [ngClass]="isSolved ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'">
+                  <strong>{{ isSolved ? 'Chính xác.' : 'Chưa đúng, chọn lại nhé.' }}</strong>
+                  <span *ngIf="s.explain"> {{ s.explain }}</span>
+                </div>
+              </div>
+
+              <!-- try -->
+              <div *ngIf="s.type === 'try'" class="text-sm text-gray-700">
+                <p class="font-semibold text-gray-900 mb-2">Thử trên trang thật</p>
+                <p class="mb-4 leading-relaxed" *ngIf="isTourKnown(s)">Bấm nút bên dưới để mở trang <strong>{{ tourTitle(s) }}</strong>; hướng dẫn từng khu vực sẽ tự mở ở đó. Không bắt buộc, bấm Tiếp để bỏ qua.</p>
+                <p class="mb-4 leading-relaxed" *ngIf="!isTourKnown(s)">Mở trang tương ứng để xem cách áp dụng. Không bắt buộc, bấm Tiếp để bỏ qua.</p>
+                <button *ngIf="isTourKnown(s)" type="button" (click)="openTry(s)" data-testid="try-open"
+                  class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Mở trang và xem hướng dẫn</button>
+                <a *ngIf="!isTourKnown(s) && s.route" [routerLink]="s.route" data-testid="try-link"
+                  class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium">Mở trang</a>
+              </div>
+            </div>
+
+            <div class="mt-4 flex items-center justify-between gap-3">
+              <button type="button" (click)="back()" [disabled]="index === 0" data-testid="lesson-back"
+                class="min-h-[44px] px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">Quay lại</button>
+              <button type="button" (click)="next()" [disabled]="!canAdvance" data-testid="lesson-next"
+                class="min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">{{ isLast ? 'Hoàn thành' : 'Tiếp' }}</button>
+            </div>
+          </ng-container>
+        </ng-container>
+      </div>
+    </div>
+  `
+})
+export class LessonPlayerComponent implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly lessons = inject(LessonService);
+  private readonly tours = inject(TourService);
+  private sub?: Subscription;
+
+  loading = true;
+  error = '';
+  lesson: LessonDto | null = null;
+  index = 0;
+  finished = false;
+  saving = false;
+  saveError = false;
+  completion: LessonCompletionDto | null = null;
+
+  /** Có câu nào từng bị chọn sai chưa (kể cả khi sau đó đã chọn đúng): quyết định firstTryCorrect. */
+  private anyWrong = false;
+  private readonly solved = new Set<number>();
+  /** Đáp án sai đang hiện ở bước hiện tại (null = chưa chọn sai). */
+  wrongPick: number | null = null;
+
+  ngOnInit(): void {
+    this.sub = this.route.paramMap.subscribe(p => this.load(p.get('lessonId') ?? ''));
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  private load(id: string): void {
+    this.loading = true;
+    this.error = '';
+    this.lesson = null;
+    this.index = 0;
+    this.finished = false;
+    this.saving = false;
+    this.saveError = false;
+    this.completion = null;
+    this.anyWrong = false;
+    this.solved.clear();
+    this.wrongPick = null;
+    this.lessons.getOverview().subscribe({
+      next: o => {
+        this.lesson = o.lessons.find(l => l.id === id) ?? null;
+        this.loading = false;
+      },
+      error: () => {
+        this.error = 'Không tải được bài học. Kiểm tra mạng rồi mở lại trang.';
+        this.loading = false;
+      }
+    });
+  }
+
+  get step(): LessonStepDto | null {
+    return this.lesson?.steps[this.index] ?? null;
+  }
+
+  get isLast(): boolean {
+    return !!this.lesson && this.index === this.lesson.steps.length - 1;
+  }
+
+  get isSolved(): boolean {
+    return this.solved.has(this.index);
+  }
+
+  get canAdvance(): boolean {
+    return this.step?.type !== 'quiz' || this.isSolved;
+  }
+
+  html(md: string | null | undefined): string {
+    return marked.parse(md ?? '') as string;
+  }
+
+  optionClass(i: number): string {
+    const s = this.step;
+    if (this.isSolved && i === s?.answerIndex) return 'border-green-300 bg-green-50 text-green-800';
+    if (this.wrongPick === i) return 'border-red-300 bg-red-50 text-red-800';
+    return 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50';
+  }
+
+  pick(i: number): void {
+    const s = this.step;
+    if (!s || s.type !== 'quiz' || this.isSolved) return;
+    if (i === s.answerIndex) {
+      this.solved.add(this.index);
+      this.wrongPick = null;
+    } else {
+      this.anyWrong = true;
+      this.wrongPick = i;
+    }
+  }
+
+  next(): void {
+    if (!this.canAdvance || !this.lesson) return;
+    this.wrongPick = null;
+    if (this.isLast) {
+      this.finished = true;
+      this.save();
+    } else {
+      this.index++;
+    }
+  }
+
+  back(): void {
+    if (this.index === 0) return;
+    this.wrongPick = null;
+    this.index--;
+  }
+
+  save(): void {
+    if (!this.lesson || this.saving) return;
+    this.saving = true;
+    this.saveError = false;
+    this.lessons.complete(this.lesson.id, !this.anyWrong).subscribe({
+      next: c => {
+        this.completion = c;
+        this.saving = false;
+      },
+      error: () => {
+        this.saveError = true;
+        this.saving = false;
+      }
+    });
+  }
+
+  /** Chỉ mở tour khi tourId có trong TOURS; không thì bước chỉ hiện liên kết tới trang. */
+  isTourKnown(s: LessonStepDto): boolean {
+    return !!s.tourId && !!s.route && !!TOURS[s.tourId];
+  }
+
+  tourTitle(s: LessonStepDto): string {
+    return (s.tourId && TOURS[s.tourId]?.title) || (s.route ?? '');
+  }
+
+  openTry(s: LessonStepDto): void {
+    if (!this.isTourKnown(s)) return;
+    const tourId = s.tourId!;
+    this.router.navigateByUrl(s.route!).then(ok => {
+      if (ok) startTourWhenReady(this.tours, tourId);
+    });
+  }
+}

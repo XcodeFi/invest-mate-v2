@@ -1,0 +1,209 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+import { LessonPlayerComponent, startTourWhenReady } from './lesson-player.component';
+import { LessonService, LessonDto, LessonsOverviewDto } from '../../core/services/lesson.service';
+import { TourService } from '../../core/services/tour.service';
+import { TOURS } from '../../shared/tour/tour-config';
+
+function mk(over: Partial<LessonDto>): LessonDto {
+  return {
+    id: 'l1', topicId: 't', kind: 'concept', order: 1, title: 'Bài một', minutes: 3, quizCount: 1,
+    steps: [
+      { type: 'read', markdown: 'Đoạn **đầu**' },
+      { type: 'quiz', question: 'Chọn đúng?', options: ['Sai', 'Đúng'], answerIndex: 1, explain: 'Vì đúng.' },
+      { type: 'read', markdown: 'Đoạn cuối' }
+    ],
+    completed: false, completedAt: null, firstTryCorrect: null, attempts: 0, ...over
+  };
+}
+
+describe('LessonPlayerComponent', () => {
+  let fixture: ComponentFixture<LessonPlayerComponent>;
+  let el: HTMLElement;
+  let svc: jasmine.SpyObj<LessonService>;
+  let tours: jasmine.SpyObj<TourService>;
+  let router: Router;
+  let navSpy: jasmine.Spy;
+  const params$ = new BehaviorSubject<any>({ get: (_: string) => 'l1' });
+
+  function setup(lessons: LessonDto[], id = 'l1') {
+    params$.next({ get: () => id });
+    const overview: LessonsOverviewDto = { lessons, streak: 0, nextLessonId: null, completedCount: 0, totalCount: lessons.length };
+    svc.getOverview.and.returnValue(of(overview));
+    fixture = TestBed.createComponent(LessonPlayerComponent);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+  }
+  const q = (sel: string) => el.querySelector(sel) as HTMLElement | null;
+  const click = (sel: string) => { (q(sel) as HTMLElement).click(); fixture.detectChanges(); };
+  const text = () => el.textContent!.replace(/\s+/g, ' ');
+
+  beforeEach(() => {
+    svc = jasmine.createSpyObj('LessonService', ['getOverview', 'complete']);
+    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 3, nextLessonId: 'l2' }));
+    tours = jasmine.createSpyObj('TourService', ['start']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: LessonService, useValue: svc },
+        { provide: TourService, useValue: tours },
+        { provide: ActivatedRoute, useValue: { paramMap: params$ } }
+      ]
+    });
+    router = TestBed.inject(Router);
+    navSpy = spyOn(router, 'navigateByUrl').and.returnValue(Promise.resolve(true));
+  });
+
+  it('hiện bước đầu, Quay lại bị tắt, markdown được dựng', () => {
+    setup([mk({})]);
+    expect(text()).toContain('Bài một');
+    expect(text()).toContain('1/3');
+    expect(q('[data-testid="lesson-back"]')!.hasAttribute('disabled')).toBeTrue();
+    expect(q('[data-testid="lesson-body"] strong')!.textContent).toBe('đầu');
+  });
+
+  it('bài không có trong danh mục: báo không tìm thấy, có đường về /help', () => {
+    setup([mk({})], 'zzz');
+    expect(text()).toContain('Không tìm thấy bài học');
+    expect(q('a[href="/help"]')).not.toBeNull();
+  });
+
+  it('lỗi tải: hiện thông báo lỗi, không treo ở trạng thái đang tải', () => {
+    svc.getOverview.and.returnValue(throwError(() => new Error('x')));
+    fixture = TestBed.createComponent(LessonPlayerComponent);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(text()).toContain('Không tải được bài học');
+    expect(text()).not.toContain('Đang tải');
+  });
+
+  it('câu hỏi: Tiếp bị tắt tới khi chọn đúng; chọn sai hiện giải thích và cho thử lại', () => {
+    setup([mk({})]);
+    click('[data-testid="lesson-next"]');
+    expect(text()).toContain('Chọn đúng?');
+    expect(q('[data-testid="lesson-next"]')!.hasAttribute('disabled')).toBeTrue();
+    click('[data-testid="quiz-option-0"]');
+    expect(text()).toContain('Chưa đúng');
+    expect(text()).toContain('Vì đúng.');
+    expect(q('[data-testid="lesson-next"]')!.hasAttribute('disabled')).toBeTrue();
+    click('[data-testid="quiz-option-1"]');
+    expect(text()).toContain('Chính xác');
+    expect(q('[data-testid="lesson-next"]')!.hasAttribute('disabled')).toBeFalse();
+  });
+
+  it('Quay lại về bước trước và giữ nguyên kết quả câu hỏi đã trả lời đúng', () => {
+    setup([mk({})]);
+    click('[data-testid="lesson-next"]');
+    click('[data-testid="quiz-option-1"]');
+    click('[data-testid="lesson-back"]');
+    expect(text()).toContain('Đoạn');
+    click('[data-testid="lesson-next"]');
+    expect(q('[data-testid="lesson-next"]')!.hasAttribute('disabled')).toBeFalse();
+  });
+
+  function finish(wrongFirst: boolean) {
+    click('[data-testid="lesson-next"]');
+    if (wrongFirst) click('[data-testid="quiz-option-0"]');
+    click('[data-testid="quiz-option-1"]');
+    click('[data-testid="lesson-next"]');
+    click('[data-testid="lesson-next"]');
+  }
+
+  it('xong: gọi complete đúng một lần với firstTryCorrect=true khi không sai lần nào, hiện chuỗi và bài tiếp theo', () => {
+    setup([mk({}), mk({ id: 'l2', title: 'Bài hai' })]);
+    finish(false);
+    expect(svc.complete.calls.count()).toBe(1);
+    expect(svc.complete).toHaveBeenCalledWith('l1', true);
+    expect(text()).toContain('Đã xong');
+    expect(text()).toContain('3');
+    expect(q('[data-testid="lesson-next-lesson"]')!.getAttribute('href')).toBe('/help/lessons/l2');
+  });
+
+  it('một lần sai ở bất kỳ câu nào làm firstTryCorrect=false, dù sau đó đã chọn đúng', () => {
+    setup([mk({})]);
+    finish(true);
+    expect(svc.complete).toHaveBeenCalledWith('l1', false);
+  });
+
+  it('bài không có câu hỏi: firstTryCorrect=true', () => {
+    setup([mk({ quizCount: 0, steps: [{ type: 'read', markdown: 'chỉ đọc' }] })]);
+    click('[data-testid="lesson-next"]');
+    expect(svc.complete).toHaveBeenCalledWith('l1', true);
+  });
+
+  it('hết bài tiếp theo (nextLessonId rỗng): không hiện nút bài tiếp, có đường về /help', () => {
+    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null }));
+    setup([mk({})]);
+    finish(false);
+    expect(q('[data-testid="lesson-next-lesson"]')).toBeNull();
+    expect(q('a[href="/help"]')).not.toBeNull();
+  });
+
+  it('lỗi khi ghi hoàn thành: báo lỗi và cho thử ghi lại, không báo "Đã xong" giả', () => {
+    svc.complete.and.returnValue(throwError(() => new Error('500')));
+    setup([mk({})]);
+    finish(false);
+    expect(text()).toContain('Chưa lưu được');
+    expect(text()).not.toContain('Đã xong');
+    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null }));
+    click('[data-testid="lesson-retry-save"]');
+    expect(text()).toContain('Đã xong');
+  });
+
+  describe('bước try', () => {
+    const tryLesson = (tourId: string | null) => mk({
+      quizCount: 0,
+      steps: [{ type: 'try', tourId, route: '/trade-plan' }]
+    });
+
+    it('tourId có trong TOURS: chuyển trang rồi mở tour', async () => {
+      setup([tryLesson('trade-plan')]);
+      click('[data-testid="try-open"]');
+      await Promise.resolve();
+      expect(navSpy).toHaveBeenCalledWith('/trade-plan');
+    });
+
+    it('tourId KHÔNG có trong TOURS: chỉ có liên kết tới trang, không có nút mở tour, không gọi start', () => {
+      setup([tryLesson('khong-ton-tai')]);
+      expect(q('[data-testid="try-open"]')).toBeNull();
+      expect(q('a[data-testid="try-link"]')!.getAttribute('href')).toBe('/trade-plan');
+      expect(tours.start).not.toHaveBeenCalled();
+    });
+
+    it('bước try không có tourId: chỉ liên kết', () => {
+      setup([tryLesson(null)]);
+      expect(q('[data-testid="try-open"]')).toBeNull();
+      expect(q('a[data-testid="try-link"]')).not.toBeNull();
+    });
+  });
+});
+
+describe('startTourWhenReady', () => {
+  function fakeTours() { return jasmine.createSpyObj<TourService>('TourService', ['start']); }
+
+  it('đợi tới khi mỏ neo đầu tiên của tour hiện rồi mới gọi start', (done) => {
+    const tours = fakeTours();
+    startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 1000 });
+    expect(tours.start).not.toHaveBeenCalled();
+    setTimeout(() => {
+      const anchor = document.createElement('div');
+      anchor.setAttribute('data-tour', TOURS['trade-plan'].steps[0].anchor);
+      anchor.style.width = '10px'; anchor.style.height = '10px';
+      document.body.appendChild(anchor);
+      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); anchor.remove(); done(); }, 80);
+    }, 30);
+  });
+
+  it('hết hạn mà mỏ neo chưa hiện thì vẫn gọi start đúng một lần (để tour tự báo "trang chưa sẵn sàng")', (done) => {
+    const tours = fakeTours();
+    startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 50 });
+    setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); done(); }, 200);
+  });
+
+  it('tourId lạ: không gọi start', (done) => {
+    const tours = fakeTours();
+    startTourWhenReady(tours, 'khong-ton-tai', { intervalMs: 10, maxMs: 50 });
+    setTimeout(() => { expect(tours.start).not.toHaveBeenCalled(); done(); }, 120);
+  });
+});
