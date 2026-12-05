@@ -857,7 +857,8 @@ Ownership khóa theo `sub` = chủ khóa ở tầng handler. Tài liệu 5 nhóm
 | `/watchlist` | `WatchlistComponent` | Theo dõi cổ phiếu & tìm cơ hội giao dịch |
 | `/ai-settings` | `AiSettingsComponent` | Cấu hình AI đa nhà cung cấp (Claude/Gemini, API keys, model, usage) |
 | `/campaign-analytics` | `CampaignAnalyticsComponent` | Phân tích chiến dịch cross-plan: summary, so sánh, best/worst, lessons (P0.7) |
-| `/help` | `HelpComponent` | Hướng dẫn sử dụng: 8 chủ đề, full-text search tiếng Việt (không dấu), markdown rendering |
+| `/help` | `HelpComponent` | Hướng dẫn sử dụng: chủ đề, mục **Bài học** (tiến độ, chuỗi ngày, Học tiếp), full-text search tiếng Việt (không dấu), markdown rendering |
+| `/help/lessons/:lessonId` | `LessonPlayerComponent` | Trình phát bài học: từng bước đọc / câu hỏi / thử trên trang, màn "Đã xong" |
 | `/api-keys` | `ApiKeysComponent` | Quản lý khóa API cá nhân: danh sách, tạo mới (modal hiện token 1 lần), thu hồi |
 | `/company-dossier` | `CompanyDossierListComponent` | Danh sách hồ sơ công ty theo mã + badge trạng thái tươi |
 | `/company-dossier/:symbol` | `CompanyDossierDetailComponent` | Chi tiết hồ sơ, **hai chế độ**: mở ra là bản đọc (`DossierViewComponent`), bấm Sửa mới ra form. Kèm **Sao chép cho AI** (trợ lý không nối MCP), **Chia sẻ** (gửi cho tài khoản khác qua clipboard) và **Dán nội dung** (nhận cả hai nguồn) |
@@ -1883,7 +1884,7 @@ Lịch 2026 seed sẵn 12 phiên: 01/01; 16–20/02 (Tết Bính Ngọ); 27/04; 
 - **Backend (PR-1):** 10 bài khởi đầu trong danh mục JSON nhúng (`lessons.vi.json`): khái niệm (R và 1R; cắt lỗ đặt ở đâu; cỡ vị thế theo rủi ro; kỳ vọng EV; Kelly và một phần Kelly; kịch bản kết quả) và cách dùng ứng dụng (tạo kế hoạch giao dịch; đọc trang rủi ro; sàng lọc cổ phiếu; nhiệm vụ ngày). Mỗi bài có bước đọc, câu hỏi trắc nghiệm kèm lời giải và (bài ứng dụng) bước "Làm thử trên trang". Mọi con số và công thức trong bài khớp mã của ứng dụng.
 - **Tiến độ theo tài khoản trên máy chủ:** `GET /api/v1/lessons` (danh mục + tiến độ + chuỗi ngày + bài tiếp theo), `POST /api/v1/lessons/{id}/complete`. Chuỗi ngày = số ngày lịch Việt Nam liên tiếp có ít nhất một bài xong, tính đến hôm nay hoặc hôm qua. **Không có lời nhắc** và không có điểm số hay bảng xếp hạng.
 - **Trợ lý (MCP):** `get_learning_progress` (chỉ đọc) trả đã xong/tổng theo chủ đề, chuỗi ngày và bài tiếp theo. Không có công cụ ghi: hoàn thành bài cần người dùng tự trả lời trong giao diện.
-- **Chưa có giao diện người học:** mục "Bài học" ở /help và trình phát bài là PR-2 (sau khi tour trang FIFO #28 có mặt).
+- **Giao diện người học (PR-2):** mục **Bài học** ở đầu `/help` (đã xong/tổng, chuỗi ngày, nút "Học tiếp", danh sách bài; thẻ chủ đề ghi "Bài học x/y"; ẩn khi danh mục rỗng hoặc tải lỗi). Trình phát `/help/lessons/:lessonId` đi từng bước một màn hình, Tiếp/Quay lại; chọn sai hiện lời giải và cho chọn lại; bài chỉ ghi hoàn thành ở bước cuối, `firstTryCorrect` = không sai lần nào ở mọi câu. Bước "Thử trên trang thật": chuyển tới trang rồi mở tour (`TourService.start`, đợi mỏ neo đầu hiện tối đa 3 giây); `tourId` không có trong `TOURS` thì chỉ hiện liên kết tới trang. Lỗi ghi tiến độ thì báo và có nút "Lưu lại", không báo "Đã xong" giả. Mục "Bài học" trong chủ đề trợ giúp `bat-dau-su-dung`.
 
 ## Giao diện sáng/tối (2026-11-28)
 

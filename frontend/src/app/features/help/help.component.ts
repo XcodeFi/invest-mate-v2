@@ -7,6 +7,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Subject, forkJoin, of } from 'rxjs';
 import { debounceTime, catchError, takeUntil } from 'rxjs/operators';
 import { marked } from 'marked';
+import { LessonService, LessonsOverviewDto, topicProgress } from '../../core/services/lesson.service';
 
 interface GuideTopic {
   id: string;
@@ -80,13 +81,40 @@ interface SearchResult {
 
         <!-- Index View: Card Grid -->
         <div *ngIf="!loading && !error && !selectedTopic && searchQuery.length < 2">
+          <!-- Bài học -->
+          <section *ngIf="lessonsOverview as ov" class="bg-white rounded-lg border border-gray-200 p-4 sm:p-5 mb-6" data-testid="lessons-section" aria-labelledby="lessons-heading">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="lessons-heading" class="text-base font-semibold text-gray-900">🎓 Bài học</h2>
+                <p class="text-xs text-gray-500 mt-1">
+                  Đã xong {{ ov.completedCount }}/{{ ov.totalCount }} bài
+                  <span *ngIf="ov.streak > 0" class="text-amber-700"> · Chuỗi {{ ov.streak }} ngày</span>
+                </p>
+              </div>
+              <a *ngIf="ov.nextLessonId" [routerLink]="['/help/lessons', ov.nextLessonId]" data-testid="lessons-continue"
+                class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium">Học tiếp</a>
+            </div>
+            <ul class="mt-3 divide-y divide-gray-200">
+              <li *ngFor="let l of ov.lessons">
+                <a [routerLink]="['/help/lessons', l.id]" data-testid="lesson-link"
+                  class="flex items-center justify-between gap-3 min-h-[44px] py-2 text-sm text-gray-800 hover:text-blue-600">
+                  <span class="break-words min-w-0">{{ l.title }}</span>
+                  <span class="text-xs whitespace-nowrap" [ngClass]="l.completed ? 'text-green-700' : 'text-gray-500'">
+                    {{ l.completed ? '✓ Đã xong' : l.minutes + ' phút' }}
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </section>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             <button *ngFor="let topic of topics"
-              (click)="selectTopic(topic)"
+              (click)="selectTopic(topic)" data-testid="topic-card"
               class="bg-white rounded-lg border border-gray-200 p-4 text-left hover:shadow-md hover:border-blue-300 transition-all group">
               <div class="text-2xl mb-2">{{ topic.icon }}</div>
               <div class="font-semibold text-gray-900 group-hover:text-blue-600 text-sm">{{ topic.title }}</div>
               <div class="text-xs text-gray-500 mt-1 leading-relaxed">{{ topic.description }}</div>
+              <div *ngIf="progressOf(topic.id) as p" class="text-xs text-blue-700 mt-2">Bài học {{ p.done }}/{{ p.total }}</div>
             </button>
           </div>
         </div>
@@ -154,6 +182,7 @@ export class HelpComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   private sanitizer = inject(DomSanitizer);
   private route = inject(ActivatedRoute);
+  private lessons = inject(LessonService);
 
   topics: GuideTopic[] = [
     { id: 'bat-dau-su-dung', title: 'Bắt đầu sử dụng', description: 'Dashboard, màn tĩnh tâm, tạo danh mục, tổng quan ứng dụng', icon: '🚀', color: 'blue' },
@@ -175,6 +204,8 @@ export class HelpComponent implements OnInit, OnDestroy {
   selectedTopic: TopicContent | null = null;
   searchQuery = '';
   searchResults: SearchResult[] = [];
+  /** null khi chưa tải, tải lỗi hoặc danh mục rỗng: mục Bài học ẩn, phần hướng dẫn vẫn dùng được. */
+  lessonsOverview: LessonsOverviewDto | null = null;
   loading = true;
   error: string | null = null;
 
@@ -190,6 +221,16 @@ export class HelpComponent implements OnInit, OnDestroy {
       this.applyRequestedTopic();
     });
     this.loadAllTopics();
+    this.lessons.getOverview().pipe(takeUntil(this.destroy$)).subscribe({
+      next: o => (this.lessonsOverview = o.lessons.length > 0 ? o : null),
+      error: () => (this.lessonsOverview = null)
+    });
+  }
+
+  /** Tiến độ bài học của một chủ đề; null khi chủ đề chưa có bài nào (không hiện dòng tiến độ). */
+  progressOf(topicId: string): { done: number; total: number } | null {
+    const p = topicProgress(this.lessonsOverview?.lessons ?? [], topicId);
+    return p.total > 0 ? p : null;
   }
 
   private applyRequestedTopic(): void {

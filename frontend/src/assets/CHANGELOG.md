@@ -2,6 +2,20 @@
 
 ---
 
+## [v2.144.0] — 2026-12-06 · Bài học: giao diện học trong trang Hướng dẫn
+
+### Thêm mới
+
+- Mục **Bài học** ở đầu trang **Hướng dẫn**: số bài đã xong, chuỗi ngày học, nút **Học tiếp** và danh sách bài; mỗi thẻ chủ đề ghi tiến độ bài học của chủ đề đó.
+- **Trình phát bài** (`/help/lessons/…`): từng bước một màn hình (đọc, câu hỏi, thử trên trang thật), chọn sai có lời giải và được chọn lại, màn **Đã xong** kèm chuỗi ngày và bài tiếp theo. Có chế độ tối và vừa màn hình điện thoại.
+- Bước **Thử trên trang thật**: chuyển tới trang rồi mở hướng dẫn của trang đó (nếu trang có); không bắt buộc.
+
+### Lưu ý
+
+- Lỗi khi lưu tiến độ thì báo và cho lưu lại, không báo "Đã xong" giả. Không có lời nhắc học.
+
+---
+
 ## [v2.143.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
 
 ### Thêm mới
