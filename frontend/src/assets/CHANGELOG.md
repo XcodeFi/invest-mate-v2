@@ -2,6 +2,19 @@
 
 ---
 
+## [v2.142.0] — 2026-12-05 · Trợ lý AI đọc được ảnh chụp danh mục, chiến lược và back-test
+
+### Thêm mới
+
+- **11 công cụ MCP chỉ đọc**: `get_snapshot_at_date`, `get_snapshot_range`, `compare_snapshots`, `list_strategies`, `get_strategy`, `get_strategy_performance`, `compare_strategies`, `list_backtests`, `get_backtest`, `get_backtest_equity_curve`, `get_backtest_trades`. Dùng đúng truy vấn của các màn hình web nên số liệu khớp; chỉ xem được dữ liệu của chính bạn (id lạ hoặc của người khác cho kết quả rỗng/null hoặc bị từ chối).
+- Danh sách dài có trần để không tràn bộ nhớ của trợ lý: ảnh chụp trả tối đa 366 điểm gần nhất (mặc định 120), đường cong back-test tối đa 2000 điểm cuối (mặc định 250), lệnh mô phỏng tối đa 1000 (mặc định 200); kết quả luôn kèm `total` để biết có bị cắt không.
+
+### Lưu ý
+
+- Chạy back-test mới và tạo/sửa chiến lược chưa có công cụ (là thao tác ghi, thuộc đợt sau).
+
+---
+
 ## [v2.141.0] — 2026-11-29 · Sàng lọc: chế độ "Thị trường giảm: chất lượng, P/E thấp hơn trung vị ngành"
 
 ### Thêm mới
