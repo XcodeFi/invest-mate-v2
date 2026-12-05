@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.142.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
+## [v2.143.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
 
 ### Thêm mới
 
@@ -13,6 +13,18 @@
 ### Lưu ý
 
 - Chưa có giao diện học trong ứng dụng: mục "Bài học" ở trang Trợ giúp là bản sau.
+
+---
+
+## [v2.142.0] — 2026-12-05 · Nút Hướng dẫn: tour từng trang, bắt đầu với Kế hoạch giao dịch
+
+### Thêm mới
+
+- Nút **Hướng dẫn** ở đầu trang **Kế hoạch giao dịch**: mở tour 7 bước tô sáng từng khu vực (kế hoạch đã lưu, thiết lập, thoát lệnh, kỷ luật mua, tính vị thế, chỉ số, checklist) kèm lời giải thích. Chỉ mở khi bấm, đóng bằng Esc hoặc nút ×, có chế độ tối và vừa màn hình điện thoại.
+
+### Lưu ý
+
+- Khu vực chưa hiện trên trang thì bước đó được bỏ qua. Tour chỉ có trên giao diện, không có công cụ MCP.
 
 ---
 

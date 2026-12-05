@@ -517,3 +517,40 @@ html.dark :where(.bg-blue-50\/30) { background-color: rgb(var(--dm-blue-rgb) / 0
 html.dark :where(.border-blue-200\/60) { border-color: rgb(var(--dm-blue-rgb) / 0.35); }
 html.dark :where(.border-emerald-200\/60) { border-color: rgb(var(--dm-emerald-rgb) / 0.35); }
 html.dark .hover\:bg-blue-50\/30:hover { background-color: rgb(var(--dm-blue-rgb) / 0.14); }
+
+/* Tour hướng dẫn (driver.js): khung nổi dùng bề mặt tối, chữ và viền lấy từ bảng biến ở đầu file. */
+html.dark .driver-popover {
+  background-color: var(--dm-raised);
+  color: var(--dm-text);
+  box-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
+}
+html.dark .driver-popover-title,
+html.dark .driver-popover-description {
+  color: var(--dm-text);
+}
+html.dark .driver-popover-progress-text {
+  color: var(--dm-muted);
+}
+html.dark .driver-popover-close-btn {
+  color: var(--dm-text-2);
+}
+html.dark .driver-popover-close-btn:hover,
+html.dark .driver-popover-close-btn:focus-visible {
+  color: var(--dm-text);
+}
+html.dark .driver-popover-footer-btn {
+  background-color: var(--dm-raised-2);
+  color: var(--dm-text);
+  border-color: var(--dm-border-strong);
+}
+html.dark .driver-popover-footer-btn:hover,
+html.dark .driver-popover-footer-btn:focus-visible {
+  background-color: var(--dm-border);
+}
+html.dark .driver-popover-arrow {
+  border-color: var(--dm-raised);
+}
+html.dark .driver-popover-arrow-side-left { border-top-color: transparent; border-bottom-color: transparent; border-right-color: transparent; }
+html.dark .driver-popover-arrow-side-right { border-top-color: transparent; border-bottom-color: transparent; border-left-color: transparent; }
+html.dark .driver-popover-arrow-side-top { border-bottom-color: transparent; border-left-color: transparent; border-right-color: transparent; }
+html.dark .driver-popover-arrow-side-bottom { border-top-color: transparent; border-left-color: transparent; border-right-color: transparent; }
