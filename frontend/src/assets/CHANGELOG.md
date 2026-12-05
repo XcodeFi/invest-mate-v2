@@ -14,6 +14,14 @@
 
 ---
 
+## [v2.141.1] — 2026-12-05 · Sửa test đệm tín hiệu phụ thuộc đồng hồ thật
+
+### Sửa lỗi
+
+- Bảy test của dịch vụ setup Pullback và tỉ lệ nền chuyển đỏ từ 2026-12-01 vì kho đệm đo hạn theo đồng hồ thật còn test ghim ngày 2026-11-30. Test nay dùng kho đệm chạy theo đồng hồ giả. Không đổi mã chạy thật, người dùng không thấy khác biệt.
+
+---
+
 ## [v2.141.0] — 2026-11-29 · Sàng lọc: chế độ "Thị trường giảm: chất lượng, P/E thấp hơn trung vị ngành"
 
 ### Thêm mới
