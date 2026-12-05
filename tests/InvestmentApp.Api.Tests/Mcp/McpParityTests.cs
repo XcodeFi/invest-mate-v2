@@ -128,6 +128,10 @@ public class McpParityTests
         ["TradePlansController.GetEstimateCalibration"] = new[] { "get_estimate_calibration" },
         ["TradesController.CreateTrade"] = new[] { "create_trade" },
         ["TradesController.GetLastActivity"] = new[] { "get_last_trade_activity" },
+        ["FeesController.CalculateCustodyFees"] = new[] { "calculate_custody_fees" },
+        ["FeesController.CalculateTransferFees"] = new[] { "calculate_transfer_fees" },
+        ["AdvancedAnalyticsController.GetHouseholdPerformance"] = new[] { "get_household_performance" },
+        ["AdvancedAnalyticsController.GetBankRates"] = new[] { "get_bank_rates" },
         ["WatchlistsController.GetAll"] = new[] { "list_watchlists" },
         ["WatchlistsController.GetDetail"] = new[] { "get_watchlist" },
         ["WatchlistsController.Create"] = new[] { "create_watchlist" },
@@ -179,11 +183,9 @@ public class McpParityTests
         ["TradePlansController.UpdateReviewLessons"] = "human attestation: the user's own act",
     };
 
-    // Lát cắt: R1 trades, R2 history, R3 utilities (đọc, vòng này); W1..W6 ghi (backlog, chưa xây).
+    // Lát cắt: R1 trades, R2 history, R3 utilities (R3b còn: FeesController.GetFeeConfig, TemplatesController.GetTradePlanTemplates, cần thiết kế); W1..W6 ghi (backlog, chưa xây).
     private static readonly Dictionary<string, string> Pending = new()
     {
-        ["AdvancedAnalyticsController.GetHouseholdPerformance"] = "R3-utilities",
-        ["AdvancedAnalyticsController.GetBankRates"] = "R3-utilities",
         ["AlertsController.CreateAlertRule"] = "W1-alerts",
         ["AlertsController.UpdateAlertRule"] = "W1-alerts",
         ["AlertsController.MarkAsRead"] = "W1-alerts",
@@ -202,8 +204,6 @@ public class McpParityTests
         ["DailyRoutinesController.GetHistory"] = "R3-utilities",
         ["DailyRoutinesController.GetTemplates"] = "R3-utilities",
         ["DailyRoutinesController.GetSuggestedTemplate"] = "R3-utilities",
-        ["FeesController.CalculateCustodyFees"] = "R3-utilities",
-        ["FeesController.CalculateTransferFees"] = "R3-utilities",
         ["FeesController.GetFeeConfig"] = "R3-utilities",
         ["MarketDataController.GetBatchPrices"] = "R3-utilities",
         ["MarketDataController.GetMarketIndex"] = "R3-utilities",
@@ -331,7 +331,7 @@ public class McpParityTests
     public void Pending_count_is_pinned_so_closing_a_gap_is_deliberate()
     {
         // Mỗi PR thêm tool phải chuyển dòng Pending sang Covered VÀ hạ con số này; thêm dòng Pending mới cũng phải sửa nó.
-        Pending.Count.Should().Be(56, "34 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
+        Pending.Count.Should().Be(52, "30 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
     }
 
     [Fact]

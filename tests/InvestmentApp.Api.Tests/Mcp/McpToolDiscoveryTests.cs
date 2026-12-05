@@ -53,6 +53,8 @@ public class McpToolDiscoveryTests
         "get_estimate_calibration",
         // Định cỡ vị thế (dùng chung query với REST) và sự kiện quyền
         "calculate_position_size", "list_corporate_actions",
+        // Phí và hiệu suất hộ gia đình (FIFO #27 R3b)
+        "calculate_custody_fees", "calculate_transfer_fees", "get_household_performance", "get_bank_rates",
         // Lịch sử setup Pullback trên một mã (S1)
         "get_signal_setups",
         // Sàng lọc cổ phiếu toàn thị trường (ADR-0020)
@@ -125,12 +127,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_94_Tools()
+    public void Registers_All_98_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(94);
+        (ReadTools.Length + WriteTools.Length).Should().Be(98);
     }
 
     [Fact]
@@ -359,6 +361,12 @@ public class McpToolDiscoveryTests
         schema["calculate_position_size"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should()
             .Contain(new[] { "useHistory", "strategyId", "riskPercent", "maxPositionPercent", "atr", "winRate" });
         Required(schema["list_corporate_actions"]).Should().BeEmpty("symbol và portfolioId đều tuỳ chọn");
+        // FIFO #27 R3b
+        Required(schema["calculate_custody_fees"]).Should().BeEquivalentTo(new[] { "stockCount", "bondCount" });
+        Required(schema["calculate_transfer_fees"]).Should().BeEquivalentTo(new[] { "transferAmount" });
+        Required(schema["get_household_performance"]).Should().BeEmpty();
+        Required(schema["get_bank_rates"]).Should().BeEmpty();
+
         Required(schema["recompute_plan_review"]).Should().BeEquivalentTo(new[] { "planId" });
         Required(schema["get_signal_setups"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["get_mood_history"]).Should().BeEmpty("from và to đều tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");
