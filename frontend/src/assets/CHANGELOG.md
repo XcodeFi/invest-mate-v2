@@ -10,7 +10,7 @@
 
 ### Lưu ý
 
-- Bảng phí tham chiếu và mẫu kế hoạch của bạn chưa có công cụ (cần thiết kế riêng).
+- Bảng phí tham chiếu (văn bản tĩnh) và danh sách mẫu kế hoạch không có công cụ: phí đã tính bằng các công cụ calculate_*, mẫu kế hoạch chỉ soạn trên giao diện.
 
 ---
 

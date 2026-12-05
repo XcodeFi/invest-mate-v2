@@ -168,6 +168,8 @@ public class McpParityTests
         ["TemplatesController.GetStrategyTemplate"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
         ["TemplatesController.GetRiskProfileTemplates"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
         ["TemplatesController.GetRiskProfileTemplate"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
+        ["FeesController.GetFeeConfig"] = "static reference text in the controller; fees are computed by calculate_fees / calculate_custody_fees / calculate_transfer_fees",
+        ["TemplatesController.GetTradePlanTemplates"] = "trade-plan template authoring is UI-only (read half of the create/delete flow)",
         ["TemplatesController.CreateTradePlanTemplate"] = "template authoring is UI-only",
         ["TemplatesController.DeleteTradePlanTemplate"] = "irreversible: human-only",
         ["TradePlansController.DeleteTradePlan"] = "irreversible: human-only",
@@ -183,7 +185,7 @@ public class McpParityTests
         ["TradePlansController.UpdateReviewLessons"] = "human attestation: the user's own act",
     };
 
-    // Lát cắt: R1 trades, R2 history, R3 utilities (R3b còn: FeesController.GetFeeConfig, TemplatesController.GetTradePlanTemplates, cần thiết kế); W1..W6 ghi (backlog, chưa xây).
+    // Lát cắt: R1 trades, R2 history, R3 utilities (R3 đã xong); W1..W6 ghi (backlog, chưa xây).
     private static readonly Dictionary<string, string> Pending = new()
     {
         ["AlertsController.CreateAlertRule"] = "W1-alerts",
@@ -204,7 +206,6 @@ public class McpParityTests
         ["DailyRoutinesController.GetHistory"] = "R3-utilities",
         ["DailyRoutinesController.GetTemplates"] = "R3-utilities",
         ["DailyRoutinesController.GetSuggestedTemplate"] = "R3-utilities",
-        ["FeesController.GetFeeConfig"] = "R3-utilities",
         ["MarketDataController.GetBatchPrices"] = "R3-utilities",
         ["MarketDataController.GetMarketIndex"] = "R3-utilities",
         ["MarketDataController.GetStockDetail"] = "R3-utilities",
@@ -231,7 +232,6 @@ public class McpParityTests
         ["StrategiesController.LinkTrade"] = "W3-strategies-links",
         ["StrategiesController.GetPerformance"] = "R2-history",
         ["StrategiesController.CompareStrategies"] = "R2-history",
-        ["TemplatesController.GetTradePlanTemplates"] = "R3-utilities",
         ["TradePlansController.SaveScenarioTemplate"] = "W4-plan-leftovers",
         ["TradePlansController.AbortTradePlan"] = "W4-plan-leftovers",
         ["TradePlansController.ExecuteLot"] = "W4-plan-leftovers",
@@ -331,7 +331,7 @@ public class McpParityTests
     public void Pending_count_is_pinned_so_closing_a_gap_is_deliberate()
     {
         // Mỗi PR thêm tool phải chuyển dòng Pending sang Covered VÀ hạ con số này; thêm dòng Pending mới cũng phải sửa nó.
-        Pending.Count.Should().Be(52, "30 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
+        Pending.Count.Should().Be(50, "28 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
     }
 
     [Fact]
