@@ -19,7 +19,7 @@ export interface TourDef {
 const A = TOUR_ANCHORS;
 
 /**
- * Tour theo từng trang, mở CHỈ từ nút "Hướng dẫn" trên trang đó (không bao giờ tự bật).
+ * Tour theo từng trang, mở CHỈ từ nút "Hướng dẫn trang này" trên trang đó (không bao giờ tự bật).
  * Mỗi bước nói khu vực này làm gì và việc tiếp theo cần làm.
  */
 export const TOURS: Record<string, TourDef> = {

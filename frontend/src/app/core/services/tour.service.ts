@@ -24,7 +24,7 @@ export class TourService {
   private active: Driver | null = null;
 
   /**
-   * Mở tour của một trang. Chỉ gọi từ nút "Hướng dẫn" (không bao giờ tự bật).
+   * Mở tour của một trang. Chỉ gọi từ nút "Hướng dẫn trang này" (không bao giờ tự bật).
    * Bước nào mất mỏ neo hoặc đang ẩn thì bỏ qua (cảnh báo một lần); không còn bước nào thì báo "Trang chưa sẵn sàng".
    * Trả true khi tour thật sự mở. Đóng bằng Esc hoặc nút đóng; xong thì trả tiêu điểm về `opener`.
    */
@@ -48,7 +48,7 @@ export class TourService {
     });
 
     if (steps.length === 0) {
-      this.notifications.info('Hướng dẫn', 'Trang chưa sẵn sàng: hãy đợi dữ liệu tải xong rồi bấm Hướng dẫn lại.');
+      this.notifications.info('Hướng dẫn', 'Trang chưa sẵn sàng: hãy đợi dữ liệu tải xong rồi bấm Hướng dẫn trang này lại.');
       return false;
     }
 
