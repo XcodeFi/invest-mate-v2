@@ -278,6 +278,16 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
+    public void List_Trades_Description_Pins_The_Paged_Response_Shape()
+    {
+        // Agent đọc mô tả để biết hình dạng trả về; đổi tên trường trả về mà quên mô tả thì agent đọc sai.
+        var tool = Tools().Single(t => t.ProtocolTool.Name == "list_trades");
+
+        tool.ProtocolTool.Description.Should()
+            .Contain("có phân trang (items, totalCount, page, pageSize, totalPages)");
+    }
+
+    [Fact]
     public void Optional_Params_Are_Not_Required_In_Schema()
     {
         // Params with C# defaults must drop out of the schema's "required" array —

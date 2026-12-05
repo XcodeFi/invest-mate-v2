@@ -1893,3 +1893,7 @@ Lịch 2026 seed sẵn 12 phiên: 01/01; 16–20/02 (Tết Bính Ngọ); 27/04; 
 ## MCP đọc sổ lệnh và danh mục (FIFO #27 lát R1, 2026-12-05)
 
 Ba công cụ chỉ đọc (94 tool): `get_portfolio` (vốn ban đầu, dòng tiền ròng, vốn hiện tại, lệnh; null nếu không thuộc chủ khóa), `list_trades` (lệnh của một danh mục, mới nhất trước, lọc `symbol`/`tradeType`, phân trang `page` từ 1 và `pageSize` 1–100, mặc định 20; danh mục lạ cho danh sách rỗng) và `get_last_trade_activity` (ngày lệnh gần nhất và số ngày lịch VN, vắng mặt khi chưa có lệnh). Dùng đúng truy vấn của REST, chủ khóa lấy từ khóa API, không nhận userId từ đối số. `GET /trades/{id}` của REST hiện chỉ trả `{id}` (chưa có truy vấn) nên chưa có công cụ tương ứng.
+
+## Tour hướng dẫn theo trang (FIFO #28 PR-1, 2026-12-05, ADR-0029)
+
+Nút **Hướng dẫn** (`<app-tour-button tourId="...">`, ≥ 44px) ở đầu trang mở tour driver.js của trang đó; chỉ mở khi bấm, không bao giờ tự bật. Tour khai ở `shared/tour/tour-config.ts` (`TOURS`), mỏ neo là hằng số `TOUR_ANCHORS` gắn bằng `[attr.data-tour]`. Bước mất mỏ neo hoặc đang ẩn bị bỏ qua; không còn bước nào thì báo "Trang chưa sẵn sàng". PR-1: trang Kế hoạch giao dịch (7 bước). UI thuần: không có công cụ MCP (agent không bấm được hướng dẫn, chủ ý). Mục "Nút Hướng dẫn" trong chủ đề trợ giúp `bat-dau-su-dung`.
