@@ -2,11 +2,20 @@
 
 ---
 
-## [v2.141.2] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
+## [v2.141.3] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
 
 ### Sửa lỗi
 
 - Tài liệu trợ giúp "Quản lý rủi ro" ghi cảnh báo drawdown ở mức trên 10% và trên 20%, nhưng thẻ sức khoẻ trên Risk Dashboard thực tế dùng **trên 8% (vàng) và trên 15% (đỏ)** theo **drawdown hiện tại**, còn mức trên 10% và trên 20% thuộc về **drawdown tối đa** (trang Rủi ro chi tiết và điểm sức khoẻ ở thanh trên). Tài liệu nay phân biệt hai loại drawdown và ghi đúng từng mức. Chỉ sửa tài liệu, ứng dụng không đổi.
+
+---
+
+## [v2.141.2] — 2026-12-05 · Cổng đối chiếu REST với MCP (chỉ test và tài liệu)
+
+### Thay đổi
+
+- Thêm `McpParityTests`: mọi action REST của controller người dùng phải có tool MCP, hoặc nằm trong danh sách loại trừ kèm lý do, hoặc trong danh sách chờ kèm lát cắt PR. Tính năng mới không thể lặng lẽ bỏ qua bề mặt agent.
+- Không đổi hành vi ứng dụng; không có tool MCP mới.
 
 ---
 
