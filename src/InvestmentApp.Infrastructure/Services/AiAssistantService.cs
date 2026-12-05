@@ -249,7 +249,7 @@ Quy tắc bắt buộc:
                           $"{(r.IsBuy ? "MUA" : "BÁN")} | {r.Quantity:N0} | {r.Price:N0} | {r.GrossValue:N0} |");
 
         if (omitted > 0)
-            sb.AppendLine($"(còn {omitted} lệnh khác — gọi get_trades_by_portfolio để xem đủ)");
+            sb.AppendLine($"(còn {omitted} lệnh khác — gọi list_trades để xem đủ)");
 
         sb.Append("</recent_trades>");
         return sb.ToString();
@@ -342,7 +342,7 @@ Quy tắc bắt buộc:
              - Phân tích kỹ thuật, lịch sử giá: get_technical_analysis, get_stock_price_history
              - Kỷ luật, streak: get_discipline_score, get_discipline_streak
              - Dòng thời gian một mã: get_symbol_timeline
-             - Vị thế/lệnh đầy đủ: list_positions, get_trades_by_portfolio
+             - Vị thế/lệnh đầy đủ: list_positions, list_trades
            </drill_down>
            """;
 
