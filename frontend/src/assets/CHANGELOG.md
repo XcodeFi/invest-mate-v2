@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.144.0] — 2026-12-05 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
+
+### Thêm mới
+
+- Nút **Hướng dẫn** ở đầu ba trang nữa: **Quản lý rủi ro** (6 bước), **Sàng lọc cổ phiếu** (6 bước, nhắc kết quả không phải khuyến nghị và giới thiệu chế độ Thị trường giảm) và **Nhiệm vụ hàng ngày** (5 bước). Bước nào chưa hiện trên trang (ví dụ chưa có dữ liệu) được bỏ qua.
+
+---
+
 ## [v2.142.0] — 2026-12-05 · Nút Hướng dẫn: tour từng trang, bắt đầu với Kế hoạch giao dịch
 
 ### Thêm mới

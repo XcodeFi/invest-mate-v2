@@ -23,8 +23,8 @@ describe('tour-config: mỏ neo và route', () => {
     }
   });
 
-  it('has a tour for trade-plan, and the source list is not empty', () => {
-    expect(Object.keys(TOURS)).toContain('trade-plan');
+  it('has the four page tours, and the source list is not empty', () => {
+    expect(Object.keys(TOURS).sort()).toEqual(['daily-routine', 'risk-dashboard', 'screener', 'trade-plan']);
     expect(sources.size).toBe(Object.keys(TOURS).length);
   });
 
@@ -66,6 +66,13 @@ describe('tour-config: mỏ neo và route', () => {
 
   it('pages never hard-code a data-tour literal (use the constants)', () => {
     for (const [id, def] of Object.entries(TOURS)) expect(sources.get(def.page)).withContext(id).not.toMatch(/\sdata-tour="/);
+  });
+
+  it('the screener tour says it is not a recommendation and names the downturn mode', () => {
+    const text = TOURS['screener'].steps.map(s => `${s.title} ${s.body}`).join(' ');
+
+    expect(text).toContain('không phải khuyến nghị');
+    expect(text).toContain('Thị trường giảm');
   });
 
   it('every step has a Vietnamese title and body with diacritics', () => {

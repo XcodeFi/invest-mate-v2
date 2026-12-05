@@ -64,5 +64,111 @@ export const TOURS: Record<string, TourDef> = {
         body: 'Rà từng mục trước khi lưu. Mục màu nghiêm trọng chưa đạt nghĩa là nên chờ. Xong thì bấm Lưu ở cuối khối này.'
       }
     ]
+  },
+  'risk-dashboard': {
+    route: 'risk-dashboard',
+    page: 'features/risk-dashboard/risk-dashboard.component.ts',
+    title: 'Quản lý rủi ro',
+    steps: [
+      {
+        anchor: A.riskDashboard.portfolioSelect,
+        title: 'Chọn danh mục',
+        body: 'Mọi con số trên trang này tính cho một danh mục. Chọn danh mục để xem rủi ro; đổi danh mục thì toàn bộ trang tính lại.'
+      },
+      {
+        anchor: A.riskDashboard.health,
+        title: 'Sức khỏe rủi ro',
+        body: 'Tóm tắt xem danh mục có đang vượt giới hạn bạn đặt hay không. Có mục nào báo vượt thì xử lý mục đó trước khi mở thêm vị thế.'
+      },
+      {
+        anchor: A.riskDashboard.stopLoss,
+        title: 'Trạng thái cắt lỗ',
+        body: 'Cho biết bao nhiêu vị thế đã có mức cắt lỗ và vị thế nào đang sát mức đó. Vị thế chưa có cắt lỗ là việc cần làm tiếp theo: vào kế hoạch giao dịch để đặt.'
+      },
+      {
+        anchor: A.riskDashboard.budget,
+        title: 'Ngân sách rủi ro hôm nay',
+        body: 'Mức lỗ tối đa bạn cho phép trong ngày và phần đã dùng. Khi hết ngân sách, nên dừng mở lệnh mới đến hôm sau.'
+      },
+      {
+        anchor: A.riskDashboard.stress,
+        title: 'Mô phỏng stress test',
+        body: 'Ước tính danh mục mất bao nhiêu nếu VN-Index giảm mạnh, dựa trên beta ước tính. Đây là mô phỏng để chuẩn bị tinh thần, không phải dự báo.'
+      },
+      {
+        anchor: A.riskDashboard.profileSetup,
+        title: 'Thiết lập hồ sơ rủi ro',
+        body: 'Đặt các quy tắc cứng: rủi ro tối đa mỗi lệnh, tỷ trọng, số lệnh mỗi ngày. Kế hoạch giao dịch sẽ cảnh báo khi bạn vi phạm. Sửa xong bấm Lưu.'
+      }
+    ]
+  },
+  screener: {
+    route: 'screener',
+    page: 'features/screener/screener.component.ts',
+    title: 'Sàng lọc cổ phiếu',
+    steps: [
+      {
+        anchor: A.screener.criteria,
+        title: 'Tiêu chí',
+        body: 'Ngưỡng thanh khoản, giá, vốn hoá, ROE và xếp hạng sức mạnh. Mặc định đã hợp lý; chỉnh rồi bấm Sàng lọc. Kết quả là danh sách theo tiêu chí, không phải khuyến nghị mua.'
+      },
+      {
+        anchor: A.screener.preset,
+        title: 'Chế độ Thị trường giảm',
+        body: 'Một cú bấm đổi sang bộ tiêu chí khác: giữ lọc chất lượng, bỏ lọc xu hướng, thêm điều kiện P/E thấp hơn trung vị ngành. Chỉ áp dụng khi bạn bấm. Rẻ có thể rẻ hơn nữa, đây là danh sách theo dõi.'
+      },
+      {
+        anchor: A.screener.market,
+        title: 'Bối cảnh thị trường',
+        body: 'Trạng thái VN-Index hiện tại. Chỉ để bạn đối chiếu, không loại mã nào. Khi thị trường nghịch, dòng gợi ý chế độ Thị trường giảm sẽ hiện ở đây.'
+      },
+      {
+        anchor: A.screener.results,
+        title: 'Mã đạt tiêu chí',
+        body: 'Xếp theo bảng chữ cái, không có điểm số hay thứ hạng. Bấm một mã để xem so sánh với ngành. Muốn theo dõi mã nào thì thêm vào watchlist hoặc lập kế hoạch.'
+      },
+      {
+        anchor: A.screener.excluded,
+        title: 'Mã bị loại theo lý do',
+        body: 'Số mã bị loại ở từng bước và vì sao, để bạn biết tiêu chí nào đang chặn nhiều nhất. Nới tiêu chí đó nếu danh sách quá ngắn.'
+      },
+      {
+        anchor: A.screener.lookup,
+        title: 'Vì sao mã X không có?',
+        body: 'Nhập một mã để biết nó đạt hay bị loại và lý do cụ thể. Dùng khi bạn đang để mắt tới một mã mà không thấy trong danh sách.'
+      }
+    ]
+  },
+  'daily-routine': {
+    route: 'daily-routine',
+    page: 'features/daily-routine/daily-routine.component.ts',
+    title: 'Nhiệm vụ hàng ngày',
+    steps: [
+      {
+        anchor: A.dailyRoutine.templates,
+        title: 'Chọn mẫu nhiệm vụ',
+        body: 'Mỗi mẫu là một quy trình khác nhau (ngày thường, cuối tuần, thị trường giảm...). Hệ thống gợi ý mẫu hợp hôm nay; bạn vẫn đổi được.'
+      },
+      {
+        anchor: A.dailyRoutine.streak,
+        title: 'Chuỗi ngày kỷ luật',
+        body: 'Số ngày liên tiếp bạn hoàn thành các mục bắt buộc. Ngày không có lệnh vẫn tính nếu xong các mục bắt buộc.'
+      },
+      {
+        anchor: A.dailyRoutine.checklist,
+        title: 'Danh sách việc hôm nay',
+        body: 'Tự bạn tick từng mục sau khi làm xong. Mục có nút dẫn thẳng tới trang liên quan, và bạn có thể ghi chú cho từng mục.'
+      },
+      {
+        anchor: A.dailyRoutine.progress,
+        title: 'Tiến độ',
+        body: 'Phần trăm mục đã xong. Chuỗi ngày chỉ tăng khi mọi mục bắt buộc đã xong, nên hãy xem mục nào còn thiếu ở đây.'
+      },
+      {
+        anchor: A.dailyRoutine.history,
+        title: 'Lịch sử 30 ngày',
+        body: 'Những ngày bạn đã hoàn thành và bỏ lỡ. Nhìn mẫu hình để biết ngày nào trong tuần bạn hay bỏ quy trình.'
+      }
+    ]
   }
 };

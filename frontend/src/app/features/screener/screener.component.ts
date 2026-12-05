@@ -21,15 +21,21 @@ const MAX_SELECTION = 30;
  * Sàng lọc cổ phiếu toàn thị trường (ADR-0020). Danh sách thoả tiêu chí, KHÔNG phải khuyến nghị: không có điểm số, mặc định xếp theo bảng chữ cái,
  * người dùng tự sắp theo cột nào cũng được. Mọi chuỗi từ server (lý do, ghi chú) chỉ hiển thị dạng văn bản (nội suy Angular), không bao giờ là HTML.
  */
+import { TOUR_ANCHORS } from '../../shared/tour/tour-anchors';
+import { TourButtonComponent } from '../../shared/tour/tour-button.component';
+
 @Component({
   selector: 'app-screener',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, UppercaseDirective, SymbolLinkDirective, ValuationCardComponent],
+  imports: [TourButtonComponent, CommonModule, FormsModule, RouterLink, UppercaseDirective, SymbolLinkDirective, ValuationCardComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
         <h1 class="text-2xl font-bold text-gray-800">Sàng lọc cổ phiếu</h1>
-        <a routerLink="/market-data" class="text-sm text-blue-600 underline">← Dữ liệu Thị trường</a>
+        <div class="flex items-center gap-3">
+          <app-tour-button tourId="screener"></app-tour-button>
+          <a routerLink="/market-data" class="text-sm text-blue-600 underline">← Dữ liệu Thị trường</a>
+        </div>
       </div>
       <p class="text-sm text-gray-600 mb-4" data-testid="screener-intro">
         Quét toàn thị trường theo tiêu chí: loại mã thuộc diện đặc biệt hoặc sắp hủy niêm yết của HOSE, thanh khoản thấp, giá thấp, vốn hoá nhỏ;
@@ -40,7 +46,7 @@ const MAX_SELECTION = 30;
       <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-4" data-testid="screener-disclaimer">{{ disclaimer }}</p>
 
       <!-- Tiêu chí -->
-      <div class="bg-white rounded-lg shadow p-4 mb-4">
+      <div [attr.data-tour]="TOUR_ANCHORS.screener.criteria" class="bg-white rounded-lg shadow p-4 mb-4">
         <div class="flex flex-wrap items-center gap-4 mb-3">
           <span class="text-sm font-medium text-gray-700">Sàn:</span>
           <label class="text-sm"><input type="checkbox" data-testid="screener-floor-hose" [(ngModel)]="floorHose" class="mr-1">HOSE</label>
@@ -73,7 +79,7 @@ const MAX_SELECTION = 30;
       </div>
 
       <!-- Chế độ: thị trường giảm, săn hàng chất lượng giá rẻ (một cú bấm, không tự áp dụng) -->
-      <div class="bg-white rounded-lg shadow p-4 mb-4 text-sm text-gray-700" data-testid="screener-preset-block">
+      <div [attr.data-tour]="TOUR_ANCHORS.screener.preset" class="bg-white rounded-lg shadow p-4 mb-4 text-sm text-gray-700" data-testid="screener-preset-block">
         <div class="flex flex-wrap items-center gap-3">
           <button *ngIf="!presetActive" type="button" data-testid="screener-preset-downturn" (click)="usePreset()" [disabled]="loading"
             class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg font-medium disabled:opacity-50">
@@ -103,7 +109,7 @@ const MAX_SELECTION = 30;
 
       <ng-container *ngIf="result && result.status !== 'unavailable'">
         <!-- Bối cảnh VN-Index: chỉ hiển thị, không loại mã -->
-        <div *ngIf="result.marketContext as mc" class="rounded-lg border px-4 py-3 mb-4 text-sm" data-testid="screener-market"
+        <div *ngIf="result.marketContext as mc" [attr.data-tour]="TOUR_ANCHORS.screener.market" class="rounded-lg border px-4 py-3 mb-4 text-sm" data-testid="screener-market"
           [ngClass]="marketBoxClass(mc)">
           <ng-container *ngIf="mc.available; else noIndex">
             <div class="flex flex-wrap items-baseline gap-x-2">
@@ -136,7 +142,7 @@ const MAX_SELECTION = 30;
         </p>
 
         <!-- Danh sách đạt -->
-        <div class="bg-white rounded-lg shadow p-4 mb-4">
+        <div [attr.data-tour]="TOUR_ANCHORS.screener.results" class="bg-white rounded-lg shadow p-4 mb-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 class="text-lg font-semibold text-gray-700">Mã đạt tiêu chí</h2>
             <div class="flex flex-wrap items-center gap-2">
@@ -240,7 +246,7 @@ const MAX_SELECTION = 30;
         </div>
 
         <!-- Số mã bị loại -->
-        <div class="bg-white rounded-lg shadow p-4 mb-4">
+        <div [attr.data-tour]="TOUR_ANCHORS.screener.excluded" class="bg-white rounded-lg shadow p-4 mb-4">
           <h2 class="text-lg font-semibold text-gray-700 mb-2">Mã bị loại theo lý do</h2>
           <ul class="text-sm text-gray-700 grid grid-cols-1 md:grid-cols-2 gap-x-6">
             <li *ngFor="let c of excludedCountList" data-testid="screener-excluded-count">{{ c.reason }}: {{ c.count }}</li>
@@ -276,7 +282,7 @@ const MAX_SELECTION = 30;
       </ng-container>
 
       <!-- Vì sao mã X không có? -->
-      <div class="bg-white rounded-lg shadow p-4 mb-6">
+      <div [attr.data-tour]="TOUR_ANCHORS.screener.lookup" class="bg-white rounded-lg shadow p-4 mb-6">
         <h2 class="text-lg font-semibold text-gray-700 mb-2">Vì sao mã X không có?</h2>
         <div class="flex gap-3">
           <input type="text" data-testid="screener-lookup-input" [(ngModel)]="lookupSymbol" appUppercase placeholder="Nhập một mã, ví dụ FPT"
@@ -291,6 +297,8 @@ const MAX_SELECTION = 30;
   `
 })
 export class ScreenerComponent implements OnInit {
+  /** Mỏ neo tour hướng dẫn: mẫu gắn qua [attr.data-tour], tour-config.spec kiểm đủ. */
+  readonly TOUR_ANCHORS = TOUR_ANCHORS;
   readonly disclaimer = DISCLAIMER;
   readonly maxSelection = MAX_SELECTION;
   readonly industryNote = INDUSTRY_NOTE;
