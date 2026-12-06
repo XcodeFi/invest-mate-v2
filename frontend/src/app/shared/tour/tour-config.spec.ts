@@ -12,6 +12,8 @@ describe('tour-config: mỏ neo và route', () => {
   for (const [page, anchors] of Object.entries(TOUR_ANCHORS))
     for (const [name, value] of Object.entries(anchors)) flat.push({ expr: `TOUR_ANCHORS.${page}.${name}`, value });
   const sources = new Map<string, string>();
+  /** Số chỗ gắn một mỏ neo: `[attr.data-tour]="expr"` trên phần tử, hoặc `[tourAnchor]="expr"` truyền cho vỏ toàn màn hình (vỏ đặt data-tour lên nút bên trong nó). */
+  const bindCount = (src: string, expr: string) => src.split(`[attr.data-tour]="${expr}"`).length - 1 + src.split(`[tourAnchor]="${expr}"`).length - 1;
 
   beforeAll(async () => {
     for (const def of Object.values(TOURS)) {
@@ -58,7 +60,7 @@ describe('tour-config: mỏ neo và route', () => {
       const src = sources.get(def.page)!;
       for (const s of def.steps) {
         const expr = flat.find(f => f.value === s.anchor)!.expr;
-        expect(src).withContext(`tour ${id}: mỏ neo ${s.anchor} không còn được gắn trong ${def.page}`).toContain(`[attr.data-tour]="${expr}"`);
+        expect(bindCount(src, expr)).withContext(`tour ${id}: mỏ neo ${s.anchor} không còn được gắn trong ${def.page}`).toBeGreaterThan(0);
       }
     }
   });
@@ -69,7 +71,7 @@ describe('tour-config: mỏ neo và route', () => {
       expect(src).withContext(id).toContain('readonly TOUR_ANCHORS = TOUR_ANCHORS');
       for (const s of def.steps) {
         const expr = flat.find(f => f.value === s.anchor)!.expr;
-        expect(src.split(`[attr.data-tour]="${expr}"`).length - 1).withContext(`${id}: ${expr}`).toBe(1);
+        expect(bindCount(src, expr)).withContext(`${id}: ${expr}`).toBe(1);
       }
     }
   });
@@ -142,10 +144,12 @@ describe('tour-config: mỏ neo và route', () => {
     expect(def.route).toBe('symbol-timeline/:symbol');
     expect(def.steps.map(s => s.anchor)).toEqual([
       TOUR_ANCHORS.symbolTimeline.range, TOUR_ANCHORS.symbolTimeline.groupBar, TOUR_ANCHORS.symbolTimeline.chart,
-      TOUR_ANCHORS.symbolTimeline.compareToggle, TOUR_ANCHORS.symbolTimeline.compareCard
+      TOUR_ANCHORS.symbolTimeline.fullscreen, TOUR_ANCHORS.symbolTimeline.compareToggle, TOUR_ANCHORS.symbolTimeline.compareCard
     ]);
     const step = (anchor: string) => def.steps.find(s => s.anchor === anchor)!;
     expect(step(TOUR_ANCHORS.symbolTimeline.compareToggle).title).toBe('So với VN-Index');
+    expect(step(TOUR_ANCHORS.symbolTimeline.fullscreen).title).toBe('Toàn màn hình');
+    expect(stepBody('symbol-timeline', TOUR_ANCHORS.symbolTimeline.fullscreen)).toContain('Cách đọc');
     expect(stepBody('symbol-timeline', TOUR_ANCHORS.symbolTimeline.compareToggle)).toContain('%');
     expect(step(TOUR_ANCHORS.symbolTimeline.compareCard).title).toContain('So với thị trường');
     expect(stepBody('symbol-timeline', TOUR_ANCHORS.symbolTimeline.compareCard)).toContain('không phải khuyến nghị');

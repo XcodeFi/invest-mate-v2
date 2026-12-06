@@ -925,6 +925,54 @@ describe('IndicatorChartComponent', () => {
     });
   });
 
+  describe('totalHeight: đổi chiều cao không dựng lại biểu đồ (toàn màn hình)', () => {
+    const heightsOf = () => Array.from(containers()).map(c => parseInt((c as HTMLElement).style.height, 10));
+
+    it('đổi totalHeight giữ nguyên các instance chart và khoảng nhìn, chỉ đổi chiều cao', () => {
+      setInputs(layers(['RSI', 'MACD']));
+      const before = [...(component as any).charts];
+      const axis = before[before.length - 1];
+      axis.timeScale().setVisibleLogicalRange({ from: 5, to: 25 });
+      const range = axis.timeScale().getVisibleLogicalRange();
+      const normal = heightsOf();
+
+      fixture.componentRef.setInput('totalHeight', 800);
+      fixture.detectChanges();
+
+      expect((component as any).charts).toEqual(before);
+      (component as any).charts.forEach((c: any, i: number) => expect(c).toBe(before[i]));
+      expect(axis.timeScale().getVisibleLogicalRange()).toEqual(range);
+      const big = heightsOf();
+      expect(big[0]).toBeGreaterThan(normal[0]);
+      expect(big.reduce((a, b) => a + b, 0)).toBeGreaterThan(normal.reduce((a, b) => a + b, 0));
+    });
+
+    it('đưa totalHeight về null thì trả đúng chiều cao thường, vẫn không dựng lại', () => {
+      setInputs(layers(['RSI', 'MACD']));
+      const normal = heightsOf();
+      const before = [...(component as any).charts];
+
+      fixture.componentRef.setInput('totalHeight', 800);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('totalHeight', null);
+      fixture.detectChanges();
+
+      expect(heightsOf()).toEqual(normal);
+      (component as any).charts.forEach((c: any, i: number) => expect(c).toBe(before[i]));
+    });
+
+    it('đổi lớp chỉ báo khi đang ở chế độ lớn vẫn dựng với chiều cao lớn', () => {
+      fixture.componentRef.setInput('totalHeight', 800);
+      setInputs(layers(['RSI']));
+      const big = heightsOf();
+
+      setInputs(layers(['RSI', 'MACD']));
+
+      expect(heightsOf()[0]).toBeGreaterThan(300);
+      expect(big[0]).toBeGreaterThan(300);
+    });
+  });
+
   describe('focusDate: đưa khoảng nhìn tới một ngày', () => {
     const visible = () => {
       const charts = (component as any).charts as { timeScale: () => { getVisibleLogicalRange: () => { from: number; to: number } | null } }[];

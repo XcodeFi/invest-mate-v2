@@ -120,6 +120,15 @@ Bấm một **nút nhóm** trên thanh ngay phía trên biểu đồ (🎯 Tổn
 - Nếu hiện "Không tải được dữ liệu biểu đồ" thì các thẻ vẫn dùng bình thường; bấm lại tên nhóm để thử tải lại.
 - Đổi sang mã khác thì biểu đồ trở về trạng thái chưa chọn nhóm.
 
+### ⛶ Toàn màn hình, kèm Cách đọc bên cạnh
+
+Nút **Toàn màn hình** cạnh thanh nhóm phóng biểu đồ ra kín màn hình. Đây vẫn là **chính biểu đồ đó**, không tải lại dữ liệu: mức thu phóng, phần so sánh với VN-Index và các mốc được giữ nguyên.
+
+- **Khung Cách đọc** theo **nhóm đang chọn**: bên phải biểu đồ trên màn hình rộng (có nút **Ẩn/Hiện cách đọc** để dành chỗ cho biểu đồ), còn trên màn hình hẹp (điện thoại) là **ngăn kéo phía dưới**, mặc định thu gọn, bấm **Cách đọc** để mở. Đổi nhóm ngay trong chế độ này thì Cách đọc đổi theo, kèm dòng "Đọc nhanh hiện tại".
+- Thanh chọn nhóm vẫn nằm trên biểu đồ; trang bên dưới không cuộn được khi đang phóng to.
+- Bấm **Thu nhỏ** (hoặc phím **Esc**) để quay lại đúng chỗ đang xem. Khi đang chạy hướng dẫn từng bước thì Esc thuộc về hướng dẫn, không đóng biểu đồ.
+- Có ở trang **Thị trường** và trang **Dòng thời gian** của mã (ở trang VN-Index, tiêu đề là "VN-Index").
+
 ### 🎯 Tổng hợp trên biểu đồ
 
 Khi bấm nhóm **🎯 Tổng hợp**, biểu đồ vẽ ba đường ngang đứt nét theo gợi ý giao dịch: **Giá vào** (xanh dương), **Cắt lỗ** (đỏ), **Chốt lời** (xanh lá).

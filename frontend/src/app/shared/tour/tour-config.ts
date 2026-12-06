@@ -201,6 +201,11 @@ export const TOURS: Record<string, TourDef> = {
         body: 'Giá của mã kèm các mốc T (giao dịch), J (nhật ký), E (sự kiện). Trỏ chuột vào một phiên có mốc để xem chi tiết.'
       },
       {
+        anchor: A.symbolTimeline.fullscreen,
+        title: 'Toàn màn hình',
+        body: 'Phóng biểu đồ ra kín màn hình để xem kỹ hơn; khung Cách đọc của nhóm chỉ báo đang chọn nằm bên phải (trên màn hình hẹp là ngăn kéo phía dưới), đổi nhóm thì Cách đọc đổi theo. Biểu đồ giữ nguyên mức thu phóng và phần so sánh; bấm Thu nhỏ hoặc Esc để quay lại.'
+      },
+      {
         anchor: A.symbolTimeline.compareToggle,
         title: 'So với VN-Index',
         body: 'Bật để vẽ thêm đường VN-Index lên cùng biểu đồ. Cả hai đường đổi sang % thay đổi từ phiên đầu của khoảng đang xem, nên so được mã với thị trường trên một trục. Dưới biểu đồ có thêm ngăn sức mạnh tương đối: 100 là phiên đầu khoảng, lên trên 100 là mã đi mạnh hơn VN-Index kể từ đó. Mã VN-Index thì không có nút này.'

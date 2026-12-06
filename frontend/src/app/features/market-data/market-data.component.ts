@@ -17,6 +17,7 @@ import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
 import { UppercaseDirective } from '../../shared/directives/uppercase.directive';
 import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
 import { ChartFocusRequest, IndicatorChartComponent } from '../../shared/components/indicator-chart/indicator-chart.component';
+import { ChartFullscreenComponent } from '../../shared/components/chart-fullscreen/chart-fullscreen.component';
 import { GroupLayers, IndicatorChartCandles, IndicatorChartMarker } from '../../shared/components/indicator-chart/indicator-chart.types';
 import { buildGroupLayers, TaGroup } from '../../shared/indicators/ta-group-layers';
 import { firstStarredGroup } from '../../shared/indicators/ta-group-stars';
@@ -50,7 +51,7 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
 @Component({
   selector: 'app-market-data',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, VndCurrencyPipe, UppercaseDirective, AiChatPanelComponent, IndicatorChartComponent,
+  imports: [ChartFullscreenComponent, CommonModule, FormsModule, RouterLink, VndCurrencyPipe, UppercaseDirective, AiChatPanelComponent, IndicatorChartComponent,
     SignalSetupsPanelComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent, VnIndexPanelComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
@@ -250,17 +251,19 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
 
         <!-- Thanh chọn nhóm + biểu đồ chỉ báo của nhóm đang chọn (chuỗi tải khi bấm nhóm lần đầu).
              chỉ dính khi màn hình rộng ≥1024 VÀ cao ≥800 (laptop thấp thì khối dính chiếm hết màn hình); header là z-50 nên z-40. -->
-        <div class="mb-4 bg-white pb-2 ta-chart-sticky" data-testid="ta-chart-area">
-          <app-indicator-group-bar [selected]="selectedGroup" (groupToggle)="toggleGroup($event)"></app-indicator-group-bar>
+        <div class="mb-4 bg-white pb-2" [class.ta-chart-sticky]="!fs.open()" data-testid="ta-chart-area">
+          <app-chart-fullscreen #fs [title]="analysis.symbol" [group]="currentSeries ? selectedGroup : null" [readNowLines]="readNowLines">
+          <app-indicator-group-bar chartToolbar [selected]="selectedGroup" (groupToggle)="toggleGroup($event)"></app-indicator-group-bar>
           @if (chartLoading) {
             <div class="text-sm text-gray-500 py-8 text-center" data-testid="ta-chart-loading">Đang tải biểu đồ...</div>
           } @else if (chartError) {
             <div role="alert" class="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2" data-testid="ta-chart-error">{{ chartError }}</div>
           } @else if (currentSeries) {
-            <app-indicator-chart [dates]="currentSeries.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="trapMarkers" [focusDate]="chartFocusDate"></app-indicator-chart>
+            <app-indicator-chart [dates]="currentSeries.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="trapMarkers" [focusDate]="chartFocusDate" [totalHeight]="fs.chartHeight()"></app-indicator-chart>
           } @else {
             <p class="text-xs text-gray-500" data-testid="ta-chart-hint">Chọn nhóm để xem biểu đồ</p>
           }
+          </app-chart-fullscreen>
         </div>
 
         <!-- Ghi chú chất lượng giá và khối Cách đọc: nằm NGOÀI khối dính để không làm khối dính cao thêm -->

@@ -152,6 +152,26 @@ describe('TourService', () => {
     expect(destroys).toBe(0);
     expect(drives).toBe(2);
   });
+
+  it('stop: huỷ tour đang chạy (isActive về false) và không làm gì khi không có tour', () => {
+    expect(() => service.stop()).not.toThrow();
+    anchors().forEach(a => addAnchor(a));
+    service.start('trade-plan');
+    expect(service.isActive).toBeTrue();
+    service.stop();
+    expect(service.isActive).toBeFalse();
+    expect(destroys).toBe(1);
+  });
+
+  it('isActive: false trước khi mở, true khi một tour đang chạy, false lại sau khi đóng (để lớp phủ toàn màn hình biết có nên nhận Esc)', () => {
+    anchors().forEach(a => addAnchor(a));
+
+    expect(service.isActive).toBeFalse();
+    service.start('trade-plan');
+    expect(service.isActive).toBeTrue();
+    configs[0].onDestroyed!(undefined, undefined as never, undefined as never);
+    expect(service.isActive).toBeFalse();
+  });
 });
 
 /** Khung thật: driver.js thật, CSS thật (driver.css + tour.css + dark-theme.css từ angular.json), đo chữ/nền của khung nổi ở cả hai chế độ. */
