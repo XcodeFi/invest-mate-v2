@@ -283,6 +283,8 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
 
   planId: string | null = null;
   lotNumber: number | null = null;
+  /** Hướng của kế hoạch (người gọi biết): lệnh BÁN chỉ gắn kế hoạch BÁN; bán từ kế hoạch Mua chưa có đường gắn (E1b). */
+  planDirection: string | null = null;
 
   // Position info for sell validation
   positionInfo: PositionPnL | null = null;
@@ -358,6 +360,7 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
     const params = this.route.snapshot.queryParams;
     this.planId = params['planId'] || null;
     this.lotNumber = params['lotNumber'] ? +params['lotNumber'] : null;
+    this.planDirection = params['planDirection'] || null;
     if (params['symbol']) this.form.symbol = params['symbol'];
     if (params['direction']) this.form.tradeType = isSellTrade(params['direction']) ? TradeType.SELL : TradeType.BUY;
     if (params['price']) this.form.price = +params['price'];
@@ -595,6 +598,10 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
 
     this.isSubmitting = true;
 
+    // Bán mà kế hoạch không phải kế hoạch BÁN (hoặc chưa rõ hướng): tạo lệnh không gắn kế hoạch, như trước E1. Gắn vào kế hoạch Mua
+    // là "lần thoát" cần số lượng đang giữ hợp lệ và server từ chối khi không có — chưa có giao diện chọn kế hoạch cho việc đó (E1b).
+    const planIdToSend = this.form.tradeType === TradeType.SELL && this.planDirection?.toLowerCase() !== 'sell' ? null : this.planId;
+
     const payload: CreateTradeRequest = {
       portfolioId: this.form.portfolioId,
       symbol: this.form.symbol.toUpperCase(),
@@ -607,8 +614,8 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
       tax: this.feeCalculation.breakdown.tax,
       tradeDate: this.form.tradeDate || undefined,
       // Một lời gọi: server ghi lệnh VÀ chuyển kế hoạch (hoặc từ chối, không ghi gì). Không còn lời gọi nối tiếp bỏ qua lỗi.
-      planId: this.planId || undefined,
-      lotNumber: this.planId && this.lotNumber ? this.lotNumber : undefined
+      planId: planIdToSend || undefined,
+      lotNumber: planIdToSend && this.lotNumber ? this.lotNumber : undefined
     };
 
     this.tradeService.create(payload).subscribe({

@@ -148,6 +148,7 @@ public class CreateTradeCommandHandler : IRequestHandler<CreateTradeCommand, str
                 request.Tax,
                 request.PlanId,
                 request.LotNumber,
+                request.ExitLevel,
                 Source = request.Origin ?? "USER"
             }
         }, cancellationToken);

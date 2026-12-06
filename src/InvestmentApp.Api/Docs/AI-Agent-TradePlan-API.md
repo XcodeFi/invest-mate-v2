@@ -1,4 +1,4 @@
-﻿# Invest Mate — AI Agent API (Trade Plan)
+# Invest Mate — AI Agent API (Trade Plan)
 
 Tài liệu authoritative cho Claude. Base URL và `X-Api-Key` do NPU cấp lúc gọi (không có ở đây).
 Trước MỌI ghi: tóm tắt một dòng, chờ người dùng "chốt" trong chat, rồi mới gọi.

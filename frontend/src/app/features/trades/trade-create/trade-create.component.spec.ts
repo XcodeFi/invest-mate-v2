@@ -535,8 +535,8 @@ describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
     expect(planService.triggerExitTarget).not.toHaveBeenCalled();
   });
 
-  it('lệnh bán kèm kế hoạch: một lời gọi duy nhất, không rơi vào updateStatus("executed") nữa', () => {
-    setup({ planId: 'plan-1', direction: 'Sell' });
+  it('lệnh bán kèm kế hoạch BÁN: một lời gọi duy nhất, không rơi vào updateStatus("executed") nữa', () => {
+    setup({ planId: 'plan-1', direction: 'Sell', planDirection: 'Sell' });
     tradeService.create.and.returnValue(of({ id: 't1' } as any));
 
     component.onSubmit();
@@ -545,8 +545,36 @@ describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
     expect(planService.updateStatus).not.toHaveBeenCalled();
   });
 
+  it('lệnh bán từ kế hoạch MUA (hoặc không rõ hướng kế hoạch): tạo lệnh KHÔNG kèm planId, như trước E1', () => {
+    for (const query of <Record<string, string>[]>[
+      { planId: 'plan-1', direction: 'Sell', planDirection: 'Buy' },
+      { planId: 'plan-1', direction: 'Sell' },
+    ]) {
+      TestBed.resetTestingModule();
+      setup(query);
+      tradeService.create.and.returnValue(of({ id: 't1' } as any));
+      component.form.tradeType = TradeType.SELL;
+
+      component.onSubmit();
+
+      const payload = tradeService.create.calls.mostRecent().args[0];
+      expect(payload.tradeType).toBe(TradeType.SELL);
+      expect(payload.planId).toBeUndefined();
+      expect(payload.lotNumber).toBeUndefined();
+    }
+  });
+
+  it('lệnh mua vẫn gửi planId dù không có planDirection', () => {
+    setup({ planId: 'plan-1', direction: 'Buy' });
+    tradeService.create.and.returnValue(of({ id: 't1' } as any));
+    component.form.tradeType = TradeType.BUY;
+    component.onSubmit();
+    expect(tradeService.create.calls.mostRecent().args[0].planId).toBe('plan-1');
+  });
+
   it('server từ chối (400): hiện lý do của server, không báo thành công, không điều hướng', () => {
-    setup({ planId: 'plan-1', direction: 'Sell' });
+    setup({ planId: 'plan-1', direction: 'Sell', planDirection: 'Sell' });
+    component.form.tradeType = TradeType.SELL;
     tradeService.create.and.returnValue(throwError(() => ({ error: { message: 'Kế hoạch chưa có vị thế để ghi nhận lệnh bán' } })));
 
     component.onSubmit();

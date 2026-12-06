@@ -304,6 +304,21 @@ public class CreateTradeWithPlanTests
     }
 
     [Fact]
+    public async Task Audit_entry_records_plan_lot_and_exit_level()
+    {
+        var plan = OpenBuyPlan();
+        plan.SetExitTargets(new List<ExitTarget> { new() { Level = 2, ActionType = ExitActionType.TakeProfit, Price = 90_000m } });
+        AuditEntry? entry = null;
+        _audit.Setup(a => a.LogAsync(It.IsAny<AuditEntry>(), It.IsAny<CancellationToken>())).Callback<AuditEntry, CancellationToken>((e, _) => entry = e);
+        var cmd = Cmd(plan, "SELL", qty: 50); cmd.ExitLevel = 2;
+
+        await _handler.Handle(cmd, CancellationToken.None);
+
+        var meta = System.Text.Json.JsonSerializer.Serialize(entry!.Metadata);
+        meta.Should().Contain($"\"PlanId\":\"{plan.Id}\"").And.Contain("\"ExitLevel\":2").And.Contain("\"LotNumber\":null");
+    }
+
+    [Fact]
     public async Task Without_plan_id_behaviour_is_unchanged()
     {
         var cmd = new CreateTradeCommand { UserId = "user1", PortfolioId = _portfolio.Id, Symbol = "VNM", TradeType = "SELL", Quantity = 1, Price = 1 };
