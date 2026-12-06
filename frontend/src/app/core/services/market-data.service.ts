@@ -301,6 +301,22 @@ export interface MarketContext {
   sessions?: number | null;
 }
 
+/** Sự kiện ghi cho VN-Index (nguồn tin chỉ có theo mã cổ phiếu nên thường trống). */
+export interface VnIndexEvent {
+  eventDate: string;
+  eventType: string;
+  title: string;
+  description?: string | null;
+  source?: string | null;
+}
+
+/** GET market/index-overview: bối cảnh VN-Index kèm sự kiện gần đây; eventsNote giải thích vì sao danh sách trống. */
+export interface VnIndexOverview {
+  context: MarketContext;
+  events: VnIndexEvent[];
+  eventsNote?: string | null;
+}
+
 export interface SectorStrengthRow {
   code: string;
   name?: string | null;
@@ -932,6 +948,11 @@ export class MarketDataService {
 
   getMarketIndex(symbol: string): Observable<MarketIndex> {
     return this.http.get<MarketIndex>(`${this.API_URL}/index/${symbol}`, { headers: this.getHeaders() })
+      .pipe(catchError(this.handleError));
+  }
+
+  getVnIndexOverview(): Observable<VnIndexOverview> {
+    return this.http.get<VnIndexOverview>(`${this.API_URL}/index-overview`, { headers: this.getHeaders() })
       .pipe(catchError(this.handleError));
   }
 

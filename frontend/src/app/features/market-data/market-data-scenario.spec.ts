@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
+import { of, NEVER } from 'rxjs';
 import { MarketDataComponent } from './market-data.component';
 import { CurrentScenario, MarketDataService, TechnicalAnalysis, TechnicalSeries } from '../../core/services/market-data.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -44,8 +44,8 @@ describe('MarketDataComponent: thẻ Kịch bản hiện tại so với lịch s
 
   function setup(withStats: boolean) {
     const market = jasmine.createSpyObj<MarketDataService>('MarketDataService', [
-      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getTechnicalSeries', 'getTechnicalAnalysis', 'getSignalSetups',
-    ]);
+      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getTechnicalSeries', 'getTechnicalAnalysis', 'getSignalSetups', 'getVnIndexOverview']);
+    market.getVnIndexOverview.and.returnValue(NEVER);
     market.getMarketOverview.and.returnValue(of([]));
     market.getBatchPrices.and.returnValue(of([]));
     market.getTopFluctuation.and.returnValue(of([]));

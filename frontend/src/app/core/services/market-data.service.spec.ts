@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { MarketDataService, ScreenerResult, SignalSetups, TechnicalSeries } from './market-data.service';
+import { MarketDataService, ScreenerResult, SignalSetups, TechnicalSeries, VnIndexOverview } from './market-data.service';
 import { AuthService } from './auth.service';
 import { environment } from '../../../environments/environment';
 
@@ -100,5 +100,18 @@ describe('MarketDataService', () => {
     expect(req.request.params.has('lookupSymbol')).toBeFalse();
     req.flush({ status: 'ok', passed: [] });
     expect(received?.status).toBe('ok');
+  });
+
+  it('getVnIndexOverview calls market/index-overview with auth and passes the context, events and note through', () => {
+    let received: VnIndexOverview | undefined;
+    service.getVnIndexOverview().subscribe(r => (received = r));
+
+    const req = http.expectOne(`${environment.apiUrl}/market/index-overview`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer test-token');
+    req.flush({ context: { available: true, state: 'nghich', close: 1659.55 }, events: [], eventsNote: 'ghi chú' });
+    expect(received?.context.state).toBe('nghich');
+    expect(received?.events).toEqual([]);
+    expect(received?.eventsNote).toBe('ghi chú');
   });
 });
