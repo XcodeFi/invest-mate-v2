@@ -39,6 +39,18 @@ describe('tree-text', () => {
       expect(t).toBe('12 tháng −150,0% (bất thường — kiểm tra dữ liệu nạp/rút) · Tháng này +1,0%');
     });
 
+    it('chỉ cờ 12 tháng bật: ghi chú chỉ đứng cạnh số 12 tháng, số tháng này không bị gắn', () => {
+      const t = statusLine(makeTreeDto({ twr12m: -150, twr12mSuspect: true, mtdReturn: -2, mtdSuspect: false, vnIndexMtd: null }));
+      expect(t).toBe('12 tháng −150,0% (bất thường — kiểm tra dữ liệu nạp/rút) · Tháng này −2,0%');
+      expect(t.split(SUSPECT_NOTE).length - 1).toBe(1);
+    });
+
+    it('chỉ cờ tháng này bật: ghi chú chỉ đứng cạnh số tháng này, số 12 tháng không bị gắn', () => {
+      const t = statusLine(makeTreeDto({ twr12m: 8, twr12mSuspect: false, mtdReturn: -324.7, mtdSuspect: true, vnIndexMtd: null }));
+      expect(t).toBe('12 tháng +8,0% · Tháng này −324,7% (bất thường — kiểm tra dữ liệu nạp/rút)');
+      expect(t.split(SUSPECT_NOTE).length - 1).toBe(1);
+    });
+
     it('cây non + tháng này bất thường: cũng kèm ghi chú', () => {
       expect(statusLine(makeTreeDto({ growthState: 'Young', mtdReturn: -200, mtdSuspect: true, vnIndexMtd: null })))
         .toContain('−200,0% (bất thường — kiểm tra dữ liệu nạp/rút)');

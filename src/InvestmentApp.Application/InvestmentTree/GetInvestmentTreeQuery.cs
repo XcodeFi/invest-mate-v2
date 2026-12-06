@@ -219,10 +219,10 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
         return new Holdings(trades, events, green, unrealized);
     }
 
-    /// <summary>Kế hoạch tính là một cành khi đã Executed/Reviewed và lệnh MUA đầu tiên gắn với nó rơi vào cửa sổ 12 tháng (theo ngày lệnh, không theo ExecutedAt).</summary>
     /// <summary>Người chỉ mua không thể lỗ quá 100%: thấp hơn thế là dữ liệu nạp/rút/snapshot lệch. Chỉ gắn cờ, không ẩn, không sửa số.</summary>
     private static bool IsBelowLongOnlyFloor(decimal? percent) => percent < -100m;
 
+    /// <summary>Kế hoạch tính là một cành khi đã Executed/Reviewed và lệnh MUA đầu tiên gắn với nó rơi vào cửa sổ 12 tháng (theo ngày lệnh, không theo ExecutedAt).</summary>
     private static bool IsInWindow(TradePlan plan, List<Trade> ownedTrades, DateTime from, DateTime to)
     {
         if (plan.Status is not (TradePlanStatus.Executed or TradePlanStatus.Reviewed)) return false;
