@@ -24,6 +24,7 @@ public class McpToolDiscoveryTests
         "calculate_fees", "get_symbol_timeline", "list_watchlists", "get_watchlist",
         "list_journals", "get_journal_by_trade", "list_trades_pending_review",
         "list_journal_entries_by_symbol",
+        "list_journal_entries",
         // P0 — Decision & Risk Intelligence
         "get_decision_queue", "get_discipline_score", "get_discipline_streak", "get_investment_tree",
         "get_pending_thesis_reviews", "get_portfolio_risk", "get_stop_loss_targets",
@@ -140,12 +141,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_128_Tools()
+    public void Registers_All_129_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(129);
+        (ReadTools.Length + WriteTools.Length).Should().Be(130);
     }
 
     [Fact]
@@ -439,6 +440,7 @@ public class McpToolDiscoveryTests
         Required(schema["get_technical_analysis"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["get_technical_series"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["list_journal_entries_by_symbol"]).Should().BeEquivalentTo(new[] { "symbol" });
+        Required(schema["list_journal_entries"]).Should().BeEmpty();   // from/to tuỳ chọn, phải rơi khỏi required
         Required(schema["set_trade_plan_status"]).Should().BeEquivalentTo(new[] { "id", "status" });   // evGateReason tuỳ chọn
         Required(schema["create_trade"]).Should()
             .BeEquivalentTo(new[] { "symbol", "tradeType", "quantity", "price" });

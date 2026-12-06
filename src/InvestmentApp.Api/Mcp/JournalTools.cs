@@ -28,7 +28,7 @@ public static class JournalTools
         => await mediator.Send(new GetJournalByTradeQuery { TradeId = tradeId, UserId = http.GetUserId() }, ct);
 
     [McpServerTool(Name = "create_journal", Destructive = true)]
-    [Description("Tạo nhật ký cho một lệnh. Cần nhật ký độc lập không gắn lệnh thì dùng create_journal_entry.")]
+    [Description("DEPRECATED — dùng create_journal_entry (nhật ký chỉ còn một nguồn là JournalEntry; truyền tradeId để gắn lệnh). Tool này tạo nhật ký loại cũ (TradeJournal), sẽ bị gỡ ở bản sau và không được AI review đọc.")]
     public static async Task<string> CreateJournal(
         [Description("ID lệnh giao dịch.")] string tradeId,
         [Description("ID danh mục chứa lệnh.")] string portfolioId,
@@ -53,7 +53,7 @@ public static class JournalTools
         }, ct);
 
     [McpServerTool(Name = "update_journal", Destructive = true)]
-    [Description("Cập nhật nhật ký theo id. Chỉ trường được truyền mới bị thay đổi.")]
+    [Description("DEPRECATED — dùng update_journal_entry. Chỉ sửa được nhật ký loại cũ (TradeJournal), sẽ bị gỡ ở bản sau. Chỉ trường được truyền mới bị thay đổi.")]
     public static async Task<string> UpdateJournal(
         [Description("ID nhật ký.")] string id,
         IMediator mediator, IHttpContextAccessor http, CancellationToken ct,

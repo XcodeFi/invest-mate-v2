@@ -32,5 +32,10 @@ public class CreateJournalEntryCommandValidator : AbstractValidator<CreateJourna
         RuleFor(x => x.EntryType)
             .Must(JournalEntryTypeRule.IsAllowed)
             .WithMessage(JournalEntryTypeRule.Message);
+
+        // Trống = không ghi cảm xúc; còn lại phải thuộc 7 giá trị chuẩn (bí danh cũ được chuẩn hoá ở handler).
+        RuleFor(x => x.EmotionalState)
+            .Must(JournalEmotion.IsAllowed)
+            .WithMessage(JournalEmotion.Message);
     }
 }

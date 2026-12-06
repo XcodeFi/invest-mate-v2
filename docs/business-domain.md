@@ -36,7 +36,7 @@ User (1)
  │    └── TimeHorizon       ← Tầm nhìn đầu tư: ShortTerm / MediumTerm / LongTerm
  │
  ├── Strategy (N)           ← Chiến lược giao dịch
- ├── TradeJournal (N)       ← Nhật ký giao dịch
+ ├── JournalEntry (N)       ← Nhật ký (nguồn duy nhất, ADR-0031); TradeJournal cũ chỉ đọc, chờ chuyển (J2)
  ├── AlertRule (N)          ← Cảnh báo giá/rủi ro
  ├── Backtest (N)           ← Kiểm thử chiến lược
  │
@@ -487,7 +487,7 @@ Chỉ hành động **ký** (`Confirm()`, qua `POST /company-dossiers/{symbol}/c
 | Decisions | `/api/v1/decisions/queue` | **Decision Queue (PR-2 P3, 2026-05-04; mở rộng 2026-08-09 ADR-0009)** — GET aggregate **5 nguồn** alert thành 1 list duy nhất. Ba nguồn phòng thủ: (1) StopLossHit từ `IRiskCalculationService` filter `DistanceToStopLossPercent ≤ 2%` (≤ 0 = Critical, ≤ 2 = Warning), (2) ScenarioTrigger từ `IScenarioAdvisoryService` (Warning), (3) ThesisReviewDue từ `GetPendingThesisReviewsQuery` (DaysOverdue ≥ 3 = Critical, else Warning). Hai nguồn phía vào lệnh: (4) **MissingStopLoss** — vị thế mở có `StopLossPrice == null` và giá > 0 (Warning); trước đây bị `continue` bỏ qua nên queue rỗng đọc nhầm thành "an toàn". (5) **BuyOpportunity** — mã watchlist có `TargetBuyPrice > 0` và giá hiện tại ≤ mục tiêu (Info, `PortfolioId` rỗng); chỉ fetch giá cho mã CÓ mục tiêu, batch một lần qua `IStockPriceService.GetCurrentPricesAsync`, timeout 5s → hỏng thì phần cơ hội vắng mặt chứ không làm hỏng queue. Dedupe theo (Symbol, PortfolioId) giữ severity cao nhất, ưu tiên StopLossHit; item `PortfolioId` rỗng thoát dedupe nên cơ hội mua và cảnh báo rủi ro cùng mã không nuốt nhau. Sort severity desc → DueAt asc, nên Info luôn nằm dưới mọi rủi ro. Response `DecisionQueueDto { Items, TotalCount }`. Item Id composite `{type}:{sourceId}`. |
 | Decisions | `/api/v1/decisions/{id}/resolve` | **Resolve Decision (PR-3 P4, 2026-05-04)** — POST inline resolve cho 1 DecisionItem. Body `{ Action, TradePlanId, Symbol, Note }` PascalCase. Action `ExecuteSell`: validate plan + portfolio ownership, tính quantity (single-lot = `plan.Quantity`, multi-lot = sum `lot.PlannedQuantity` của Executed lots), tạo Trade SELL với giá hiện tại từ `IStockPriceService`, link plan, update portfolio. Action `HoldWithJournal`: validate Note ≥ 20 chars (Trim), tạo `JournalEntry` với `EntryType=Decision`, Tags `["decision-hold", "trigger:{type}"]`. Response `ResolveDecisionResult { ResultId, Message, ResultType: "Trade"\|"JournalEntry" }`. JWT-authorized. |
 | Strategies | `/api/v1/strategies` | CRUD chiến lược, performance |
-| Journals | `/api/v1/journals` | CRUD nhật ký |
+| Journals | `/api/v1/journals` | CRUD nhật ký loại cũ (TradeJournal) — DEPRECATED, chỉ giữ cho tới J3; nhật ký mới đi qua `/api/v1/journal-entries` (`GET /all` xuyên mã, `GET ?symbol=` theo mã). **Cảm xúc chỉ nhận 7 giá trị chuẩn** (Tự tin, Bình tĩnh, Hào hứng, Lo lắng, Sợ hãi, Tham lam, FOMO; bí danh tiếng Anh được đổi lúc ghi, giá trị lạ → 400), xem ADR-0031 |
 | Risk | `/api/v1/risk` | Profile, summary, drawdown, correlation, position-sizing (5 models) |
 | Alerts | `/api/v1/alerts` | CRUD rules, history |
 | Analytics | `/api/v1/analytics` | Performance, equity curve, monthly returns. `EquityCurvePoint` (FIFO #34 PR-B) thêm `CashBalance`, `InvestedValue`, `UnrealizedPnL` của snapshot (additive; MCP `get_equity_curve` cũng trả thêm). Tra cứu snapshot theo ngày khớp NỬA ĐÊM UTC của ngày lịch (`PortfolioSnapshotRepository.UtcDay`), không phụ thuộc múi giờ máy chủ. |
