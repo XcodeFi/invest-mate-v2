@@ -114,7 +114,7 @@ Module lập kế hoạch giao dịch đầy đủ: Auto-fill giá, Position Siz
 Tabs:
 1. **Overview** — Bar chart P&L theo cổ phiếu, Donut chart phân bổ, Top Holdings table, Risk Metrics
 2. **Trade Statistics** — Win rate, Profit Factor, Expectancy, Gross P&L
-3. **Equity Curve** — Line chart ngày/giá trị, bảng daily return/cumulative return
+3. **Equity Curve** — Line chart ngày/giá trị (tension 0, nhãn trục không lặp), bảng daily return/cumulative return **+ Tiền mặt / Đầu tư / Lãi-lỗ chưa thực hiện** (FIFO #34 PR-B: gộp trang Lịch sử snapshot vào đây; tooltip có đủ cột; bấm điểm → `/snapshots?portfolioId&date=YYYY-MM-DD` ngày UTC; Analytics đọc `?portfolioId&tab=`). Thẻ Tổng lợi nhuận ghi rõ "Tất cả danh mục". Trang `/snapshots` chỉ còn Tra cứu ngày + So sánh (bỏ tab Timeline và hộp chi tiết), có liên kết sang Equity Curve
 4. **Monthly Returns** — Matrix năm × tháng, color-coded
 
 **Services:** `PnlService`, `AnalyticsService`, `AdvancedAnalyticsService`
