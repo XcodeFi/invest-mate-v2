@@ -135,8 +135,8 @@ export const routes: Routes = [
   },
   {
     path: 'monthly-review',
-    loadComponent: () => import('./features/monthly-review/monthly-review.component').then(m => m.MonthlyReviewComponent),
-    canActivate: [AuthGuard]
+    redirectTo: '/analytics?tab=monthly',
+    pathMatch: 'full'
   },
   {
     path: 'trade-wizard',

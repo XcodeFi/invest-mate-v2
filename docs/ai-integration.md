@@ -53,7 +53,7 @@ Tích hợp AI đa nhà cung cấp (Claude + Gemini) làm trợ lý thông minh 
 | 2 | Portfolio Review | Nút "🤖 AI Đánh giá" — portfolio detail | Vị thế, P&L, risk metrics |
 | 3 | Trade Plan Advisor | Nút "🤖 AI Tư vấn" — `/trade-plan` | Full plan + portfolio balance |
 | 4 | Chat Assistant | Nút "AI" — header (global) | Portfolio summary + conversation history |
-| 5 | Monthly Summary | Nút "🤖 AI Tổng kết" — `/monthly-review` | Trades, P&L, win rate trong tháng |
+| 5 | Monthly Summary | Nút "🤖 AI Tổng kết" — Phân tích → tab Theo tháng | Trades, P&L, win rate trong tháng |
 
 ---
 
@@ -587,7 +587,7 @@ userInput = '';
 | `/journals` | `JournalsComponent` | "🤖 AI Phân tích" | `journal-review` | `{ portfolioId }` |
 | Portfolio Detail | `PortfolioDetailComponent` | "🤖 AI Đánh giá" | `portfolio-review` | `{ portfolioId }` |
 | `/trade-plan` | `TradePlanComponent` | "🤖 AI Tư vấn" (per plan) | `trade-plan-advisor` | `{ tradePlanId }` |
-| `/monthly-review` | `MonthlyReviewComponent` | "🤖 AI Tổng kết" | `monthly-summary` | `{ portfolioId, year, month }` |
+| `/analytics?tab=monthly` | `AnalyticsComponent` | "🤖 AI Tổng kết" | `monthly-summary` | `{ portfolioId, year, month }` |
 | Header (global) | `HeaderComponent` | "AI" button | `chat` | `{}` |
 
 ---
@@ -675,4 +675,4 @@ userInput = '';
 | `journals.component.ts` | AI review button + panel |
 | `portfolio-detail.component.ts` | AI review button + panel |
 | `trade-plan.component.ts` | AI advisor button + panel |
-| `monthly-review.component.ts` | AI summary button + panel |
+| `analytics.component.ts` | AI summary button + panel (tab Theo tháng) |

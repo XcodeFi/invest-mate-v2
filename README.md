@@ -45,7 +45,7 @@ Mục tiêu của app không phải "hiển thị số liệu" mà là **ép gi�
 - **Monthly Returns Matrix**: Hiệu suất theo năm × tháng, color-coded
 - **TWR / MWR / CAGR**: Hiệu suất đã khử ảnh hưởng dòng vốn nạp/rút
 - **So sánh với gửi tiết kiệm**: Chi phí cơ hội so với lãi suất ngân hàng
-- **Monthly Review** (`/monthly-review`): Báo cáo tháng tự động
+- **Báo cáo tháng**: nay là tab "Theo tháng" của Phân tích (`/analytics?tab=monthly`); `/monthly-review` tự chuyển tới đó
 - **Campaign Review**: Đóng chiến dịch và phân tích hiệu suất theo chiến lược
 
 ### 🛡️ Quản lý Rủi ro

@@ -11,6 +11,14 @@ describe('app.routes: các địa chỉ cũ chỉ còn chuyển hướng (dấu 
     expect(r.loadComponent).toBeUndefined();
   });
 
+  it('/monthly-review chuyển sang tab Theo tháng của Phân tích, không còn tải component', () => {
+    const r = find('monthly-review')!;
+
+    expect(r.redirectTo).toBe('/analytics?tab=monthly');
+    expect(r.pathMatch).toBe('full');
+    expect(r.loadComponent).toBeUndefined();
+  });
+
   it('/position-sizing chuyển sang /trade-plan, không còn tải component', () => {
     const r = find('position-sizing')!;
 
