@@ -12,7 +12,7 @@
 
 ### Lưu ý
 
-- **Làm thử** đợi trang tải xong (đủ mỏ neo của tour, hoặc 0,5 giây không có mỏ neo mới, tối đa 3 giây) rồi mới mở tour, nên tour không bị cụt ở trang tải dữ liệu chậm.
+- **Làm thử** đợi dữ liệu trang tải xong (mỏ neo "sẵn sàng" của từng trang, tối đa 8 giây) rồi mới mở tour, nên tour không bị cụt ở trang tải dữ liệu chậm. Trang Quản lý rủi ro chưa chọn danh mục sẽ đợi hết 8 giây rồi mở tour với số bước đang hiện.
 - Lỗi khi lưu tiến độ thì báo và cho lưu lại, không báo "Đã xong" giả. Không có lời nhắc học.
 
 ---
