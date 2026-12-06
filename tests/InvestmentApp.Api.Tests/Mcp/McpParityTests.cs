@@ -64,6 +64,7 @@ public class McpParityTests
         ["DisciplineController.GetDisciplineScore"] = new[] { "get_discipline_score" },
         ["DisciplineController.GetPendingThesisReviews"] = new[] { "get_pending_thesis_reviews" },
         ["DisciplineController.GetDisciplineStreak"] = new[] { "get_discipline_streak" },
+        ["InvestmentTreeController.Get"] = new[] { "get_investment_tree" },
         ["FeesController.CalculateFees"] = new[] { "calculate_fees" },
         ["JournalEntriesController.CreateJournalEntry"] = new[] { "create_journal_entry" },
         ["JournalEntriesController.UpdateJournalEntry"] = new[] { "update_journal_entry" },

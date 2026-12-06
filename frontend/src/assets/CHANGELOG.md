@@ -2,13 +2,56 @@
 
 ---
 
-## [v2.159.3] — 2026-12-06 · Chọn kế hoạch khi ghi lệnh bán
+## [v2.161.0] — 2026-12-06 · Chọn kế hoạch khi ghi lệnh bán
 
 ### Thay đổi
 
 - **Giao dịch → Thêm (lệnh BÁN)**: có ô **Kế hoạch của lệnh bán** liệt kê các kế hoạch Mua còn giữ mã trong danh mục (Đang chạy hoặc Đã khớp, số đang giữ > 0), kèm ô **Mốc chốt lời** (mốc chưa kích hoạt). Chọn sẵn khi đúng một kế hoạch; nhiều hơn thì để người dùng chọn. Trước đây bán từ kế hoạch Mua luôn tạo lệnh không gắn kế hoạch.
 - API mới `GET /api/v1/trade-plans/open-for-exit?portfolioId&symbol` (cùng cổng số đang giữ với ghi lệnh bán; chỉ danh mục của người gọi).
 - Trang Vị thế và thẻ cảnh báo Trang chủ: nút bán chỉ truyền thẳng kế hoạch BÁN; kế hoạch Mua do màn hình bán tự liệt kê (nên cả kế hoạch Đã khớp, thứ trang Vị thế không thấy, cũng chọn được).
+- Kế hoạch cũ không có hướng (rỗng/null) tính là kế hoạch Mua và có mặt trong danh sách; chỉ kế hoạch Bán bị loại, không phân biệt hoa thường.
+
+---
+
+## [v2.160.2] — 2026-12-06 · Hết báo "thủng SL" giả do kế hoạch Bán
+
+### Sửa lỗi
+
+- Hàng đợi quyết định và số liệu rủi ro: kế hoạch **Bán** (SL nằm trên giá vào) không còn bị lấy làm stop-loss của vị thế mua, nên không còn thẻ "thủng SL" giả. Vị thế chỉ có kế hoạch Bán thì báo "chưa đặt stop-loss" đúng như thực tế; kế hoạch Mua vẫn cấp SL như trước dù kế hoạch Bán được sửa gần đây hơn.
+
+---
+
+## [v2.160.1] — 2026-12-06 · Chỉnh nhãn bảng vị thế ở trang chi tiết danh mục
+
+### Sửa lỗi
+
+- Bảng vị thế: tiêu đề đổi từ "Vị thế đang nắm giữ" thành "Vị thế" (bảng có cả vị thế đã đóng); hàng đã đóng có nhãn "Đã đóng". Cột "Lãi/Lỗ" đổi thành "Tổng lãi/lỗ" cho khớp với thẻ tổng lãi/lỗ và để không lẫn với "Lãi đã thực hiện".
+- Thẻ vị thế và giao dịch trên điện thoại: nhãn và giá trị bị dính nhau ("Số lượng:100") nay có khoảng trắng ("Số lượng: 100").
+---
+
+## [v2.160.0] — 2026-12-06 · Cây đầu tư
+
+### Thay đổi
+
+- Thêm `GET /api/v1/me/investment-tree` và công cụ MCP `get_investment_tree`: một bản số liệu duy nhất cho "cây đầu tư" (kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành, rễ, lá, trái ngọt/trái rụng theo tháng-quý-năm, thời tiết thị trường, một gợi ý). 
+- Màn tĩnh tâm ở Tổng quan thay cảnh người câu bằng **cây đầu tư**: kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành rủ khi tháng này âm, lá theo điểm kỷ luật và số ngày chăm, rễ theo bài học/review, quả theo lệnh bán đã chốt, bầu trời theo VN-Index. Dòng chữ dưới tranh luôn in số thật; cắt lỗ bị bỏ qua làm lá héo và ẩn dòng thời tiết.
+- Trang mới **Cây đầu tư** (menu Hôm nay) với các khối Thân, Rễ, Cành, Lá, Quả (theo Tháng/Quý/Năm), Thời tiết, Gợi ý; kèm hướng dẫn trang và chủ đề trợ giúp.
+- Lợi suất TWR của hộ gia đình tính được theo cửa sổ thời gian; sự kiện bán đã chốt lãi/lỗ có thể liệt kê từng lệnh (số tổng không đổi).
+- Thẻ cây ở Tổng quan co vừa cả cây ở mọi bề ngang (trước đây màn rộng chỉ thấy dải tán, mất thân và rễ); trái xanh chỉ đếm số vị thế đang lãi, tổng chưa chốt của tất cả vị thế là dòng riêng; lợi suất bất thường (< −100%) vẫn in kèm ghi chú và không làm cây đổi cỡ hay rủ cành.
+- Gắn cờ `twr12mSuspect`/`mtdSuspect` khi lợi suất thấp hơn −100% (người chỉ mua không thể lỗ quá mức đó, tức dữ liệu nạp/rút lệch): số vẫn trả nguyên, không ẩn, không sửa.
+---
+
+## [v2.159.1] — 2026-12-06 · Trang Rủi ro gộp /risk vào /risk-dashboard thành 4 tab
+
+### Thay đổi
+
+- Trang **Rủi ro** (`/risk-dashboard`) có 4 tab: Tổng quan, Vị thế & SL/TP, Danh mục (drawdown, tương quan), Hồ sơ & mô phỏng. Tab nằm trong địa chỉ (`?tab=`), tải lại vẫn ở đúng tab.
+- `/risk` thành địa chỉ chuyển hướng sang `/risk-dashboard`; mục "Rủi ro chi tiết" ở menu và thanh dưới điện thoại gộp vào "Rủi ro".
+- Hướng dẫn trang (tour) tự mở đúng tab cho từng bước.
+- Tương quan hiện **một** bảng với ngưỡng ghi rõ (|r| > 0,7 cao, > 0,5 trung bình), thay cho hai khối ngưỡng khác nhau.
+- Đổi danh mục hoặc tải lỗi: dữ liệu của danh mục trước bị xoá, ô hồ sơ không điền sẵn theo danh mục cũ.
+- Không đổi API.
+
 ---
 
 ## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch

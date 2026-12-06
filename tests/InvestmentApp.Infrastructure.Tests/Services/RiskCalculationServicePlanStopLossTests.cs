@@ -86,10 +86,11 @@ public class RiskCalculationServicePlanStopLossTests
         decimal entry = 74_700m,
         decimal target = 85_000m,
         string symbol = Symbol,
-        TradePlanStatus status = TradePlanStatus.Executed)
+        TradePlanStatus status = TradePlanStatus.Executed,
+        string direction = "Buy")
     {
         // Thesis ≥ 15 ký tự: EnsureDisciplineGate chặn MarkReady kể cả với plan size nhỏ.
-        var plan = new TradePlan(UserId, symbol, "Buy", entry, stopLoss, target, 100, PortfolioId,
+        var plan = new TradePlan(UserId, symbol, direction, entry, stopLoss, target, 100, PortfolioId,
             thesis: "Luận điểm kiểm thử cho kế hoạch dừng lỗ");
         switch (status)
         {
@@ -149,6 +150,57 @@ public class RiskCalculationServicePlanStopLossTests
         var pos = await Position();
 
         pos.StopLossPrice.Should().Be(64_700m);
+    }
+
+    [Fact]
+    public async Task SellPlanOnly_IsNotALongStopLoss_LeavesStopLossNull()
+    {
+        // Kế hoạch BÁN có SL nằm TRÊN giá vào. Lấy nó làm SL của vị thế mua thì khoảng cách âm → "thủng SL" giả ở hàng đợi quyết định.
+        GivenPlans(Plan(stopLoss: 90_000m, entry: 80_000m, target: 70_000m, direction: "Sell", status: TradePlanStatus.InProgress));
+
+        var pos = await Position();
+
+        pos.StopLossPrice.Should().BeNull();
+        pos.StopLossSource.Should().BeNull();
+        pos.TradePlanId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SellPlanNewerThanBuyPlan_BuyPlanStillSuppliesTheStopLoss()
+    {
+        var buy = Plan(stopLoss: 64_700m);
+        var sell = Plan(stopLoss: 90_000m, entry: 80_000m, target: 70_000m, direction: "Sell", status: TradePlanStatus.InProgress);
+        GivenPlans(buy, sell);
+
+        var pos = await Position();
+
+        pos.StopLossPrice.Should().Be(64_700m);
+        pos.TradePlanId.Should().Be(buy.Id);
+    }
+
+    private static TradePlan WithDirection(TradePlan plan, string? direction)
+    {
+        typeof(TradePlan).GetProperty("Direction")!.SetValue(plan, direction);
+        return plan;
+    }
+
+    [Fact]
+    public async Task LegacyPlanWithNullDirection_IsTreatedAsBuy_AndStillSuppliesTheStopLoss()
+    {
+        // Quy ước miền: Direction trống = Buy (TradePlan.IsSellDirection chỉ true khi đúng "Sell", không phân biệt hoa thường).
+        GivenPlans(WithDirection(Plan(stopLoss: 64_700m), null));
+
+        var pos = await Position();
+
+        pos.StopLossPrice.Should().Be(64_700m);
+    }
+
+    [Fact]
+    public async Task LowercaseSellDirection_IsExcluded()
+    {
+        GivenPlans(WithDirection(Plan(stopLoss: 90_000m, entry: 80_000m, target: 70_000m), "sell"));
+
+        (await Position()).StopLossPrice.Should().BeNull();
     }
 
     [Fact]

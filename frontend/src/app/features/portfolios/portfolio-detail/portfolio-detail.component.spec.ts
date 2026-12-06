@@ -34,13 +34,13 @@ describe('PortfolioDetailComponent: số liệu của trang Phân tích đã g�
     id: 'p1', name: 'Ngắn hạn', initialCapital: 10000000, netCashFlow: 0, currentCapital: 10000000, createdAt: '2026-04-26T00:00:00Z', trades: []
   };
 
-  const render = (pnl: PortfolioPnL) => {
+  const render = (pnl: PortfolioPnL, detail: PortfolioDetail = portfolio) => {
     TestBed.configureTestingModule({
       imports: [PortfolioDetailComponent],
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'p1' } } } },
-        { provide: PortfolioService, useValue: { getById: () => of(portfolio), delete: () => of(void 0) } },
+        { provide: PortfolioService, useValue: { getById: () => of(detail), delete: () => of(void 0) } },
         { provide: PnlService, useValue: { getPortfolioPnL: () => of(pnl) } },
         { provide: NotificationService, useValue: { error: () => {}, success: () => {} } }
       ]
@@ -100,7 +100,7 @@ describe('PortfolioDetailComponent: số liệu của trang Phân tích đã g�
     const rows = Array.from(el().querySelectorAll('[data-testid="allocation-row"]')) as HTMLElement[];
     expect(rows.map(r => r.textContent!.includes('FPT'))).toEqual([false, false]);
     expect(rows[0].textContent).toContain('75.00%');
-    const tableSymbols = Array.from(el().querySelectorAll('table tbody tr td:first-child')).map(c => c.textContent!.trim());
+    const tableSymbols = Array.from(el().querySelectorAll('table tbody tr td:first-child')).map(c => c.textContent!.replace('Đã đóng', '').trim());
     expect(tableSymbols).toContain('FPT');
   });
 
@@ -141,5 +141,44 @@ describe('PortfolioDetailComponent: số liệu của trang Phân tích đã g�
     const row = el().querySelector('[data-testid="allocation-row"]') as HTMLElement;
     expect(row.querySelector('[role="link"]')).not.toBeNull();
     expect(row.getAttribute('(click)')).toBeNull();
+  });
+
+  describe('nhãn bảng vị thế (PR-D)', () => {
+    it('cột tổng lãi/lỗ có nhãn "Tổng lãi/lỗ" (không phải "Lãi/Lỗ" lửng lơ cạnh cột "Lãi đã thực hiện")', () => {
+      render(pnlOf([pos('FPT', 1100000)]));
+      const heads = Array.from(el().querySelectorAll('table thead th')).map(h => h.textContent!.trim());
+      expect(heads).toContain('Tổng lãi/lỗ');
+      expect(heads).not.toContain('Lãi/Lỗ');
+      expect((el().querySelector('[data-testid="position-card"]') as HTMLElement).textContent).toContain('Tổng lãi/lỗ:');
+    });
+
+    it('tiêu đề không nói "đang nắm giữ" khi bảng có cả vị thế đã đóng; hàng đã đóng có nhãn "Đã đóng", hàng đang giữ thì không', () => {
+      render(pnlOf([pos('FPT', 0, { quantity: 0 }), pos('HAH', 3000000)]));
+      expect(q('positions-title')?.textContent?.trim()).toBe('Vị thế');
+      const rows = Array.from(el().querySelectorAll('table tbody tr')) as HTMLElement[];
+      expect(rows[0].querySelector('[data-testid="closed-badge"]')?.textContent?.trim()).toBe('Đã đóng');
+      expect(rows[1].querySelector('[data-testid="closed-badge"]')).toBeNull();
+      const cards = Array.from(el().querySelectorAll('[data-testid="position-card"]')) as HTMLElement[];
+      expect(cards[0].querySelector('[data-testid="closed-badge"]')).not.toBeNull();
+      expect(cards[1].querySelector('[data-testid="closed-badge"]')).toBeNull();
+    });
+
+    it('thẻ điện thoại có dấu cách thật giữa nhãn và giá trị ("Số lượng: 100", không dính "Số lượng:100")', () => {
+      render(pnlOf([pos('FPT', 1100000, { quantity: 100 })]));
+      const card = (el().querySelector('[data-testid="position-card"]') as HTMLElement).textContent!;
+      expect(card).toContain('Số lượng: 100');
+      expect(card).toContain('Giá TB: ');
+      expect(card).not.toMatch(/:\S/);   // sau dấu hai chấm luôn có khoảng trắng
+    });
+
+    it('thẻ giao dịch gần đây cũng có dấu cách thật sau dấu hai chấm (Số lượng/Giá/Ngày)', () => {
+      const trade = { id: 't1', symbol: 'FPT', tradeType: 'BUY', quantity: 100, price: 11000, fee: 0, tax: 0, tradeDate: '2026-12-01T00:00:00Z' };
+      render(pnlOf([pos('FPT', 1100000)]), { ...portfolio, trades: [trade] });
+      const card = (el().querySelector('[data-testid="trade-card"]') as HTMLElement).textContent!;
+      expect(card).toContain('Số lượng: 100');
+      expect(card).toContain('Giá: ');
+      expect(card).toContain('Ngày: ');
+      expect(card).not.toMatch(/:\S/);
+    });
   });
 });
