@@ -7,7 +7,6 @@ import { debounceTime, distinctUntilChanged, switchMap, tap, filter } from 'rxjs
 import { TradeService, CreateTradeRequest } from '../../../core/services/trade.service';
 import { PortfolioService, PortfolioSummary } from '../../../core/services/portfolio.service';
 import { FeeService, FeeCalculationRequest, FeeCalculationResponse } from '../../../core/services/fee.service';
-import { TradePlanService } from '../../../core/services/trade-plan.service';
 import { PnlService, PositionPnL, OverallPnLSummary } from '../../../core/services/pnl.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { MarketDataService, StockSearchResult } from '../../../core/services/market-data.service';
@@ -284,7 +283,8 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
 
   planId: string | null = null;
   lotNumber: number | null = null;
-  exitAction: string = '';
+  /** Hướng của kế hoạch (người gọi biết): lệnh BÁN chỉ gắn kế hoạch BÁN; bán từ kế hoạch Mua chưa có đường gắn (E1b). */
+  planDirection: string | null = null;
 
   // Position info for sell validation
   positionInfo: PositionPnL | null = null;
@@ -309,7 +309,6 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
     private tradeService: TradeService,
     private portfolioService: PortfolioService,
     private feeService: FeeService,
-    private tradePlanService: TradePlanService,
     private pnlService: PnlService,
     private notificationService: NotificationService,
     private marketDataService: MarketDataService,
@@ -361,6 +360,7 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
     const params = this.route.snapshot.queryParams;
     this.planId = params['planId'] || null;
     this.lotNumber = params['lotNumber'] ? +params['lotNumber'] : null;
+    this.planDirection = params['planDirection'] || null;
     if (params['symbol']) this.form.symbol = params['symbol'];
     if (params['direction']) this.form.tradeType = isSellTrade(params['direction']) ? TradeType.SELL : TradeType.BUY;
     if (params['price']) this.form.price = +params['price'];
@@ -598,6 +598,10 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
 
     this.isSubmitting = true;
 
+    // Bán mà kế hoạch không phải kế hoạch BÁN (hoặc chưa rõ hướng): tạo lệnh không gắn kế hoạch, như trước E1. Gắn vào kế hoạch Mua
+    // là "lần thoát" cần số lượng đang giữ hợp lệ và server từ chối khi không có — chưa có giao diện chọn kế hoạch cho việc đó (E1b).
+    const planIdToSend = this.form.tradeType === TradeType.SELL && this.planDirection?.toLowerCase() !== 'sell' ? null : this.planId;
+
     const payload: CreateTradeRequest = {
       portfolioId: this.form.portfolioId,
       symbol: this.form.symbol.toUpperCase(),
@@ -608,35 +612,20 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
       // `- Fee - Tax`, nên KHÔNG gộp tax vào fee (dùng totalFees sẽ trừ thuế 2 lần). Xem ADR-0006.
       fee: this.feeCalculation.breakdown.transactionFee + this.feeCalculation.breakdown.vat,
       tax: this.feeCalculation.breakdown.tax,
-      tradeDate: this.form.tradeDate || undefined
+      tradeDate: this.form.tradeDate || undefined,
+      // Một lời gọi: server ghi lệnh VÀ chuyển kế hoạch (hoặc từ chối, không ghi gì). Không còn lời gọi nối tiếp bỏ qua lỗi.
+      planId: planIdToSend || undefined,
+      lotNumber: planIdToSend && this.lotNumber ? this.lotNumber : undefined
     };
 
     this.tradeService.create(payload).subscribe({
       next: (result) => {
         this.notificationService.success('Thành công', `Lệnh ${this.form.tradeType === TradeType.BUY ? 'MUA' : 'BÁN'} ${this.form.symbol.toUpperCase()} đã được tạo`);
-        // Link trade to plan
-        if (this.planId && result?.id) {
-          if (this.lotNumber) {
-            // Execute specific lot
-            this.tradePlanService.executeLot(this.planId, this.lotNumber, {
-              tradeId: result.id, actualPrice: this.form.price
-            }).subscribe();
-          } else if (this.exitAction && this.form.tradeType === TradeType.SELL) {
-            // Trigger exit target for sell trades
-            const exitLevel = +this.exitAction;
-            if (exitLevel > 0) {
-              this.tradePlanService.triggerExitTarget(this.planId, exitLevel, { tradeId: result.id }).subscribe();
-            }
-          } else {
-            // Fallback: generic status update
-            this.tradePlanService.updateStatus(this.planId, { status: 'executed', tradeId: result.id }).subscribe();
-          }
-        }
         this.router.navigate(['/trades']);
       },
       error: (err) => {
         this.isSubmitting = false;
-        this.notificationService.error('Lỗi', err.error?.message || 'Không thể tạo giao dịch');
+        this.notificationService.error('Lỗi', err.error?.detail || err.error?.message || 'Không thể tạo giao dịch');
       }
     });
   }

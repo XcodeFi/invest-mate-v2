@@ -305,7 +305,7 @@ interface PortfolioGroup {
               <!-- Card actions -->
               <div class="px-4 py-2 bg-gray-50 border-t flex items-center gap-2">
                 <a [routerLink]="['/trades/create']"
-                  [queryParams]="{symbol: pos.symbol, portfolioId: pos.portfolioId, direction: 'Sell', planId: pos.linkedPlan?.id}"
+                  [queryParams]="{symbol: pos.symbol, portfolioId: pos.portfolioId, direction: 'Sell', planId: pos.linkedPlan?.id, planDirection: pos.linkedPlan?.direction}"
                   class="px-3 py-1.5 text-xs bg-red-600 hover:bg-red-700 text-white rounded transition-colors">
                   Ghi nhận bán
                 </a>

@@ -8,7 +8,8 @@ import { PnlService, PositionPnL, OverallPnLSummary, PortfolioPnL } from '../../
 import { NotificationService } from '../../../core/services/notification.service';
 import { MarketDataService } from '../../../core/services/market-data.service';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of, EMPTY } from 'rxjs';
+import { of, EMPTY, throwError } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import { TradeType } from '../../../shared/constants/trade-types';
 
 describe('TradeCreateComponent — Bidirectional Auto-suggest', () => {
@@ -478,5 +479,125 @@ describe('TradeCreateComponent — Bidirectional Auto-suggest', () => {
 
       expect(component.settlementWarning).toBe('');
     });
+  });
+});
+
+describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
+  let fixture: ComponentFixture<TradeCreateComponent>;
+  let component: TradeCreateComponent;
+  let tradeService: jasmine.SpyObj<TradeService>;
+  let planService: jasmine.SpyObj<TradePlanService>;
+  let notifications: jasmine.SpyObj<NotificationService>;
+
+  function setup(query: Record<string, string>) {
+    tradeService = jasmine.createSpyObj('TradeService', ['create']);
+    planService = jasmine.createSpyObj('TradePlanService', ['executeLot', 'triggerExitTarget', 'updateStatus']);
+    notifications = jasmine.createSpyObj('NotificationService', ['success', 'error', 'info', 'warning']);
+    const portfolios = jasmine.createSpyObj('PortfolioService', ['getAll']);
+    portfolios.getAll.and.returnValue(of([]));
+    const pnl = jasmine.createSpyObj('PnlService', ['getPortfolioPnL', 'getPositionPnL', 'getSummary']);
+    pnl.getSummary.and.returnValue(of({ totalValue: 0, totalCost: 0, totalPnL: 0, totalPnLPercent: 0, totalInvested: 0, totalMarketValue: 0, totalRealizedPnL: 0, totalUnrealizedPnL: 0, totalPnL2: 0, portfolios: [] } as any));
+    pnl.getPositionPnL.and.returnValue(EMPTY);
+    const market = jasmine.createSpyObj('MarketDataService', ['searchStocks']);
+    market.searchStocks.and.returnValue(of([]));
+    TestBed.configureTestingModule({
+      imports: [TradeCreateComponent, RouterTestingModule],
+      providers: [
+        { provide: TradeService, useValue: tradeService }, { provide: PortfolioService, useValue: portfolios },
+        { provide: FeeService, useValue: jasmine.createSpyObj('FeeService', ['calculateFees']) },
+        { provide: TradePlanService, useValue: planService }, { provide: PnlService, useValue: pnl },
+        { provide: NotificationService, useValue: notifications }, { provide: MarketDataService, useValue: market },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParams: query } } },
+      ]
+    });
+    fixture = TestBed.createComponent(TradeCreateComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.form.portfolioId = 'p1';
+    component.form.symbol = 'VNM';
+    component.form.quantity = 100;
+    component.form.price = 80000;
+    component.feeCalculation = { breakdown: { transactionFee: 100, vat: 10, tax: 0 } } as any;
+  }
+
+  it('gửi planId và lotNumber TRONG lệnh tạo; không còn lời gọi nối tiếp nào vào kế hoạch', () => {
+    setup({ planId: 'plan-1', lotNumber: '2' });
+    tradeService.create.and.returnValue(of({ id: 't1' } as any));
+
+    component.onSubmit();
+
+    expect(tradeService.create).toHaveBeenCalledTimes(1);
+    const payload = tradeService.create.calls.mostRecent().args[0];
+    expect(payload.planId).toBe('plan-1');
+    expect(payload.lotNumber).toBe(2);
+    expect(planService.executeLot).not.toHaveBeenCalled();
+    expect(planService.updateStatus).not.toHaveBeenCalled();
+    expect(planService.triggerExitTarget).not.toHaveBeenCalled();
+  });
+
+  it('lệnh bán kèm kế hoạch BÁN: một lời gọi duy nhất, không rơi vào updateStatus("executed") nữa', () => {
+    setup({ planId: 'plan-1', direction: 'Sell', planDirection: 'Sell' });
+    tradeService.create.and.returnValue(of({ id: 't1' } as any));
+
+    component.onSubmit();
+
+    expect(tradeService.create.calls.mostRecent().args[0].planId).toBe('plan-1');
+    expect(planService.updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('lệnh bán từ kế hoạch MUA (hoặc không rõ hướng kế hoạch): tạo lệnh KHÔNG kèm planId, như trước E1', () => {
+    for (const query of <Record<string, string>[]>[
+      { planId: 'plan-1', direction: 'Sell', planDirection: 'Buy' },
+      { planId: 'plan-1', direction: 'Sell' },
+    ]) {
+      TestBed.resetTestingModule();
+      setup(query);
+      tradeService.create.and.returnValue(of({ id: 't1' } as any));
+      component.form.tradeType = TradeType.SELL;
+
+      component.onSubmit();
+
+      const payload = tradeService.create.calls.mostRecent().args[0];
+      expect(payload.tradeType).toBe(TradeType.SELL);
+      expect(payload.planId).toBeUndefined();
+      expect(payload.lotNumber).toBeUndefined();
+    }
+  });
+
+  it('lệnh mua vẫn gửi planId dù không có planDirection', () => {
+    setup({ planId: 'plan-1', direction: 'Buy' });
+    tradeService.create.and.returnValue(of({ id: 't1' } as any));
+    component.form.tradeType = TradeType.BUY;
+    component.onSubmit();
+    expect(tradeService.create.calls.mostRecent().args[0].planId).toBe('plan-1');
+  });
+
+  it('server từ chối (400): hiện lý do của server, không báo thành công, không điều hướng', () => {
+    setup({ planId: 'plan-1', direction: 'Sell', planDirection: 'Sell' });
+    component.form.tradeType = TradeType.SELL;
+    // ProblemDetails của server đặt chữ ở `detail`, không phải `message`.
+    tradeService.create.and.returnValue(throwError(() => ({ error: { title: 'Conflict', detail: 'Kế hoạch chưa có vị thế để ghi nhận lệnh bán' } })));
+
+    component.onSubmit();
+
+    expect(notifications.error).toHaveBeenCalledWith('Lỗi', 'Kế hoạch chưa có vị thế để ghi nhận lệnh bán');
+    expect(notifications.success).not.toHaveBeenCalled();
+    expect(component.isSubmitting).toBeFalse();
+  });
+
+  it('lỗi không có detail: dùng message, rồi mới tới câu mặc định', () => {
+    setup({});
+    tradeService.create.and.returnValue(throwError(() => ({ error: { message: 'Chữ từ message' } })));
+    component.onSubmit();
+    expect(notifications.error).toHaveBeenCalledWith('Lỗi', 'Chữ từ message');
+
+    tradeService.create.and.returnValue(throwError(() => ({ error: {} })));
+    component.onSubmit();
+    expect(notifications.error).toHaveBeenCalledWith('Lỗi', 'Không thể tạo giao dịch');
+  });
+
+  it('không có exitAction (nhánh chết đã bỏ)', () => {
+    setup({});
+    expect((component as any).exitAction).toBeUndefined();
   });
 });

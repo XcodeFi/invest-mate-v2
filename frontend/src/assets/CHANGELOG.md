@@ -2,6 +2,20 @@
 
 ---
 
+## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
+
+### Thay đổi
+
+- **Một lời gọi duy nhất**: tạo lệnh kèm kế hoạch (Wizard, Tạo giao dịch, tool MCP `create_trade` với `planId`/`lotNumber`/`exitLevel`) nay do server kiểm hết rồi mới ghi lệnh và chuyển kế hoạch. Trước đây trình duyệt tạo lệnh rồi gọi nối tiếp để cập nhật kế hoạch và bỏ qua lỗi, nên lệnh có thể được ghi mà kế hoạch không đổi, vẫn báo thành công.
+- Kế hoạch không tồn tại hoặc của người khác: từ chối như nhau (không lộ sự tồn tại). Sai danh mục, sai mã, lô không có, hoặc mua vào kế hoạch Bán: báo lỗi rõ, không ghi gì. Cùng một cổng (luận điểm, kỷ luật) ở mọi đường ghi lệnh vào kế hoạch.
+- **Lệnh bán vào kế hoạch Mua là lần thoát của kế hoạch**: lệnh được gắn vào kế hoạch, trạng thái kế hoạch giữ nguyên; kế hoạch phải đang giữ vị thế và số bán không vượt số đang giữ (tính như báo cáo review, đã điều chỉnh sự kiện quyền). Có thể chọn mốc chốt lời để kích hoạt, mỗi mốc chỉ một lần.
+- Phí và thuế bỏ trống thì server tự tính (Wizard không còn ghi phí/thuế bằng 0).
+
+### Sửa lỗi
+
+- Bán từ vị thế có kế hoạch không còn bị "thả" khỏi kế hoạch một cách im lặng.
+---
+
 ## [v2.158.0] — 2026-12-06 · Nhật ký chỉ còn một nguồn, cảm xúc dùng một danh sách
 
 ### Thay đổi
