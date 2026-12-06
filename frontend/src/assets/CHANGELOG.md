@@ -2,11 +2,45 @@
 
 ---
 
-## [v2.141.3] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
+## [v2.144.1] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
 
 ### Sửa lỗi
 
 - Tài liệu trợ giúp "Quản lý rủi ro" ghi cảnh báo drawdown ở mức trên 10% và trên 20%, nhưng thẻ sức khoẻ trên Risk Dashboard thực tế dùng **trên 8% (vàng) và trên 15% (đỏ)** theo **drawdown hiện tại**, còn mức trên 10% và trên 20% thuộc về **drawdown tối đa** (trang Rủi ro chi tiết và điểm sức khoẻ ở thanh trên). Tài liệu nay phân biệt hai loại drawdown và ghi đúng từng mức. Chỉ sửa tài liệu, ứng dụng không đổi.
+- Hai chỗ nêu chưa chính xác đã sửa: các dòng của thẻ sức khoẻ trên Risk Dashboard tên là **Drawdown thấp / trung bình / cao** ("Drawdown hiện tại" là tên ô giới hạn), và điểm sức khoẻ ở thanh trên cùng trừ **cho từng danh mục**: mỗi danh mục vượt ngưỡng trừ một lần, các lần cộng dồn.
+
+---
+
+## [v2.144.0] — 2026-12-05 · Trợ lý AI đọc được ảnh chụp danh mục, chiến lược và back-test
+
+### Thêm mới
+
+- **11 công cụ MCP chỉ đọc**: `get_snapshot_at_date`, `get_snapshot_range`, `compare_snapshots`, `list_strategies`, `get_strategy`, `get_strategy_performance`, `compare_strategies`, `list_backtests`, `get_backtest`, `get_backtest_equity_curve`, `get_backtest_trades`. Dùng đúng truy vấn của các màn hình web nên số liệu khớp; chỉ xem được dữ liệu của chính bạn (id lạ hoặc của người khác cho kết quả rỗng/null hoặc bị từ chối).
+- Danh sách dài có trần để không tràn bộ nhớ của trợ lý: ảnh chụp trả tối đa 366 điểm gần nhất (mặc định 120), đường cong back-test tối đa 2000 điểm cuối (mặc định 250), lệnh mô phỏng tối đa 1000 (mặc định 200); kết quả luôn kèm `total` để biết có bị cắt không.
+
+### Lưu ý
+
+- Chạy back-test mới và tạo/sửa chiến lược chưa có công cụ (là thao tác ghi, thuộc đợt sau).
+
+---
+
+## [v2.143.0] — 2026-12-05 · MCP: đọc sổ lệnh và danh mục
+
+### Thêm mới
+
+- Ba công cụ MCP chỉ đọc: **`list_trades`** (lệnh của một danh mục, lọc theo mã và loại lệnh, phân trang), **`get_portfolio`** (chi tiết danh mục) và **`get_last_trade_activity`** (ngày lệnh gần nhất). Trước đây agent ghi được lệnh nhưng không đọc lại được sổ lệnh.
+
+---
+
+## [v2.142.0] — 2026-12-05 · Nút Hướng dẫn: tour từng trang, bắt đầu với Kế hoạch giao dịch
+
+### Thêm mới
+
+- Nút **Hướng dẫn** ở đầu trang **Kế hoạch giao dịch**: mở tour 7 bước tô sáng từng khu vực (kế hoạch đã lưu, thiết lập, thoát lệnh, kỷ luật mua, tính vị thế, chỉ số, checklist) kèm lời giải thích. Chỉ mở khi bấm, đóng bằng Esc hoặc nút ×, có chế độ tối và vừa màn hình điện thoại.
+
+### Lưu ý
+
+- Khu vực chưa hiện trên trang thì bước đó được bỏ qua. Tour chỉ có trên giao diện, không có công cụ MCP.
 
 ---
 
