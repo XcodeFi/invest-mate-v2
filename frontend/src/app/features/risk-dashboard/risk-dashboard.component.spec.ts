@@ -136,7 +136,7 @@ describe('RiskDashboardComponent — đầu trang ở 400px', () => {
 
 /**
  * VaR 95% từ backend là PHẦN TRĂM giá trị danh mục ((μ − 1,645σ) × 100 trên lợi suất ngày).
- * Thẻ VaR từng in số đó qua vndCurrency nên 2,35% hiện thành "2 ₫". Hiện đúng đơn vị như trang Rủi ro chi tiết và Phân tích.
+ * Thẻ VaR từng in số đó qua vndCurrency nên 2,35% hiện thành "2 đ". Hiện đúng đơn vị như trang Rủi ro chi tiết và Phân tích.
  */
 describe('RiskDashboardComponent — thẻ VaR (95%)', () => {
   async function render(valueAtRisk: number): Promise<HTMLElement> {
@@ -161,7 +161,8 @@ describe('RiskDashboardComponent — thẻ VaR (95%)', () => {
   }
 
   function varCard(host: HTMLElement): string {
-    const label = Array.from(host.querySelectorAll('div')).find(d => d.textContent?.trim().startsWith('VaR (95%)'))!;
+    // Cả thẻ lẫn nhãn đều có chữ bắt đầu bằng "VaR (95%)"; lấy phần tử SÂU NHẤT (nhãn) để cha của nó đúng là thẻ, không phải lưới các thẻ.
+    const label = Array.from(host.querySelectorAll('div')).filter(d => d.textContent?.trim().startsWith('VaR (95%)')).pop()!;
     return label.parentElement!.textContent!.replace(/\s+/g, ' ').trim();
   }
 
@@ -169,8 +170,8 @@ describe('RiskDashboardComponent — thẻ VaR (95%)', () => {
     const text = varCard(await render(2.345));
 
     expect(text).toContain('2.35%');
-    expect(text).not.toContain('₫');
-    expect(text).not.toMatch(/\bđ\b/);
+    // vndCurrency in "12 đ" (chữ đ thường, không phải ký hiệu ₫); \b của JS chỉ hiểu ASCII nên bắt "chữ số rồi đ".
+    expect(text).not.toMatch(/\d\s?đ/);
     expect(text).toContain('giá trị danh mục');
   });
 });

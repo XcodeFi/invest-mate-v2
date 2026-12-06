@@ -40,7 +40,7 @@ project/
 ├── frontend/                           # Angular 18 SPA
 │   └── src/app/
 │       ├── core/services/              # 26 Angular services (HTTP clients, incl. api-keys.service.ts)
-│       ├── features/                   # 30 page components (standalone, inline templates)
+│       ├── features/                   # 28 page components (standalone, inline templates; `/advanced-analytics` và `/position-sizing` chỉ còn là route chuyển hướng, mã trang đã gỡ 2026-12-06)
 │       │   ├── dashboard/              # Investor Cockpit (main page + Personal Finance widget)
 │       │   │   └── widgets/            # decision-queue, discipline-score, networth-summary + màn tĩnh tâm (ADR-0013): patience-hero (ghép + gọi API), fishing-scene (SVG/CSS thuần, nhận calm 0..1 và dim, KHÔNG vòng lặp JS), patience-quotes (dữ liệu thuần + pickQuote gieo theo khoá ngày)
 │       │   ├── trade-wizard/           # 5-step disciplined trading flow
