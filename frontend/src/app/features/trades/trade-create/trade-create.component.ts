@@ -7,6 +7,7 @@ import { debounceTime, distinctUntilChanged, switchMap, tap, filter } from 'rxjs
 import { TradeService, CreateTradeRequest } from '../../../core/services/trade.service';
 import { PortfolioService, PortfolioSummary } from '../../../core/services/portfolio.service';
 import { FeeService, FeeCalculationRequest, FeeCalculationResponse } from '../../../core/services/fee.service';
+import { TradePlanService, OpenExitPlan, OpenExitTarget } from '../../../core/services/trade-plan.service';
 import { PnlService, PositionPnL, OverallPnLSummary } from '../../../core/services/pnl.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { MarketDataService, StockSearchResult } from '../../../core/services/market-data.service';
@@ -68,14 +69,14 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
                 <label class="block text-sm font-medium text-gray-700 mb-2">Loại giao dịch <span class="text-red-500">*</span></label>
                 <div class="flex space-x-4">
                   <label class="flex-1 cursor-pointer">
-                    <input type="radio" name="tradeType" [value]="TradeType.BUY" [(ngModel)]="form.tradeType" required class="sr-only" (change)="onFormChange(); validateQuantity(); updatePortfolioPositions()" />
+                    <input type="radio" name="tradeType" [value]="TradeType.BUY" [(ngModel)]="form.tradeType" required class="sr-only" (change)="onFormChange(); validateQuantity(); updatePortfolioPositions(); loadExitPlans()" />
                     <div class="text-center py-3 px-4 rounded-lg border-2 transition-colors"
                       [class]="form.tradeType === TradeType.BUY ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-300 hover:border-gray-400'">
                       <span class="font-semibold text-lg">MUA</span>
                     </div>
                   </label>
                   <label class="flex-1 cursor-pointer">
-                    <input type="radio" name="tradeType" [value]="TradeType.SELL" [(ngModel)]="form.tradeType" required class="sr-only" (change)="onFormChange(); validateQuantity(); updatePortfolioPositions()" />
+                    <input type="radio" name="tradeType" [value]="TradeType.SELL" [(ngModel)]="form.tradeType" required class="sr-only" (change)="onFormChange(); validateQuantity(); updatePortfolioPositions(); loadExitPlans()" />
                     <div class="text-center py-3 px-4 rounded-lg border-2 transition-colors"
                       [class]="form.tradeType === TradeType.SELL ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-300 hover:border-gray-400'">
                       <span class="font-semibold text-lg">BÁN</span>
@@ -178,6 +179,34 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
               <div *ngIf="positionInfo && positionInfo.quantity === 0 && form.tradeType === TradeType.SELL"
                 class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-700">
                 Không có vị thế {{ form.symbol }} trong danh mục này
+              </div>
+
+              <!-- Kế hoạch của lệnh BÁN: bán là lần thoát của một kế hoạch Mua đang giữ -->
+              <div *ngIf="needsExitPlanPicker && form.portfolioId && form.symbol" class="rounded-lg border border-gray-200 p-3 space-y-2" data-testid="exit-plan-picker">
+                <label for="exitPlan" class="block text-sm font-medium text-gray-700">Kế hoạch của lệnh bán</label>
+                <p *ngIf="exitPlansLoading" class="text-sm text-gray-500">Đang tải kế hoạch...</p>
+                <p *ngIf="exitPlansError" class="text-sm text-amber-700">{{ exitPlansError }}</p>
+                <p *ngIf="!exitPlansLoading && !exitPlansError && exitPlans.length === 0" class="text-sm text-gray-500">
+                  Không có kế hoạch Mua nào đang giữ {{ form.symbol }} trong danh mục này — lệnh bán sẽ không gắn kế hoạch.
+                </p>
+                <select *ngIf="exitPlans.length > 0" id="exitPlan" name="exitPlan" [ngModel]="exitPlanId" (ngModelChange)="selectExitPlan($event)"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                  <option [ngValue]="null">Không gắn kế hoạch</option>
+                  <option *ngFor="let p of exitPlans" [ngValue]="p.planId">
+                    Kế hoạch {{ p.createdAt | date:'dd/MM/yy' }} · mua {{ p.entryPrice | number:'1.0-0' }}đ · còn {{ p.openQuantity | number:'1.0-0' }} CP
+                  </option>
+                </select>
+                <div *ngIf="availableExitTargets.length > 0">
+                  <label for="exitLevel" class="block text-sm font-medium text-gray-700 mb-1">Mốc chốt lời</label>
+                  <select id="exitLevel" name="exitLevel" [(ngModel)]="exitLevel"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                    <option [ngValue]="null">Không theo mốc nào</option>
+                    <option *ngFor="let t of availableExitTargets" [ngValue]="t.level">
+                      Mốc {{ t.level }}{{ t.label ? ' · ' + t.label : '' }} · {{ t.price | number:'1.0-0' }}đ
+                    </option>
+                  </select>
+                  <p class="mt-1 text-xs text-gray-500">Mỗi mốc chỉ dùng được một lần.</p>
+                </div>
               </div>
 
               <!-- Trade Date -->
@@ -283,8 +312,16 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
 
   planId: string | null = null;
   lotNumber: number | null = null;
-  /** Hướng của kế hoạch (người gọi biết): lệnh BÁN chỉ gắn kế hoạch BÁN; bán từ kế hoạch Mua chưa có đường gắn (E1b). */
+  /** Hướng của kế hoạch từ URL: kế hoạch BÁN thì gắn thẳng; lệnh BÁN còn lại chọn kế hoạch Mua đang giữ ở danh sách bên dưới (E1b). */
   planDirection: string | null = null;
+
+  // Lệnh BÁN vào kế hoạch Mua = lần thoát của kế hoạch (server kiểm số đang giữ).
+  exitPlans: OpenExitPlan[] = [];
+  exitPlanId: string | null = null;
+  exitLevel: number | null = null;
+  exitPlansLoading = false;
+  exitPlansError = '';
+  private exitPlansToken = 0;
 
   // Position info for sell validation
   positionInfo: PositionPnL | null = null;
@@ -310,6 +347,7 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
     private portfolioService: PortfolioService,
     private feeService: FeeService,
     private pnlService: PnlService,
+    private tradePlanService: TradePlanService,
     private notificationService: NotificationService,
     private marketDataService: MarketDataService,
     private router: Router,
@@ -459,7 +497,53 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
     this.validateQuantity();
   }
 
+  /** Lệnh BÁN cần chọn kế hoạch Mua (không phải kế hoạch BÁN từ URL, vốn đã biết planId). */
+  get needsExitPlanPicker(): boolean {
+    return this.form.tradeType === TradeType.SELL && this.planDirection?.toLowerCase() !== 'sell';
+  }
+
+  get selectedExitPlan(): OpenExitPlan | null {
+    return this.exitPlans.find(p => p.planId === this.exitPlanId) ?? null;
+  }
+
+  /** Mốc chốt lời của kế hoạch đã chọn mà chưa kích hoạt (mỗi mốc chỉ dùng một lần). */
+  get availableExitTargets(): OpenExitTarget[] {
+    return (this.selectedExitPlan?.exitTargets ?? []).filter(t => !t.isTriggered);
+  }
+
+  selectExitPlan(planId: string | null): void {
+    this.exitPlanId = planId || null;
+    this.exitLevel = null;
+  }
+
+  loadExitPlans(): void {
+    const token = ++this.exitPlansToken;
+    this.exitPlans = [];
+    this.exitPlanId = null;
+    this.exitLevel = null;
+    this.exitPlansError = '';
+    this.exitPlansLoading = false;
+    if (!this.needsExitPlanPicker || !this.form.portfolioId || !this.form.symbol) return;
+
+    this.exitPlansLoading = true;
+    this.tradePlanService.getOpenForExit(this.form.portfolioId, this.form.symbol.toUpperCase()).subscribe({
+      next: (plans) => {
+        if (token !== this.exitPlansToken) return;   // mã/danh mục đã đổi trong lúc tải
+        this.exitPlansLoading = false;
+        this.exitPlans = plans;
+        // Chỉ chọn sẵn khi đúng một kế hoạch: nhiều hơn thì đoán sai là gắn nhầm lần thoát.
+        if (plans.length === 1) this.exitPlanId = plans[0].planId;
+      },
+      error: () => {
+        if (token !== this.exitPlansToken) return;
+        this.exitPlansLoading = false;
+        this.exitPlansError = 'Không tải được danh sách kế hoạch — lệnh bán sẽ không gắn kế hoạch nào.';
+      }
+    });
+  }
+
   loadPositionInfo(): void {
+    this.loadExitPlans();
     if (!this.form.portfolioId || !this.form.symbol) {
       this.positionInfo = null;
       return;
@@ -598,9 +682,10 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
 
     this.isSubmitting = true;
 
-    // Bán mà kế hoạch không phải kế hoạch BÁN (hoặc chưa rõ hướng): tạo lệnh không gắn kế hoạch, như trước E1. Gắn vào kế hoạch Mua
-    // là "lần thoát" cần số lượng đang giữ hợp lệ và server từ chối khi không có — chưa có giao diện chọn kế hoạch cho việc đó (E1b).
-    const planIdToSend = this.form.tradeType === TradeType.SELL && this.planDirection?.toLowerCase() !== 'sell' ? null : this.planId;
+    // BÁN kèm kế hoạch BÁN từ URL: gắn thẳng. BÁN còn lại: chỉ gắn kế hoạch Mua người dùng chọn (hoặc đúng một kế hoạch được chọn sẵn);
+    // không chọn thì lệnh không gắn kế hoạch. Số đang giữ do server kiểm lại.
+    const planIdToSend = this.needsExitPlanPicker ? this.exitPlanId : this.planId;
+    const exitLevelToSend = this.needsExitPlanPicker && planIdToSend ? this.exitLevel : null;
 
     const payload: CreateTradeRequest = {
       portfolioId: this.form.portfolioId,
@@ -615,7 +700,8 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
       tradeDate: this.form.tradeDate || undefined,
       // Một lời gọi: server ghi lệnh VÀ chuyển kế hoạch (hoặc từ chối, không ghi gì). Không còn lời gọi nối tiếp bỏ qua lỗi.
       planId: planIdToSend || undefined,
-      lotNumber: planIdToSend && this.lotNumber ? this.lotNumber : undefined
+      lotNumber: planIdToSend && this.lotNumber && !this.needsExitPlanPicker ? this.lotNumber : undefined,
+      exitLevel: exitLevelToSend ?? undefined
     };
 
     this.tradeService.create(payload).subscribe({

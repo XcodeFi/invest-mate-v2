@@ -365,7 +365,27 @@ describe('DecisionQueueComponent', () => {
       expect(nav).toHaveBeenCalledWith(['/trades/create'], {
         queryParams: {
           symbol: 'FPT', portfolioId: 'p1', direction: 'Sell',
-          planId: 'plan-x', planDirection: 'Buy', price: 74_100, quantity: 300,
+          price: 74_100, quantity: 300,   // kế hoạch Mua: trang tạo lệnh tự liệt kê các kế hoạch đang giữ, không truyền planId
+        },
+      });
+      done();
+    }, 0);
+  });
+
+  it('BÁN từ kế hoạch BÁN: truyền planId + planDirection để gắn thẳng', (done) => {
+    const item = mockItem({ tradePlanId: 'plan-s', symbol: 'FPT', portfolioId: 'p1', currentPrice: 74_100 });
+    setup({ items: [item], totalCount: 1 }, { daysWithoutViolation: 0, hasData: false });
+    planSpy.getById.and.returnValue(of({ quantity: 300, direction: 'Sell' } as unknown as TradePlan));
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.detectChanges();
+
+    fixture.debugElement.query(By.css('[data-test="btn-sell"]')).nativeElement.click();
+
+    setTimeout(() => {
+      expect(nav).toHaveBeenCalledWith(['/trades/create'], {
+        queryParams: {
+          symbol: 'FPT', portfolioId: 'p1', direction: 'Sell',
+          planId: 'plan-s', planDirection: 'Sell', price: 74_100, quantity: 300,
         },
       });
       done();
@@ -403,7 +423,7 @@ describe('DecisionQueueComponent', () => {
       expect(nav).toHaveBeenCalledWith(['/trades/create'], {
         queryParams: {
           symbol: 'FPT', portfolioId: 'p1', direction: 'Sell',
-          planId: 'plan-x', price: 74_100,
+          price: 74_100,
         },
       });
       done();

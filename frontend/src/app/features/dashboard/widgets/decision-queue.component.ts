@@ -353,7 +353,6 @@ export class DecisionQueueComponent implements OnInit {
       symbol: item.symbol,
       portfolioId: item.portfolioId,
       direction: 'Sell',
-      planId: item.tradePlanId!,
     };
     if (item.currentPrice) queryParams['price'] = item.currentPrice;
 
@@ -362,7 +361,12 @@ export class DecisionQueueComponent implements OnInit {
       .pipe(catchError(() => of(null)))
       .subscribe((plan) => {
         if (plan?.quantity) queryParams['quantity'] = plan.quantity;
-        if (plan?.direction) queryParams['planDirection'] = plan.direction;   // màn hình bán chỉ gắn kế hoạch BÁN
+        // Chỉ kế hoạch BÁN được gắn thẳng. Kế hoạch Mua: màn hình bán tự liệt kê các kế hoạch Mua đang giữ mã và chỉ chọn sẵn
+        // khi có đúng một (tradePlanId của thẻ lấy từ nguồn SL, có thể không phải kế hoạch đang giữ vị thế).
+        if (plan?.direction?.toLowerCase() === 'sell') {
+          queryParams['planId'] = item.tradePlanId!;
+          queryParams['planDirection'] = plan.direction;
+        }
         this.router.navigate(['/trades/create'], { queryParams });
       });
   }
