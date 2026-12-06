@@ -75,6 +75,8 @@ public class McpParityTests
         ["JournalsController.CreateJournal"] = new[] { "create_journal" },
         ["JournalsController.UpdateJournal"] = new[] { "update_journal" },
         ["JournalsController.DeleteJournal"] = new[] { "delete_journal" },
+        // Tool gửi CHÍNH GetLessonsQuery của REST rồi tóm tắt (đã xong/tổng theo chủ đề, chuỗi ngày, bài tiếp theo); không trả nội dung bước và câu hỏi (đó là việc của giao diện).
+        ["LessonsController.Get"] = new[] { "get_learning_progress" },
         ["MarketClosuresController.Get"] = new[] { "list_market_closures" },
         ["MarketClosuresController.Add"] = new[] { "add_market_closures" },
         ["MarketClosuresController.Remove"] = new[] { "remove_market_closure" },
@@ -180,6 +182,7 @@ public class McpParityTests
         ["DailyRoutinesController.UpdateCustomTemplate"] = "template authoring is UI-only",
         ["DailyRoutinesController.DeleteCustomTemplate"] = "irreversible: human-only",
         ["MarketEventsController.CrawlVietstockEvents"] = "triggers an upstream crawl: cost and WAF risk, mutates shared data",
+        ["LessonsController.Complete"] = "human attestation: a lesson is completed only by answering its questions in the UI",
         ["MoodController.GetToday"] = "duplicate: get_mood_history with no params ends today and carries today's value",
         ["MoodController.MarkOverride"] = "human attestation: the user's own act",
         ["PersonalFinanceController.UpsertProfile"] = "owner decision 2026-12-05: agent reads only",

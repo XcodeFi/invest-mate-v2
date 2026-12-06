@@ -40,6 +40,15 @@ public class ReferenceReadToolsTests
         sent()!.Symbols.Should().Equal("FPT", "VNM");
     }
 
+    [Fact]
+    public async Task GetBatchPrices_AcceptsExactlyFiftyDistinctSymbols()
+    {
+        McpTestContext.Capture<List<BatchPriceDto>, GetBatchPricesQuery>(_mediator, out var sent, new List<BatchPriceDto>());
+        var symbols = Enumerable.Range(0, 50).Select(i => $"S{i}").ToList();
+        await MarketDataTools.GetBatchPrices(symbols, _mediator.Object, Ct);
+        sent()!.Symbols.Should().HaveCount(50);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(51)]
@@ -75,8 +84,31 @@ public class ReferenceReadToolsTests
     }
 
     [Theory]
+    [InlineData(" fpt ", "FPT")]
+    [InlineData("vnindex", "VNINDEX")]
+    public async Task SymbolTools_NormalizeSymbolBeforeQuery(string raw, string expected)
+    {
+        McpTestContext.Capture<MarketIndexDto, GetMarketIndexQuery>(_mediator, out var index, null!);
+        await MarketDataTools.GetMarketIndex(raw, _mediator.Object, Ct);
+        index()!.IndexSymbol.Should().Be(expected);
+
+        McpTestContext.Capture<StockDetailDto, GetStockDetailQuery>(_mediator, out var detail, null!);
+        await MarketDataTools.GetStockDetail(raw, _mediator.Object, Ct);
+        detail()!.Symbol.Should().Be(expected);
+
+        McpTestContext.Capture<TradingHistorySummaryDto, GetTradingHistorySummaryQuery>(_mediator, out var summary, null!);
+        await MarketDataTools.GetTradingHistorySummary(raw, _mediator.Object, Ct);
+        summary()!.Symbol.Should().Be(expected);
+
+        McpTestContext.Capture<List<MarketEventDto>, GetMarketEventsQuery>(_mediator, out var events, new List<MarketEventDto>());
+        await MarketDataTools.GetMarketEvents(raw, _mediator.Object, Ct);
+        events()!.Symbol.Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData(null, "10")]
     [InlineData("02", "02")]
+    [InlineData(" 02 ", "02")]
     public async Task GetTopFluctuation_DefaultsToFloor10LikeRest(string? floor, string expected)
     {
         McpTestContext.Capture<List<TopFluctuationDto>, GetTopFluctuationQuery>(_mediator, out var sent, new List<TopFluctuationDto>());
@@ -169,13 +201,15 @@ public class ReferenceReadToolsTests
     // ---------- Currency ----------
 
     [Theory]
-    [InlineData(null, "USD")]
-    [InlineData("eur", "eur")]
-    public async Task GetExchangeRates_DefaultsToUsd(string? baseCurrency, string expected)
+    [InlineData(null, "USD", "USD")]
+    [InlineData("eur", "eur", "EUR")]
+    [InlineData(" eur ", "eur", "EUR")]
+    public async Task GetExchangeRates_DefaultsToUsd_TrimsQuery_UppercasesResult(string? baseCurrency, string expectedQuery, string expectedResult)
     {
         McpTestContext.Capture<Dictionary<string, decimal>, GetExchangeRatesQuery>(_mediator, out var sent, new Dictionary<string, decimal>());
-        await CurrencyTools.GetExchangeRates(_mediator.Object, Ct, baseCurrency);
-        sent()!.BaseCurrency.Should().Be(expected);
+        var result = await CurrencyTools.GetExchangeRates(_mediator.Object, Ct, baseCurrency);
+        sent()!.BaseCurrency.Should().Be(expectedQuery);
+        result.BaseCurrency.Should().Be(expectedResult);
     }
 
     [Fact]
