@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using InvestmentApp.Application.Portfolios.Queries.GetAllPortfolios;
+using InvestmentApp.Application.Portfolios.Queries.GetPortfolio;
 using InvestmentApp.Application.TradePlans.Queries.GetActivePositions;
 using MediatR;
 using Microsoft.AspNetCore.Http;
@@ -15,6 +16,13 @@ public static class PortfolioTools
     public static async Task<List<PortfolioSummaryDto>> ListPortfolios(
         IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
         => await mediator.Send(new GetAllPortfoliosQuery { UserId = http.GetUserId() }, ct);
+
+    [McpServerTool(Name = "get_portfolio", ReadOnly = true)]
+    [Description("Chi tiết một danh mục: vốn ban đầu, dòng tiền ròng nạp/rút, vốn hiện tại và danh sách lệnh. Null nếu không tồn tại hoặc không thuộc chủ khóa. Muốn lọc/phân trang lệnh thì dùng list_trades.")]
+    public static async Task<PortfolioDto?> GetPortfolio(
+        [Description("ID danh mục (lấy từ list_portfolios).")] string id,
+        IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
+        => await mediator.Send(new GetPortfolioQuery { Id = id, UserId = http.GetUserId() }, ct);
 
     [McpServerTool(Name = "list_positions", ReadOnly = true)]
     [Description("Liệt kê vị thế (holdings) đang mở. portfolioId tùy chọn để lọc theo danh mục.")]

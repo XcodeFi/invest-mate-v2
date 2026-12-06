@@ -30,6 +30,8 @@
             ],
             "styles": [
               "src/styles.css",
+              "node_modules/driver.js/dist/driver.css",
+              "src/styles/tour.css",
               "src/styles/dark-theme.css",
               "src/styles/charts.css"
             ],
@@ -126,10 +128,13 @@
             "assets": [
               "src/assets",
               { "glob": "index.html", "input": "src", "output": "/theme-fixtures" },
-              { "glob": "dark-theme.css", "input": "src/styles", "output": "/theme-fixtures" }
+              { "glob": "dark-theme.css", "input": "src/styles", "output": "/theme-fixtures" },
+              { "glob": "features/**/*.component.ts", "input": "src/app", "output": "/tour-sources" }
             ],
             "styles": [
               "src/styles.css",
+              "node_modules/driver.js/dist/driver.css",
+              "src/styles/tour.css",
               "src/styles/dark-theme.css",
               "src/styles/charts.css"
             ],

@@ -24,6 +24,8 @@ import { TIME_HORIZON_OPTIONS, DEFAULT_TIME_HORIZON } from '../../shared/constan
 import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
 import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directive';
 import { MoveStopLossModalComponent } from '../../shared/components/move-stop-loss-modal/move-stop-loss-modal.component';
+import { TOUR_ANCHORS } from '../../shared/tour/tour-anchors';
+import { TourButtonComponent } from '../../shared/tour/tour-button.component';
 
 interface ChecklistItem {
   label: string;
@@ -116,19 +118,22 @@ interface DossierGateError {
 @Component({
   selector: 'app-trade-plan',
   standalone: true,
-  imports: [SymbolLinkDirective, CommonModule, FormsModule, RouterModule, VndCurrencyPipe, NumMaskDirective, UppercaseDirective, AiChatPanelComponent, MoveStopLossModalComponent, PlanExpectationComponent, EstimateVsActualComponent, ReviewOpenWarningComponent, ReviewRecomputeDialogComponent],
+  imports: [TourButtonComponent, SymbolLinkDirective, CommonModule, FormsModule, RouterModule, VndCurrencyPipe, NumMaskDirective, UppercaseDirective, AiChatPanelComponent, MoveStopLossModalComponent, PlanExpectationComponent, EstimateVsActualComponent, ReviewOpenWarningComponent, ReviewRecomputeDialogComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
       <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Kế hoạch giao dịch (Trade Plan)</h1>
-        <button *ngIf="selectedPlanId" (click)="resetForm()"
-          class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition-colors">
-          + Tạo mới
-        </button>
+        <div class="flex items-center gap-2">
+          <app-tour-button tourId="trade-plan"></app-tour-button>
+          <button *ngIf="selectedPlanId" (click)="resetForm()"
+            class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition-colors">
+            + Tạo mới
+          </button>
+        </div>
       </div>
 
       <!-- Saved Plans Panel -->
-      <div class="bg-white rounded-lg shadow mb-6">
+      <div class="bg-white rounded-lg shadow mb-6" [attr.data-tour]="TOUR_ANCHORS.tradePlan.savedPlans">
         <div class="px-4 py-3 border-b flex items-center justify-between">
           <h2 class="text-sm font-semibold text-gray-700">Kế hoạch đã lưu ({{ filteredSavedPlans.length }})</h2>
           <div class="flex gap-1">
@@ -430,7 +435,7 @@ interface DossierGateError {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Trade Setup -->
         <div class="lg:col-span-2 space-y-6">
-          <div class="bg-white rounded-lg shadow p-6">
+          <div class="bg-white rounded-lg shadow p-6" [attr.data-tour]="TOUR_ANCHORS.tradePlan.setup">
             <h2 class="text-lg font-semibold mb-4">Thiết lập giao dịch</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               <div class="relative">
@@ -786,7 +791,7 @@ interface DossierGateError {
             </div>
 
             <!-- Exit Strategy -->
-            <div class="mt-4 bg-violet-50 border border-violet-200 rounded-lg p-4">
+            <div class="mt-4 bg-violet-50 border border-violet-200 rounded-lg p-4" [attr.data-tour]="TOUR_ANCHORS.tradePlan.exitStrategy">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-sm font-semibold text-violet-800">Chiến lược thoát lệnh</h3>
                 <div class="flex items-center gap-1">
@@ -1172,7 +1177,7 @@ interface DossierGateError {
             </ng-template>
 
             <!-- Kỷ luật mua (Vin-discipline §D1-D3) -->
-            <div class="mt-4 bg-indigo-50/60 border border-indigo-200 rounded-lg p-3 space-y-3">
+            <div class="mt-4 bg-indigo-50/60 border border-indigo-200 rounded-lg p-3 space-y-3" [attr.data-tour]="TOUR_ANCHORS.tradePlan.discipline">
               <div class="flex items-center gap-2">
                 <span class="text-indigo-700">🛡</span>
                 <h3 class="text-sm font-semibold text-indigo-900">Kỷ luật mua — Lý do đầu tư & Điều kiện lý do sai</h3>
@@ -1492,7 +1497,7 @@ interface DossierGateError {
         <!-- Right sidebar: Position Sizing + Metrics + Checklist -->
         <div class="space-y-6">
           <!-- Position Sizing Results -->
-          <div class="bg-white rounded-lg shadow p-6">
+          <div class="bg-white rounded-lg shadow p-6" [attr.data-tour]="TOUR_ANCHORS.tradePlan.sizing">
             <h2 class="text-lg font-semibold mb-4">Tính toán vị thế</h2>
 
             <div *ngIf="optimalShares === 0 && !plan.entryPrice" class="text-center py-4 text-gray-400 text-sm">
@@ -1616,7 +1621,7 @@ interface DossierGateError {
           }
 
           <!-- Quick Metrics -->
-          <div class="bg-white rounded-lg shadow p-6">
+          <div class="bg-white rounded-lg shadow p-6" [attr.data-tour]="TOUR_ANCHORS.tradePlan.metrics">
             <h2 class="text-lg font-semibold mb-4">Chỉ số giao dịch</h2>
             <div class="space-y-3">
               <div class="flex justify-between items-center">
@@ -1659,7 +1664,7 @@ interface DossierGateError {
             (scenariosChange)="onExpectationChange($event)"></app-plan-expectation>
 
           <!-- Pre-trade Checklist (P6: Dynamic) -->
-          <div class="bg-white rounded-lg shadow p-6">
+          <div class="bg-white rounded-lg shadow p-6" [attr.data-tour]="TOUR_ANCHORS.tradePlan.checklist">
             <div class="flex justify-between items-center mb-2">
               <h2 class="text-lg font-semibold">Checklist trước giao dịch</h2>
               <span class="text-sm font-medium px-2 py-1 rounded-full"
@@ -2224,6 +2229,8 @@ interface DossierGateError {
   `]
 })
 export class TradePlanComponent implements OnInit, OnDestroy {
+  /** Mỏ neo tour hướng dẫn: mẫu gắn qua [attr.data-tour], tour-config.spec kiểm đủ. */
+  readonly TOUR_ANCHORS = TOUR_ANCHORS;
   private destroy$ = new Subject<void>();
   private symbolSubject = new Subject<string>();
   private sizingSubject = new Subject<void>();

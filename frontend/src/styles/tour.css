@@ -1,0 +1,30 @@
+/*
+ * Tour hướng dẫn (driver.js). Chỉnh cho đúng app: nút đủ lớn để bấm bằng ngón tay, nút đóng đủ tương phản trên nền sáng,
+ * khung vừa màn hình 400px. Màu chế độ tối nằm ở cuối dark-theme.css (cùng bảng biến --dm-*).
+ */
+.driver-popover {
+  max-width: min(320px, calc(100vw - 32px));
+}
+.driver-popover-title {
+  padding-inline-end: 36px;
+  font-size: 16px;
+}
+.driver-popover-close-btn {
+  color: #4b5563;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+.driver-popover-close-btn:hover,
+.driver-popover-close-btn:focus-visible {
+  color: #111827;
+}
+.driver-popover-footer-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 14px;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

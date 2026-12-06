@@ -526,6 +526,17 @@ public class AiAssistantServiceDailyDigestTests
     }
 
     [Fact]
+    public void The_prompt_points_the_agent_at_list_trades_the_real_tool_not_a_name_that_does_not_exist()
+    {
+        var rows = Enumerable.Range(1, 23)
+            .Select(i => new TradeDigestRow(new DateTime(2026, 7, 20), "A", $"S{i:00}", true, 1m, 1_000m, 1_000m))
+            .ToList();
+
+        AiAssistantService.FormatRecentTradesSection(rows).Should().Contain("list_trades").And.NotContain("get_trades_by_portfolio");
+        AiAssistantService.FormatDrillDownSection().Should().Contain("list_trades").And.NotContain("get_trades_by_portfolio");
+    }
+
+    [Fact]
     public void FormatRecentTradesSection_Empty_ReturnsEmpty()
     {
         AiAssistantService.FormatRecentTradesSection(Array.Empty<TradeDigestRow>()).Should().BeEmpty();
