@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TreeSceneComponent } from './tree-scene.component';
+import { ThemeService } from '../../core/services/theme.service';
 import { makeEmptyTreeDto, makeTreeDto } from './tree-test-data';
 
 describe('TreeSceneComponent', () => {
@@ -59,5 +60,32 @@ describe('TreeSceneComponent', () => {
     expect(q('.rain line').length).toBeGreaterThan(0);
     show(makeTreeDto({ weather: 'sunny' }));
     expect(q('.rain line').length).toBe(0);
+  });
+
+  it('mỗi cảnh có id gradient riêng và nền trời trỏ đúng id của mình', () => {
+    show(makeTreeDto({}));
+    const second = TestBed.createComponent(TreeSceneComponent);
+    second.componentInstance.dto = makeTreeDto({});
+    second.detectChanges();
+
+    const id = (f: ComponentFixture<TreeSceneComponent>) => f.nativeElement.querySelector('linearGradient').getAttribute('id');
+    expect(id(fixture)).not.toEqual(id(second));
+    const sky = fixture.nativeElement.querySelector('rect') as SVGElement;
+    expect(sky.getAttribute('fill')).toBe(`url(#${id(fixture)})`);
+  });
+
+  it('chế độ tối dùng đất/trời tối hơn; đổi chế độ thì vẽ lại', () => {
+    const theme = TestBed.inject(ThemeService);
+    theme.set('light', false);
+    show(makeTreeDto({}));
+    const ground = () => (q('[data-test="tree-ground"]')[0] as unknown as SVGElement).getAttribute('fill');
+    const skyStop = () => fixture.nativeElement.querySelector('stop').getAttribute('stop-color') as string;
+    expect(ground()).toBe('#78350f');
+    const lightSky = skyStop();
+
+    theme.set('dark', false);
+    fixture.detectChanges();
+    expect(ground()).toBe('#3b1c08');
+    expect(skyStop()).not.toBe(lightSky);
   });
 });
