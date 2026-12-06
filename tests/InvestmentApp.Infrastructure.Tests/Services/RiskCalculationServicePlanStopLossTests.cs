@@ -178,6 +178,31 @@ public class RiskCalculationServicePlanStopLossTests
         pos.TradePlanId.Should().Be(buy.Id);
     }
 
+    private static TradePlan WithDirection(TradePlan plan, string? direction)
+    {
+        typeof(TradePlan).GetProperty("Direction")!.SetValue(plan, direction);
+        return plan;
+    }
+
+    [Fact]
+    public async Task LegacyPlanWithNullDirection_IsTreatedAsBuy_AndStillSuppliesTheStopLoss()
+    {
+        // Quy ước miền: Direction trống = Buy (TradePlan.IsSellDirection chỉ true khi đúng "Sell", không phân biệt hoa thường).
+        GivenPlans(WithDirection(Plan(stopLoss: 64_700m), null));
+
+        var pos = await Position();
+
+        pos.StopLossPrice.Should().Be(64_700m);
+    }
+
+    [Fact]
+    public async Task LowercaseSellDirection_IsExcluded()
+    {
+        GivenPlans(WithDirection(Plan(stopLoss: 90_000m, entry: 80_000m, target: 70_000m), "sell"));
+
+        (await Position()).StopLossPrice.Should().BeNull();
+    }
+
     [Fact]
     public async Task NoSlTarget_PlanExecuted_FillsRiskMetrics()
     {
