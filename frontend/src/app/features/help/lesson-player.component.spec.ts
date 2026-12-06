@@ -325,6 +325,95 @@ describe('startTourWhenReady', () => {
   });
 
 
+  describe('readyAnchor: trang tải dữ liệu chậm, mỏ neo đầu hiện trước phần còn lại vài giây', () => {
+    const fast = { intervalMs: 10, readySettleMs: 60 };
+    const anchorsOf = (id: string) => Array.from(new Set(TOURS[id].steps.map(s => s.anchor)));
+    const visible = (id: string) => anchorsOf(id).filter(a => {
+      const el = document.querySelector(`[data-tour="${a}"]`);
+      return el instanceof HTMLElement && el.getClientRects().length > 0;
+    }).length;
+
+    it('risk-dashboard: mỏ neo đầu hiện sớm, năm mỏ neo còn lại hiện muộn -> một lần start, sau khi cả 6 đã hiện', (done) => {
+      const tours = fakeTours();
+      const offs: Array<() => void> = [];
+      let seenAtStart = -1;
+      let startedAt = 0;
+      const t0 = Date.now();
+      tours.start.and.callFake(() => { seenAtStart = visible('risk-dashboard'); startedAt = Date.now() - t0; return true; });
+      setTimeout(() => offs.push(showAnchor('risk-dashboard', 0)), 20);
+      setTimeout(() => { for (let i = 1; i < TOURS['risk-dashboard'].steps.length; i++) offs.push(showAnchor('risk-dashboard', i)); }, 350);
+      startTourWhenReady(tours, 'risk-dashboard', { ...fast, readyMaxMs: 2000 });
+      setTimeout(() => expect(tours.start).not.toHaveBeenCalled(), 300);
+      setTimeout(() => {
+        expect(tours.start).toHaveBeenCalledTimes(1);
+        expect(seenAtStart).toBe(6);
+        expect(startedAt).toBeGreaterThanOrEqual(350);
+        offs.forEach(o => o());
+        done();
+      }, 800);
+    });
+
+    it('mỏ neo sẵn sàng không bao giờ hiện: start đúng ở trần readyMaxMs, không sớm hơn', (done) => {
+      const tours = fakeTours();
+      const off = showAnchor('risk-dashboard', 0);
+      const t0 = Date.now();
+      let startedAt = 0;
+      tours.start.and.callFake(() => { startedAt = Date.now() - t0; return true; });
+      startTourWhenReady(tours, 'risk-dashboard', { ...fast, readyMaxMs: 400 });
+      setTimeout(() => expect(tours.start).not.toHaveBeenCalled(), 330);
+      setTimeout(() => {
+        expect(tours.start).toHaveBeenCalledTimes(1);
+        expect(startedAt).toBeGreaterThanOrEqual(390);
+        off();
+        done();
+      }, 700);
+    });
+
+    it('daily-routine: có mỏ neo lịch sử nhưng thiếu vài bước khác -> start sau điểm lắng với phần đang có, không đợi trần', (done) => {
+      const tours = fakeTours();
+      const offs = [0, 1, 4].map(i => showAnchor('daily-routine', i));
+      expect(TOURS['daily-routine'].readyAnchor).toBe(TOURS['daily-routine'].steps[4].anchor);
+      const t0 = Date.now();
+      let startedAt = 0;
+      tours.start.and.callFake(() => { startedAt = Date.now() - t0; return true; });
+      startTourWhenReady(tours, 'daily-routine', { ...fast, readyMaxMs: 1500 });
+      setTimeout(() => {
+        expect(tours.start).toHaveBeenCalledTimes(1);
+        expect(startedAt).toBeGreaterThanOrEqual(50);
+        expect(startedAt).toBeLessThan(500);
+        offs.forEach(o => o());
+        done();
+      }, 700);
+    });
+
+    it('rời trang trong lúc đợi mỏ neo sẵn sàng: không start', (done) => {
+      const tours = fakeTours();
+      let onPage = true;
+      const off = showAnchor('risk-dashboard', 0);
+      startTourWhenReady(tours, 'risk-dashboard', { ...fast, readyMaxMs: 300, stillOnPage: () => onPage });
+      setTimeout(() => { onPage = false; }, 100);
+      setTimeout(() => { expect(tours.start).not.toHaveBeenCalled(); off(); done(); }, 600);
+    });
+
+    it('rời trang đúng giữa lúc lắng sau khi mỏ neo sẵn sàng đã hiện: không start', (done) => {
+      const tours = fakeTours();
+      let onPage = true;
+      const off = showAnchor('risk-dashboard', 0);
+      const off2 = showAnchor('risk-dashboard', 1);
+      startTourWhenReady(tours, 'risk-dashboard', { intervalMs: 10, readySettleMs: 200, readyMaxMs: 2000, stillOnPage: () => onPage });
+      setTimeout(() => { onPage = false; }, 100);
+      setTimeout(() => { expect(tours.start).not.toHaveBeenCalled(); off(); off2(); done(); }, 500);
+    });
+
+    it('tour không có readyAnchor (trade-plan): giữ nguyên cách cũ, mỏ neo đầu + điểm lắng settleMs, không đợi readyMaxMs', (done) => {
+      const tours = fakeTours();
+      expect(TOURS['trade-plan'].readyAnchor).toBeUndefined();
+      const off = showAnchor('trade-plan', 0);
+      startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, settleMs: 60, readyMaxMs: 5000, maxMs: 1000 });
+      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); off(); done(); }, 400);
+    });
+  });
+
   describe('chờ đủ mỏ neo của tour (trang tải dữ liệu sau khi vào route)', () => {
     it('mỏ neo hiện lần lượt ở 0 / 100 / 250 ms: chỉ start sau khi thấy đủ, không start sớm ở mỏ neo đầu', (done) => {
       const tours = fakeTours();

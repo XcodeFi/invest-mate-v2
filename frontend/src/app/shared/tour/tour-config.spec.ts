@@ -28,6 +28,15 @@ describe('tour-config: mỏ neo và route', () => {
     expect(sources.size).toBe(Object.keys(TOURS).length);
   });
 
+  it('readyAnchor (nếu có) là mỏ neo của chính một bước trong tour đó; đúng với bốn tour hiện có', () => {
+    for (const [id, def] of Object.entries(TOURS))
+      if (def.readyAnchor !== undefined) expect(def.steps.map(s => s.anchor)).withContext(`tour ${id}`).toContain(def.readyAnchor);
+    expect(TOURS['risk-dashboard'].readyAnchor).toBe(TOUR_ANCHORS.riskDashboard.health);
+    expect(TOURS['screener'].readyAnchor).toBe(TOUR_ANCHORS.screener.results);
+    expect(TOURS['daily-routine'].readyAnchor).toBe(TOUR_ANCHORS.dailyRoutine.history);
+    expect(TOURS['trade-plan'].readyAnchor).toBeUndefined();
+  });
+
   it('every tour route is a real route', () => {
     for (const [id, def] of Object.entries(TOURS)) expect(routePaths).withContext(`tour ${id}`).toContain(def.route);
   });

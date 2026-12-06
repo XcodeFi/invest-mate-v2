@@ -13,24 +13,27 @@ import { TOURS } from '../../shared/tour/tour-config';
  * Chạy ngoài vòng đời component vì trình phát bị huỷ ngay khi chuyển trang. tourId lạ thì không làm gì.
  * Mở khi mọi mỏ neo của tour đã hiện, hoặc khi số mỏ neo đang hiện không tăng thêm `settleMs` (mặc định 500 ms), hoặc chạm
  * trần `maxMs` (3 s): mỏ neo đầu hiện sớm hơn phần còn lại khi trang tải dữ liệu muộn, mở ngay thì tour bị cụt.
+ * Tour có `readyAnchor` (mỏ neo chỉ hiện sau khi dữ liệu trang tải xong): đợi mỏ neo đó hiện (trần `readyMaxMs`, 8 s), rồi lắng
+ * `readySettleMs` (300 ms) cho phần còn lại kịp vẽ; cả hai đều bỏ qua nếu mọi mỏ neo đã hiện đủ. Không có `readyAnchor` thì giữ cách trên.
  * `stillOnPage` hỏi lại ở mỗi nhịp và ngay trước khi mở: người dùng đã đi chỗ khác thì bỏ hẳn, vì tour chỉ được mở
  * khi người dùng chủ động, không bao giờ tự bật lên trang họ đang xem.
  */
 export function startTourWhenReady(
   tours: TourService,
   tourId: string,
-  opts: { intervalMs?: number; maxMs?: number; settleMs?: number; stillOnPage?: () => boolean } = {}
+  opts: { intervalMs?: number; maxMs?: number; settleMs?: number; readySettleMs?: number; readyMaxMs?: number; stillOnPage?: () => boolean } = {}
 ): void {
   const def = TOURS[tourId];
   if (!def || def.steps.length === 0) return;
   const intervalMs = opts.intervalMs ?? 200;
-  const maxMs = opts.maxMs ?? 3000;
-  const settleMs = opts.settleMs ?? 500;
+  const maxMs = def.readyAnchor ? (opts.readyMaxMs ?? 8000) : (opts.maxMs ?? 3000);
+  const settleMs = def.readyAnchor ? (opts.readySettleMs ?? 300) : (opts.settleMs ?? 500);
   const anchors = Array.from(new Set(def.steps.map(s => s.anchor)));
-  const visibleCount = () => anchors.filter(a => {
+  const isVisible = (a: string) => {
     const el = document.querySelector(`[data-tour="${a}"]`);
     return el instanceof HTMLElement && el.getClientRects().length > 0;
-  }).length;
+  };
+  const visibleCount = () => anchors.filter(isVisible).length;
   const startedAt = Date.now();
   let seen = 0;
   let grewAt = startedAt;
@@ -40,7 +43,9 @@ export function startTourWhenReady(
     const now = Date.now();
     const count = visibleCount();
     if (count > seen) { seen = count; grewAt = now; }
-    const ready = count > 0 && (count === anchors.length || now - grewAt >= settleMs);
+    // Có readyAnchor thì lắng tính từ lúc nó hiện (và mỗi lần có thêm mỏ neo); chưa hiện thì cứ đợi tới trần.
+    const gate = !def.readyAnchor || isVisible(def.readyAnchor);
+    const ready = count > 0 && gate && (count === anchors.length || now - grewAt >= settleMs);
     if (ready || now - startedAt >= maxMs) {
       tours.start(tourId);
       return;
