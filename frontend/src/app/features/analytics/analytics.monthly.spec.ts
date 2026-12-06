@@ -194,6 +194,17 @@ describe('AnalyticsComponent — tab "Theo tháng" (gộp Báo cáo tháng)', ()
     expect(q('kpi-best-month')!.className).toContain('text-green-600');
   });
 
+  it('"Tháng xấu nhất" đổi màu theo dấu: toàn tháng dương thì xanh, có tháng âm thì đỏ', () => {
+    setup({ tab: 'monthly', portfolioId: 'p1' }, { portfolioId: 'p1', years: [2026], returns: [{ year: 2026, month: 1, returnPercent: 3 }, { year: 2026, month: 2, returnPercent: 1 }] });
+    fixture.detectChanges();
+    expect(q('kpi-worst-month')!.className).toContain('text-green-600');
+    expect(q('kpi-worst-month')!.className).not.toContain('text-red-600');
+
+    cmp.monthlyReturns = MONTHLY as any;
+    fixture.detectChanges();
+    expect(q('kpi-worst-month')!.className).toContain('text-red-600');
+  });
+
   it('không hiện "-0,00%": số âm làm tròn về 0 và -0 đều ra "0,00%"', () => {
     setup();
     expect(cmp.pctVi(-0)).toBe('0,00%');

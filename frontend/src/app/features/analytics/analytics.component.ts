@@ -471,7 +471,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                 </div>
                 <div class="bg-white border border-gray-200 rounded-lg p-3 text-center">
                   <div class="text-xs text-gray-500">Tháng xấu nhất</div>
-                  <div class="text-lg font-bold text-red-600" data-testid="kpi-worst-month">{{ pctVi(monthlyKpis.worst) }}</div>
+                  <div class="text-lg font-bold" [class.text-green-600]="monthlyKpis.worst >= 0" [class.text-red-600]="monthlyKpis.worst < 0" data-testid="kpi-worst-month">{{ pctVi(monthlyKpis.worst) }}</div>
                 </div>
               </div>
               <p *ngIf="monthlyReturns && monthlyReturns.returns.length > 0" class="mb-2 text-xs text-gray-500">Bấm một ô trong bảng để chọn tháng cho nút AI Tổng kết.</p>
