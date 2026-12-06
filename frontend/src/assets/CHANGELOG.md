@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.146.0] — 2026-12-06 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
+## [v2.148.0] — 2026-12-06 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
 
 ### Thêm mới
 
@@ -13,6 +13,31 @@
 ### Sửa lỗi
 
 - Bấm **Hướng dẫn trang này** ở trang Sàng lọc khi có hàng trăm mã làm treo tab: khối "Mã bị loại theo lý do" tự dựng lại các dòng sau mỗi lượt kiểm tra thay đổi, còn hướng dẫn trang quan sát thay đổi DOM nên hai bên đuổi nhau mãi. Nay các dòng được dựng một lần cho mỗi kết quả và hướng dẫn trang chạy ngoài zone của Angular.
+
+---
+
+## [v2.147.0] — 2026-12-06 · Trợ lý AI tính phí lưu ký, phí chuyển nhượng và đọc hiệu suất hộ gia đình, lãi suất ngân hàng
+
+### Thêm mới
+
+- **4 công cụ MCP chỉ đọc**: `calculate_custody_fees`, `calculate_transfer_fees`, `get_household_performance`, `get_bank_rates`, dùng đúng phép tính của các màn hình web; hiệu suất hộ gia đình chỉ gộp danh mục của chính bạn.
+
+### Lưu ý
+
+- Bảng phí tham chiếu (văn bản tĩnh) và danh sách mẫu kế hoạch không có công cụ: phí đã tính bằng các công cụ calculate_*, mẫu kế hoạch chỉ soạn trên giao diện.
+
+---
+
+## [v2.146.0] — 2026-12-06 · Trợ lý AI đọc thêm tiện ích: thị trường, hồ sơ, routine, tài chính cá nhân, tiền tệ, stress test
+
+### Thêm mới
+
+- **16 công cụ MCP chỉ đọc** dùng đúng truy vấn của các màn hình web: `get_batch_prices`, `get_market_index`, `get_stock_detail`, `get_trading_history_summary`, `get_top_fluctuation`, `get_market_events`, `list_dossiers_needing_review`, `get_suggested_invalidation_rules`, `get_routine_history`, `list_routine_templates`, `get_suggested_routine_template`, `get_financial_profile`, `get_gold_prices`, `get_exchange_rates`, `convert_currency`, `get_stress_test`.
+- Dữ liệu cá nhân chỉ của chính bạn; stress test từ chối danh mục không phải của bạn. Lịch sử routine tối đa 365 ngày, nhiều mã một lần tối đa 50 mã.
+
+### Lưu ý
+
+- Tính phí, hiệu suất cả hộ gia đình, lãi suất ngân hàng và mẫu kế hoạch chưa có công cụ (đợt R3b).
 
 ---
 
