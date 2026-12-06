@@ -10,6 +10,10 @@
 - Nút đổi nhãn thành **Hướng dẫn trang này** (liên kết ❓ Hướng dẫn trên thanh đầu vẫn mở trang trợ giúp đầy đủ) và không còn xuống dòng ở màn hình 400px.
 - Nút **Hướng dẫn** ở đầu ba trang nữa: **Quản lý rủi ro** (6 bước), **Sàng lọc cổ phiếu** (6 bước, nhắc kết quả không phải khuyến nghị và giới thiệu chế độ Thị trường giảm) và **Nhiệm vụ hàng ngày** (5 bước). Bước nào chưa hiện trên trang (ví dụ chưa có dữ liệu) được bỏ qua.
 
+### Sửa lỗi
+
+- Bấm **Hướng dẫn trang này** ở trang Sàng lọc khi có hàng trăm mã làm treo tab: khối "Mã bị loại theo lý do" tự dựng lại các dòng sau mỗi lượt kiểm tra thay đổi, còn hướng dẫn trang quan sát thay đổi DOM nên hai bên đuổi nhau mãi. Nay các dòng được dựng một lần cho mỗi kết quả và hướng dẫn trang chạy ngoài zone của Angular.
+
 ---
 
 ## [v2.145.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)

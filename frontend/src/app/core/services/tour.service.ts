@@ -1,4 +1,4 @@
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, InjectionToken, NgZone, inject } from '@angular/core';
 import { Config, Driver, driver } from 'driver.js';
 import { TOURS, TourDef } from '../../shared/tour/tour-config';
 import { NotificationService } from './notification.service';
@@ -20,6 +20,7 @@ function isVisible(el: Element): boolean {
 export class TourService {
   private readonly createDriver = inject(TOUR_DRIVER);
   private readonly notifications = inject(NotificationService);
+  private readonly zone = inject(NgZone);
   private readonly warned = new Set<string>();
   private active: Driver | null = null;
 
@@ -52,22 +53,27 @@ export class TourService {
       return false;
     }
 
-    const instance = this.createDriver({
-      showProgress: true,
-      progressText: '{{current}}/{{total}}',
-      nextBtnText: 'Tiếp',
-      prevBtnText: 'Quay lại',
-      doneBtnText: 'Xong',
-      allowClose: true,
-      allowKeyboardControl: true,
-      steps,
-      onDestroyed: () => {
-        if (this.active === instance) this.active = null;
-        if (opener?.isConnected) opener.focus();
-      }
+    // driver.js quan sát DOM (MutationObserver) và vẽ lại bằng rAF. Nếu chạy trong zone của Angular thì mỗi lần vẽ lại kéo theo
+    // một lượt kiểm tra thay đổi toàn app, và trang nào có DOM tự đổi sau mỗi lượt thì hai bên đuổi nhau mãi, tab treo (QA #260).
+    // Tour không đổi trạng thái Angular nên chạy ngoài zone; chỗ cần Angular (toast ở trên) vẫn nằm trong zone.
+    this.zone.runOutsideAngular(() => {
+      const instance = this.createDriver({
+        showProgress: true,
+        progressText: '{{current}}/{{total}}',
+        nextBtnText: 'Tiếp',
+        prevBtnText: 'Quay lại',
+        doneBtnText: 'Xong',
+        allowClose: true,
+        allowKeyboardControl: true,
+        steps,
+        onDestroyed: () => {
+          if (this.active === instance) this.active = null;
+          if (opener?.isConnected) opener.focus();
+        }
+      });
+      this.active = instance;
+      instance.drive();
     });
-    this.active = instance;
-    instance.drive();
     return true;
   }
 }

@@ -1,3 +1,4 @@
+import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Config, Driver } from 'driver.js';
 import { NotificationService } from './notification.service';
@@ -13,9 +14,12 @@ describe('TourService', () => {
   let notifications: jasmine.SpyObj<NotificationService>;
   let service: TourService;
 
+  let zoneAtCreate: boolean[];
+  let zoneAtDrive: boolean[];
   const fakeFactory = (config: Config): Driver => {
     configs.push(config);
-    return { drive: () => { drives++; }, destroy: () => { destroys++; config.onDestroyed?.(undefined, undefined as never, undefined as never); } } as unknown as Driver;
+    zoneAtCreate.push(NgZone.isInAngularZone());
+    return { drive: () => { drives++; zoneAtDrive.push(NgZone.isInAngularZone()); }, destroy: () => { destroys++; config.onDestroyed?.(undefined, undefined as never, undefined as never); } } as unknown as Driver;
   };
   const anchors = () => TOURS['trade-plan'].steps.map(s => s.anchor);
   const addAnchor = (anchor: string, style = ''): HTMLElement => {
@@ -28,7 +32,7 @@ describe('TourService', () => {
   };
 
   beforeEach(() => {
-    configs = []; drives = 0; destroys = 0;
+    configs = []; drives = 0; destroys = 0; zoneAtCreate = []; zoneAtDrive = [];
     host = document.createElement('div');
     document.body.appendChild(host);
     notifications = jasmine.createSpyObj('NotificationService', ['info']);
@@ -38,6 +42,24 @@ describe('TourService', () => {
     service = TestBed.inject(TourService);
   });
   afterEach(() => host.remove());
+
+  it('creates and drives the driver outside the Angular zone, so its DOM observers never trigger app-wide change detection', () => {
+    anchors().forEach(a => addAnchor(a));
+
+    TestBed.inject(NgZone).run(() => service.start('trade-plan'));
+
+    expect(zoneAtCreate).toEqual([false]);
+    expect(zoneAtDrive).toEqual([false]);
+  });
+
+  it('keeps the "chưa sẵn sàng" toast inside the Angular zone, because it changes Angular state', () => {
+    let toastInZone: boolean | undefined;
+    notifications.info.and.callFake(() => { toastInZone = NgZone.isInAngularZone(); });
+
+    TestBed.inject(NgZone).run(() => service.start('trade-plan'));
+
+    expect(toastInZone).toBeTrue();
+  });
 
   it('returns false and opens nothing for an unknown tour id', () => {
     expect(service.start('khong-co')).toBeFalse();

@@ -249,7 +249,7 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
         <div [attr.data-tour]="TOUR_ANCHORS.screener.excluded" class="bg-white rounded-lg shadow p-4 mb-4">
           <h2 class="text-lg font-semibold text-gray-700 mb-2">Mã bị loại theo lý do</h2>
           <ul class="text-sm text-gray-700 grid grid-cols-1 md:grid-cols-2 gap-x-6">
-            <li *ngFor="let c of excludedCountList" data-testid="screener-excluded-count">{{ c.reason }}: {{ c.count }}</li>
+            <li *ngFor="let c of excludedCountList; trackBy: trackReason" data-testid="screener-excluded-count">{{ c.reason }}: {{ c.count }}</li>
           </ul>
           <div *ngIf="result.sectors as sec" class="mt-3 text-sm text-gray-700" data-testid="screener-sector-strength-table">
             <h3 class="font-semibold text-gray-700">Sức mạnh nhóm ngành so với mặt bằng toàn thị trường</h3>
@@ -275,7 +275,7 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
           <details class="mt-3 text-sm text-gray-600" data-testid="screener-sectors">
             <summary class="cursor-pointer">Theo ngành (ICB): để thấy tiêu chí nghiêng về ngành nào</summary>
             <ul class="mt-1">
-              <li *ngFor="let s of sectorList" data-testid="screener-sector-count">{{ s.label }}: {{ s.passed }} đạt, {{ s.excluded }} bị loại</li>
+              <li *ngFor="let s of sectorList; trackBy: trackSector" data-testid="screener-sector-count">{{ s.label }}: {{ s.passed }} đạt, {{ s.excluded }} bị loại</li>
             </ul>
           </details>
         </div>
@@ -470,17 +470,37 @@ export class ScreenerComponent implements OnInit {
     this.expanded = next;
   }
 
+  // Hai danh sách này được dựng một lần cho mỗi kết quả (không dựng lại mỗi lượt kiểm tra thay đổi): hướng dẫn trang quan sát DOM,
+  // nếu mỗi lượt kiểm tra lại dựng mới các dòng thì hai bên đuổi nhau mãi và tab treo (QA #260).
+  private excludedCache: { src: ScreenerResult | null; list: { reason: string; count: number }[] } = { src: null, list: [] };
+  private sectorCache: { src: ScreenerResult | null; list: { sector: string; label: string; passed: number; excluded: number }[] } = { src: null, list: [] };
+
   get excludedCountList(): { reason: string; count: number }[] {
-    return Object.entries(this.result?.excludedCounts ?? {})
-      .map(([reason, count]) => ({ reason, count }))
-      .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+    if (this.excludedCache.src !== this.result) {
+      this.excludedCache = {
+        src: this.result,
+        list: Object.entries(this.result?.excludedCounts ?? {})
+          .map(([reason, count]) => ({ reason, count }))
+          .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason)),
+      };
+    }
+    return this.excludedCache.list;
   }
 
   get sectorList(): { sector: string; label: string; passed: number; excluded: number }[] {
-    return Object.entries(this.result?.sectorCounts ?? {}).map(([sector, c]) => ({
-      sector, label: sector === 'n/a' ? sector : sectorLabel(sector, c.name), passed: c.passed, excluded: c.excluded
-    }));
+    if (this.sectorCache.src !== this.result) {
+      this.sectorCache = {
+        src: this.result,
+        list: Object.entries(this.result?.sectorCounts ?? {}).map(([sector, c]) => ({
+          sector, label: sector === 'n/a' ? sector : sectorLabel(sector, c.name), passed: c.passed, excluded: c.excluded
+        })),
+      };
+    }
+    return this.sectorCache.list;
   }
+
+  trackReason(_: number, c: { reason: string }): string { return c.reason; }
+  trackSector(_: number, s: { sector: string }): string { return s.sector; }
 
   sectorText(r: ScreenerPassedRow): string { return sectorLabel(r.sector, r.sectorName); }
   vn(v: number): string { return vnNumber(v, 1); }
