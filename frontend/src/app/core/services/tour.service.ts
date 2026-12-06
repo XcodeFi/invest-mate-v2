@@ -23,6 +23,16 @@ export class TourService {
   private readonly zone = inject(NgZone);
   private readonly warned = new Set<string>();
   private active: Driver | null = null;
+  private tabActivator: ((tab: string) => void) | null = null;
+
+  /**
+   * Trang có nhiều tab đăng ký hàm hiện một tab (chạy đồng bộ). Bước tour có `tab` gọi hàm này trước khi đo mỏ neo,
+   * nên mỏ neo nằm ở tab đang ẩn vẫn dẫn được. Trả hàm huỷ đăng ký (gọi khi trang bị huỷ).
+   */
+  registerTabActivator(activate: (tab: string) => void): () => void {
+    this.tabActivator = activate;
+    return () => { if (this.tabActivator === activate) this.tabActivator = null; };
+  }
 
   /** Có một tour đang chạy. Lớp phủ toàn màn hình không nhận Esc khi đang có tour (Esc đó là của tour). */
   get isActive(): boolean {
@@ -51,6 +61,12 @@ export class TourService {
 
     const steps = def.steps.flatMap(step => {
       const el = document.querySelector(`[data-tour="${step.anchor}"]`);
+      const activate = this.tabActivator;
+      const tab = step.tab;
+      // Mỏ neo ở tab đang ẩn: có hàm hiện tab thì nhận (hiện tab ở onHighlightStarted, ngay trước khi tour đo).
+      if (el && tab && activate) {
+        return [{ element: el, popover: { title: step.title, description: step.body }, onHighlightStarted: () => activate(tab) }];
+      }
       if (el && isVisible(el)) return [{ element: el, popover: { title: step.title, description: step.body } }];
       const key = `${tourId}:${step.anchor}`;
       if (!this.warned.has(key)) {

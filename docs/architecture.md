@@ -30,7 +30,7 @@ project/
 │   │
 │   └── InvestmentApp.Api/              # Controllers, DI, middleware (depends on all)
 │       ├── Controllers/               # 39 API controllers (incl. LessonsController, PersonalFinanceController, InternalJobsController, ApiKeysController, AiDigestController, AiAgentController + 7 AiAgent* expose controllers on AiAgentControllerBase: Positions, Watchlists, JournalEntries, Journals, Symbols, Portfolios, Fees)
-│       ├── Mcp/                        # MCP server: 28 [McpServerToolType] classes = 129 tools (mapped at /mcp, ApiKey scheme)
+│       ├── Mcp/                        # MCP server: 29 [McpServerToolType] classes = 130 tools (mapped at /mcp, ApiKey scheme)
 │       ├── Auth/                      # SchedulerEmailAllowlist, GcpOidcExtensions (Cloud Scheduler OIDC), ApiKeyAuthExtensions (per-user PAT scheme)
 │       ├── Authorization/             # RequireAdminAttribute
 │       ├── Middleware/                # ImpersonationValidationMiddleware, CorrelationId, Exception
@@ -40,15 +40,15 @@ project/
 ├── frontend/                           # Angular 18 SPA
 │   └── src/app/
 │       ├── core/services/              # 26 Angular services (HTTP clients, incl. api-keys.service.ts)
-│       ├── features/                   # 28 page components (standalone, inline templates; `/advanced-analytics` và `/position-sizing` chỉ còn là route chuyển hướng, mã trang đã gỡ 2026-12-06)
+│       ├── features/                   # 28 page components (standalone, inline templates; `/advanced-analytics`, `/position-sizing` và `/risk` chỉ còn là route chuyển hướng, mã trang đã gỡ 2026-12-06; `/risk` gộp vào `/risk-dashboard`)
 │       │   ├── dashboard/              # Investor Cockpit (main page + Personal Finance widget)
-│       │   │   └── widgets/            # decision-queue, discipline-score, networth-summary + màn tĩnh tâm (ADR-0013): patience-hero (ghép + gọi API), fishing-scene (SVG/CSS thuần, nhận calm 0..1 và dim, KHÔNG vòng lặp JS), patience-quotes (dữ liệu thuần + pickQuote gieo theo khoá ngày)
+│       │   │   └── widgets/            # decision-queue, discipline-score, networth-summary + màn tĩnh tâm (ADR-0013): patience-hero (ghép + gọi API), tranh Cây đầu tư (`shared/investment-tree/tree-scene.component.ts`, SVG/CSS thuần, nhận DTO + calm 0..1 + dim, KHÔNG vòng lặp JS; thay cảnh câu cá 2026-12-06), patience-quotes (dữ liệu thuần + pickQuote gieo theo khoá ngày)
 │       │   ├── trade-wizard/           # 5-step disciplined trading flow
 │       │   ├── trade-plan/             # Entry/SL/TP planning with checklist
 │       │   ├── market-data/            # Stock detail + technical analysis
 │       │   ├── analytics/              # Performance metrics, equity curve
 │       │   ├── campaign-analytics/     # Cross-plan campaign review analytics (P0.7)
-│       │   ├── risk-dashboard/         # Risk score, drawdown, VaR
+│       │   ├── risk-dashboard/         # Trang Rủi ro 4 tab (?tab=): Tổng quan / Vị thế & SL-TP / Danh mục (drawdown, tương quan) / Hồ sơ & mô phỏng; panels/ chứa 5 panel con, risk-tabs.ts parse tab
 │       │   ├── personal-finance/       # Net worth + Gold/Savings tracking + health score (Tier 3)
 │       │   ├── api-keys/               # Personal Access Tokens management (route /api-keys)
 │       │   ├── company-dossier/        # Hồ sơ công ty — gate chặn tạo trade plan (routes /company-dossier, /company-dossier/:symbol)
@@ -106,7 +106,7 @@ are now **in-process** in the API:
 | CapitalFlow | SignedAmount (Deposit/Dividend=+, Withdraw/Fee=-) |
 | Watchlist | Duplicate detection, bulk import, target prices |
 | DailyRoutine | Streak tracking, completion management (ngày đủ khi xong mọi mục bắt buộc), template-based creation, ghi chú từng mục; `Hint`/`AutoCheck` đi theo mục từ mẫu. `RoutineDtoMapper` dựng DTO và suy ra tự xác nhận tâm trạng lúc đọc (không ghi); `RoutineSeedPlanner` quyết định upsert mẫu có sẵn; MCP `get_daily_routine` (`RoutineTools`, chỉ đọc, chưa có ngày thì xem trước mẫu gợi ý) |
-| StopLossTarget | R:R ratio calculation, trailing stop. **Không còn là nguồn SL duy nhất** — `RiskCalculationService` lùi về `TradePlan.StopLoss` khi vị thế không có bản ghi (ADR-0017). Chỉ được ghi từ trade-wizard + form trang `/risk` |
+| StopLossTarget | R:R ratio calculation, trailing stop. **Không còn là nguồn SL duy nhất** — `RiskCalculationService` lùi về `TradePlan.StopLoss` khi vị thế không có bản ghi (ADR-0017). Chỉ được ghi từ trade-wizard + form tab "Hồ sơ & mô phỏng" của `/risk-dashboard` |
 | AiSettings | Multi-provider (Claude/Gemini), encrypted API keys, token usage tracking |
 | RiskProfile | Position size limits, drawdown alerts, sector exposure |
 | JournalEntry | Standalone journal (không cần Trade), 5 loại entry, cảm xúc, snapshot giá |
@@ -174,6 +174,7 @@ are now **in-process** in the API:
 | Mood | `/api/v1/mood` | **(2026-11-28) `GET /history?from&to` — lịch sử theo ngày VN (mặc định 90 ngày, tối đa 366; from > to là 400): `dateKey, mood, changes[], overrode, tradeCount, emotionalTrade`; `GET /today` thêm `fromAgent`.** **Tâm trạng tự chấm (2026-08-11, ADR-0013)** — JWT. `GET /today`, `POST /` (upsert bản hôm nay), `POST /override` (404 khi hôm nay chưa chấm). Ngày lịch VN tính ở server qua `VietnamDate`, client không gửi ngày. |
 | TradePlans | `/api/v1/trade-plans` | CRUD, status transitions, lot execution, scenario node trigger, scenario templates, **campaign review (P0.7)**: close with auto-metrics, preview, update lessons, pending-review list, cross-plan analytics, **abort với thesis invalidation (Vin-discipline, 2026-04-23)**: `POST /{id}/abort { trigger, detail }` → `AbortTradePlanCommand` → raise `TradePlanThesisInvalidatedEvent` |
 | Discipline | `/api/v1/me/discipline-score` | **Vin-discipline widget (2026-04-23)** — `GET ?days=7|30|90|365` (default 90). Query `GetDisciplineScoreQuery` → `IDisciplineScoreCalculator`. Cache 5 min. |
+| InvestmentTree | `/api/v1/me/investment-tree` | **Cây đầu tư (FIFO #31 PR-1, 2026-12-06)** — `GET`, chỉ đọc. Query `GetInvestmentTreeQuery` gom số liệu hộ gia đình từ các nguồn có sẵn (TWR cửa sổ, sự kiện bán `PositionBuilder.BuildWithEvents`, kỷ luật, hàng đợi quyết định, thói quen, bài học, kế hoạch, bối cảnh VN-Index); nguồn lỗi thì kênh đó trống. Cache 5 phút theo người dùng. MCP `get_investment_tree`. Hàm thuần ở `Application/InvestmentTree/` (`TreeCalendar`, `TreeFruit`, `VnIndexMonth`, `TreeSuggestionPicker`). |
 | MarketData | `/api/v1/market` | Price, batch prices, search, overview, top fluctuation |
 | PnL | `/api/v1/pnl` | Portfolio/position P&L |
 | Risk | `/api/v1/risk` | Summary, drawdown, VaR, correlation, stop-loss targets, **stress-test (P2)**, **budget (P4)**, **sector-exposure (ADR-0012)**, **volatility-sizing (ADR-0014)** |
@@ -701,3 +702,4 @@ Lỗi mức `Error`/`Fatal` của backend và lỗi chưa bắt được của f
 **Giới hạn phải biết:** blocklist tên trường chỉ bảo vệ đường relay từ trình duyệt. Exception backend đi thẳng ra Telegram **nguyên văn `Message` + stack**, và nhiều exception trong dự án nội suy định danh vào message. Đây là đánh đổi có ý thức — lọc chúng đi là vứt bỏ đúng thứ kênh này sinh ra để bắt. Hệ quả: quy ước **chỉ log ID mờ, không log giá trị tiền hay khối lượng** áp cho toàn bộ codebase.
 
 **Còn nợ:** `SuppressModelStateInvalidFilter = true` nghĩa là body hỏng bind ra `null` chứ không tự thành 400. `ClientLogsController` đã chặn, nhưng còn ~30 controller khác cùng phơi — mỗi cái là một đường để request méo thành 500 và bắn tin nhắn. Nên xử lý bằng một action filter dùng chung thay vì vá từng nơi.
+- `core/services/investment-tree.service.ts` + `shared/investment-tree/` (`tree-geometry.ts` hàm thuần DTO→hình, `tree-text.ts` hàm thuần DTO→chữ, `tree-scene.component.ts`, `tree-test-data.ts` DTO mẫu cho spec) + `features/investment-tree/investment-tree.component.ts` + route `investment-tree` + mục menu "Cây đầu tư" (nhóm Hôm nay) + tour `investment-tree` + chủ đề trợ giúp `cay-dau-tu` (2026-12-06, FIFO #31 PR-2): giao diện cho `GET /me/investment-tree`; thẻ màn tĩnh tâm ở Tổng quan dùng cùng service và hàm chữ.

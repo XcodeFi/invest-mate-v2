@@ -192,6 +192,7 @@ export class HelpComponent implements OnInit, OnDestroy {
     { id: 'phan-tich-thi-truong', title: 'Phân tích thị trường', description: 'Tra cứu giá, 10 chỉ báo kỹ thuật, tín hiệu', icon: '📊', color: 'orange' },
     { id: 'sang-loc-co-phieu', title: 'Sàng lọc cổ phiếu', description: 'Quét toàn thị trường theo tiêu chí, cờ biến động, vì sao mã không có (không phải khuyến nghị)', icon: '🔎', color: 'orange' },
     { id: 'quan-ly-rui-ro', title: 'Quản lý rủi ro', description: 'Risk Profile, stop-loss, position sizing, cảnh báo, tập trung ngành', icon: '🛡️', color: 'red' },
+    { id: 'cay-dau-tu', title: 'Cây đầu tư', description: 'Cây lớn lên chậm: kích thước, cành, rễ, lá, quả, thời tiết và một gợi ý', icon: '🌳', color: 'green' },
     { id: 'phan-tich-hieu-suat', title: 'Phân tích hiệu suất', description: 'Equity curve, win rate, báo cáo tháng', icon: '📈', color: 'teal' },
     { id: 'cong-cu-ho-tro', title: 'Công cụ hỗ trợ', description: 'Watchlist, nhật ký, daily routine, AI assistant', icon: '🧰', color: 'indigo' },
     { id: 'chien-luoc-giao-dich', title: 'Chiến lược giao dịch', description: '7 chiến lược, kết hợp chỉ báo, 10 nguyên tắc', icon: '🎯', color: 'amber' },
