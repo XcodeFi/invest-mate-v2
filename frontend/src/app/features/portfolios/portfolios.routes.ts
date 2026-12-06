@@ -22,7 +22,8 @@ export const PORTFOLIOS_ROUTES: Routes = [
     loadComponent: () => import('./portfolio-trades/portfolio-trades.component').then(m => m.PortfolioTradesComponent)
   },
   {
+    // Trang Phân tích riêng đã gộp vào trang chi tiết; giữ địa chỉ cũ để dấu trang không hỏng
     path: ':id/analytics',
-    loadComponent: () => import('./portfolio-analytics/portfolio-analytics.component').then(m => m.PortfolioAnalyticsComponent)
+    redirectTo: ':id'
   }
 ];
