@@ -49,5 +49,5 @@ Có hai loại nhật ký song song: `TradeJournal` (gắn từng lệnh, bốn 
 - Cảm xúc gửi từ client cũ sẽ nhận 400 nếu nằm ngoài bí danh đã liệt kê.
 
 **Follow-ups:**
-- J2: script di chuyển (sao lưu, chạy thử, phản biện, chủ sở hữu duyệt, chạy trên sản xuất, đối chiếu số lượng).
+- J2: script di chuyển (sao lưu, chạy thử, phản biện, chủ sở hữu duyệt, chạy trên sản xuất, đối chiếu số lượng). Script: `scripts/migrations/2026-12-06-tradejournal-to-journalentry.py` (mặc định chạy thử; `--apply --backup <file>`; `--rollback <file>`; test: `python -m unittest discover -s scripts/migrations/tests`). Bản chạy thử báo số lượng, cảm xúc đổi, số mẫu hành vi trước/sau và các lệnh BÁN sẽ rời hàng chờ review. Lưu ý: dò mẫu `PanicSell` không lọc theo loại mục, nên nhật ký cũ mang cảm xúc Sợ hãi/Lo lắng trong 24 giờ trước một lệnh BÁN sẽ thêm mẫu mới; bản chạy thử cho biết đúng bao nhiêu.
 - J3: gỡ REST và tool MCP của `TradeJournal`, đăng ký repository, test cũ; không xoá collection.
