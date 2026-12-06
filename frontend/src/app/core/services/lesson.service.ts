@@ -29,7 +29,8 @@ export interface LessonDto {
   steps: LessonStepDto[];
   completed: boolean;
   completedAt: string | null;
-  firstTryCorrect: boolean | null;
+  /** Số câu hỏi đúng ngay lần đầu (0..quizCount); null khi chưa học xong. */
+  firstTryCorrect: number | null;
   attempts: number;
 }
 
@@ -43,7 +44,8 @@ export interface LessonsOverviewDto {
 
 export interface LessonCompletionDto {
   lessonId: string;
-  firstTryCorrect: boolean;
+  /** Số câu hỏi đúng ngay lần đầu (0..quizCount) của lần học đầu tiên. */
+  firstTryCorrect: number;
   quizCount: number;
   attempts: number;
   streak: number;
@@ -74,7 +76,7 @@ export class LessonService {
     return this.http.get<LessonsOverviewDto>(this.apiUrl, { headers: this.getHeaders() });
   }
 
-  complete(lessonId: string, firstTryCorrect: boolean): Observable<LessonCompletionDto> {
+  complete(lessonId: string, firstTryCorrect: number): Observable<LessonCompletionDto> {
     return this.http.post<LessonCompletionDto>(
       `${this.apiUrl}/${encodeURIComponent(lessonId)}/complete`,
       { firstTryCorrect },

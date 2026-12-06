@@ -35,12 +35,13 @@ describe('LessonService', () => {
     expect(got!.streak).toBe(2);
   });
 
-  it('POST /lessons/{id}/complete gửi firstTryCorrect, id được mã hoá', () => {
-    svc.complete('a b', true).subscribe();
+  it('POST /lessons/{id}/complete gửi firstTryCorrect là SỐ (số câu đúng lần đầu), id được mã hoá', () => {
+    svc.complete('a b', 2).subscribe();
     const req = http.expectOne(`${environment.apiUrl}/lessons/a%20b/complete`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ firstTryCorrect: true });
-    req.flush({ lessonId: 'a b', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null });
+    expect(req.request.body).toEqual({ firstTryCorrect: 2 });
+    expect(typeof req.request.body.firstTryCorrect).toBe('number');
+    req.flush({ lessonId: 'a b', firstTryCorrect: 1, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null });
   });
 });
 

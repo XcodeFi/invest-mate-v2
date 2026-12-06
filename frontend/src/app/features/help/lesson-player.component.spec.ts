@@ -41,7 +41,7 @@ describe('LessonPlayerComponent', () => {
 
   beforeEach(() => {
     svc = jasmine.createSpyObj('LessonService', ['getOverview', 'complete']);
-    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 3, nextLessonId: 'l2' }));
+    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: 1, quizCount: 1, attempts: 1, streak: 3, nextLessonId: 'l2' }));
     tours = jasmine.createSpyObj('TourService', ['start']);
     TestBed.configureTestingModule({
       providers: [
@@ -110,30 +110,72 @@ describe('LessonPlayerComponent', () => {
     click('[data-testid="lesson-next"]');
   }
 
-  it('xong: gọi complete đúng một lần với firstTryCorrect=true khi không sai lần nào, hiện chuỗi và bài tiếp theo', () => {
+  it('xong: gọi complete đúng một lần với firstTryCorrect=1 (số câu đúng ngay lần đầu) khi không sai lần nào, hiện chuỗi và bài tiếp theo', () => {
     setup([mk({}), mk({ id: 'l2', title: 'Bài hai' })]);
     finish(false);
     expect(svc.complete.calls.count()).toBe(1);
-    expect(svc.complete).toHaveBeenCalledWith('l1', true);
+    expect(svc.complete).toHaveBeenCalledWith('l1', 1);
     expect(text()).toContain('Đã xong');
     expect(text()).toContain('3');
     expect(q('[data-testid="lesson-next-lesson"]')!.getAttribute('href')).toBe('/help/lessons/l2');
   });
 
-  it('một lần sai ở bất kỳ câu nào làm firstTryCorrect=false, dù sau đó đã chọn đúng', () => {
+  it('câu từng bị chọn sai không được tính, dù sau đó đã chọn đúng: 1 câu sai -> 0', () => {
     setup([mk({})]);
     finish(true);
-    expect(svc.complete).toHaveBeenCalledWith('l1', false);
+    expect(svc.complete).toHaveBeenCalledWith('l1', 0);
   });
 
-  it('bài không có câu hỏi: firstTryCorrect=true', () => {
+  it('bài không có câu hỏi: firstTryCorrect=0', () => {
     setup([mk({ quizCount: 0, steps: [{ type: 'read', markdown: 'chỉ đọc' }] })]);
     click('[data-testid="lesson-next"]');
-    expect(svc.complete).toHaveBeenCalledWith('l1', true);
+    expect(svc.complete).toHaveBeenCalledWith('l1', 0);
+  });
+
+  const twoQuiz = () => mk({
+    quizCount: 2,
+    steps: [
+      { type: 'quiz', question: 'Câu 1?', options: ['Sai', 'Đúng'], answerIndex: 1, explain: 'a' },
+      { type: 'quiz', question: 'Câu 2?', options: ['Sai', 'Đúng'], answerIndex: 1, explain: 'b' }
+    ]
+  });
+
+  it('bài 2 câu: cả hai đúng ngay lần đầu -> 2', () => {
+    setup([twoQuiz()]);
+    click('[data-testid="quiz-option-1"]'); click('[data-testid="lesson-next"]');
+    click('[data-testid="quiz-option-1"]'); click('[data-testid="lesson-next"]');
+    expect(svc.complete).toHaveBeenCalledWith('l1', 2);
+  });
+
+  it('bài 2 câu: sai một câu (rồi chọn đúng) -> 1, chỉ câu sai bị trừ', () => {
+    setup([twoQuiz()]);
+    click('[data-testid="quiz-option-0"]'); click('[data-testid="quiz-option-1"]'); click('[data-testid="lesson-next"]');
+    click('[data-testid="quiz-option-1"]'); click('[data-testid="lesson-next"]');
+    expect(svc.complete).toHaveBeenCalledWith('l1', 1);
+  });
+
+  it('bài 2 câu: sai cả hai -> 0; sai nhiều lần ở cùng một câu vẫn chỉ trừ một', () => {
+    setup([twoQuiz()]);
+    click('[data-testid="quiz-option-0"]'); click('[data-testid="quiz-option-0"]'); click('[data-testid="quiz-option-1"]'); click('[data-testid="lesson-next"]');
+    click('[data-testid="quiz-option-0"]'); click('[data-testid="quiz-option-1"]'); click('[data-testid="lesson-next"]');
+    expect(svc.complete).toHaveBeenCalledWith('l1', 0);
+  });
+
+  it('màn kết thúc: 2/3 câu đúng lần đầu KHÔNG nói "mọi câu"; đủ 3/3 thì nói', () => {
+    setup([mk({})]);
+    finish(false);
+    const comp = fixture.componentInstance;
+    comp.completion = { lessonId: 'l1', firstTryCorrect: 2, quizCount: 3, attempts: 1, streak: 1, nextLessonId: null };
+    fixture.detectChanges();
+    expect(text()).not.toContain('mọi câu hỏi');
+    expect(text()).toContain('2/3');
+    comp.completion = { lessonId: 'l1', firstTryCorrect: 3, quizCount: 3, attempts: 1, streak: 1, nextLessonId: null };
+    fixture.detectChanges();
+    expect(text()).toContain('mọi câu hỏi');
   });
 
   it('hết bài tiếp theo (nextLessonId rỗng): không hiện nút bài tiếp, có đường về /help', () => {
-    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null }));
+    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: 1, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null }));
     setup([mk({})]);
     finish(false);
     expect(q('[data-testid="lesson-next-lesson"]')).toBeNull();
@@ -146,7 +188,7 @@ describe('LessonPlayerComponent', () => {
     finish(false);
     expect(text()).toContain('Chưa lưu được');
     expect(text()).not.toContain('Đã xong');
-    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null }));
+    svc.complete.and.returnValue(of({ lessonId: 'l1', firstTryCorrect: 1, quizCount: 1, attempts: 1, streak: 1, nextLessonId: null }));
     click('[data-testid="lesson-retry-save"]');
     expect(text()).toContain('Đã xong');
   });
@@ -168,7 +210,7 @@ describe('LessonPlayerComponent', () => {
       click('[data-testid="quiz-option-1"]');
       click('[data-testid="lesson-next"]');
       click('[data-testid="lesson-next"]');
-      expect(svc.complete.calls.mostRecent().args).toEqual(['l2', true]);
+      expect(svc.complete.calls.mostRecent().args).toEqual(['l2', 1]);
     });
 
     it('phản hồi tải bài cũ đến muộn không ghi đè bài mới', () => {
@@ -193,7 +235,7 @@ describe('LessonPlayerComponent', () => {
       finish(false);
       params$.next({ get: () => 'l2' });
       fixture.detectChanges();
-      pending.next({ lessonId: 'l1', firstTryCorrect: true, quizCount: 1, attempts: 1, streak: 9, nextLessonId: 'l2' });
+      pending.next({ lessonId: 'l1', firstTryCorrect: 1, quizCount: 1, attempts: 1, streak: 9, nextLessonId: 'l2' });
       fixture.detectChanges();
       expect(fixture.componentInstance.completion).toBeNull();
       expect(text()).toContain('1/3');

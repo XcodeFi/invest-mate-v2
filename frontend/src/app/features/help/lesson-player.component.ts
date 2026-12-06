@@ -65,7 +65,7 @@ export function startTourWhenReady(
               <div class="text-3xl mb-2" aria-hidden="true">🎉</div>
               <h2 class="text-lg font-semibold text-gray-900">Đã xong</h2>
               <p class="text-sm text-gray-600 mt-2" *ngIf="completion.quizCount > 0">
-                {{ completion.firstTryCorrect ? 'Trả lời đúng ngay lần đầu mọi câu hỏi.' : 'Đã làm xong, có câu phải thử lại. Học lại lúc nào cũng được.' }}
+                {{ completion.firstTryCorrect === completion.quizCount ? 'Trả lời đúng ngay lần đầu mọi câu hỏi.' : 'Đúng ngay lần đầu ' + completion.firstTryCorrect + '/' + completion.quizCount + ' câu. Học lại lúc nào cũng được.' }}
               </p>
               <p class="text-sm text-gray-700 mt-2">Chuỗi ngày học: <strong>{{ completion.streak }}</strong> ngày</p>
               <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
@@ -155,8 +155,8 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
   saveError = false;
   completion: LessonCompletionDto | null = null;
 
-  /** Có câu nào từng bị chọn sai chưa (kể cả khi sau đó đã chọn đúng): quyết định firstTryCorrect. */
-  private anyWrong = false;
+  /** Các bước câu hỏi từng bị chọn sai (kể cả khi sau đó đã chọn đúng): không tính vào firstTryCorrect. */
+  private readonly wrongSteps = new Set<number>();
   private readonly solved = new Set<number>();
   /** Đáp án sai đang hiện ở bước hiện tại (null = chưa chọn sai). */
   wrongPick: number | null = null;
@@ -181,7 +181,7 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
     this.saving = false;
     this.saveError = false;
     this.completion = null;
-    this.anyWrong = false;
+    this.wrongSteps.clear();
     this.solved.clear();
     this.wrongPick = null;
     this.inflight.add(this.lessons.getOverview().subscribe({
@@ -230,7 +230,7 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
       this.solved.add(this.index);
       this.wrongPick = null;
     } else {
-      this.anyWrong = true;
+      this.wrongSteps.add(this.index);
       this.wrongPick = i;
     }
   }
@@ -256,7 +256,7 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
     if (!this.lesson || this.saving) return;
     this.saving = true;
     this.saveError = false;
-    this.inflight.add(this.lessons.complete(this.lesson.id, !this.anyWrong).subscribe({
+    this.inflight.add(this.lessons.complete(this.lesson.id, this.firstTryCorrectCount()).subscribe({
       next: c => {
         this.completion = c;
         this.saving = false;
@@ -266,6 +266,11 @@ export class LessonPlayerComponent implements OnInit, OnDestroy {
         this.saving = false;
       }
     }));
+  }
+
+  /** Số câu hỏi đã đúng ngay lần chọn đầu tiên của chính câu đó (0..số câu); backend nhận số này, không phải cờ đúng/sai. */
+  private firstTryCorrectCount(): number {
+    return (this.lesson?.steps ?? []).filter((s, i) => s.type === 'quiz' && this.solved.has(i) && !this.wrongSteps.has(i)).length;
   }
 
   /** Chỉ mở tour khi tourId có trong TOURS; không thì bước chỉ hiện liên kết tới trang. */
