@@ -575,13 +575,25 @@ describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
   it('server từ chối (400): hiện lý do của server, không báo thành công, không điều hướng', () => {
     setup({ planId: 'plan-1', direction: 'Sell', planDirection: 'Sell' });
     component.form.tradeType = TradeType.SELL;
-    tradeService.create.and.returnValue(throwError(() => ({ error: { message: 'Kế hoạch chưa có vị thế để ghi nhận lệnh bán' } })));
+    // ProblemDetails của server đặt chữ ở `detail`, không phải `message`.
+    tradeService.create.and.returnValue(throwError(() => ({ error: { title: 'Conflict', detail: 'Kế hoạch chưa có vị thế để ghi nhận lệnh bán' } })));
 
     component.onSubmit();
 
     expect(notifications.error).toHaveBeenCalledWith('Lỗi', 'Kế hoạch chưa có vị thế để ghi nhận lệnh bán');
     expect(notifications.success).not.toHaveBeenCalled();
     expect(component.isSubmitting).toBeFalse();
+  });
+
+  it('lỗi không có detail: dùng message, rồi mới tới câu mặc định', () => {
+    setup({});
+    tradeService.create.and.returnValue(throwError(() => ({ error: { message: 'Chữ từ message' } })));
+    component.onSubmit();
+    expect(notifications.error).toHaveBeenCalledWith('Lỗi', 'Chữ từ message');
+
+    tradeService.create.and.returnValue(throwError(() => ({ error: {} })));
+    component.onSubmit();
+    expect(notifications.error).toHaveBeenCalledWith('Lỗi', 'Không thể tạo giao dịch');
   });
 
   it('không có exitAction (nhánh chết đã bỏ)', () => {

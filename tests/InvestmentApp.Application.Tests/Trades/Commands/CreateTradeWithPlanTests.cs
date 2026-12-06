@@ -99,7 +99,8 @@ public class CreateTradeWithPlanTests
 
         var ea = (await a.Should().ThrowAsync<KeyNotFoundException>()).Which;
         var eb = (await b.Should().ThrowAsync<KeyNotFoundException>()).Which;
-        ea.Message.Replace(foreign.Id, "X").Should().Be(eb.Message.Replace("nope", "X"));
+        ea.Message.Should().Be("Không tìm thấy kế hoạch");
+        eb.Message.Should().Be(ea.Message, "kế hoạch không có và kế hoạch của người khác phải giống hệt nhau");
         NothingWritten();
         foreign.Status.Should().Be(TradePlanStatus.Draft);
     }

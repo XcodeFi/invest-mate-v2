@@ -625,7 +625,7 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSubmitting = false;
-        this.notificationService.error('Lỗi', err.error?.message || 'Không thể tạo giao dịch');
+        this.notificationService.error('Lỗi', err.error?.detail || err.error?.message || 'Không thể tạo giao dịch');
       }
     });
   }

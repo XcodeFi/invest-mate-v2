@@ -91,7 +91,7 @@ public class CreateTradeCommandHandler : IRequestHandler<CreateTradeCommand, str
                 throw new InvalidOperationException("Plan linking is not available");
             plan = await _planRepository.GetByIdAsync(request.PlanId, cancellationToken);
             if (plan == null || plan.UserId != request.UserId)
-                throw new KeyNotFoundException($"Trade plan {request.PlanId} not found");
+                throw new KeyNotFoundException("Không tìm thấy kế hoạch");
             var isExit = tradeType == TradeType.SELL && !string.Equals(plan.Direction, "Sell", StringComparison.OrdinalIgnoreCase);
             PlanFillChain.EnsureMatches(plan, request.PortfolioId, request.Symbol, tradeType, request.LotNumber, allowExit: true);
             if (isExit)
