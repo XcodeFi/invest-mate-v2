@@ -106,10 +106,11 @@ Vào **Nhiệm vụ ngày** (`/daily-routine`):
 
 ## Nút Hướng dẫn
 
-Trang nào có nút **Hướng dẫn** ở đầu trang (hiện có: **Kế hoạch giao dịch**) thì bấm vào để xem một tour ngắn: từng khu vực của trang được tô sáng kèm lời giải thích nó làm gì và việc tiếp theo cần làm.
+Trang nào có nút **Hướng dẫn trang này** ở đầu trang (hiện có: **Kế hoạch giao dịch**, **Quản lý rủi ro**, **Sàng lọc cổ phiếu**, **Nhiệm vụ hàng ngày**) thì bấm vào để xem một tour ngắn: từng khu vực của trang được tô sáng kèm lời giải thích nó làm gì và việc tiếp theo cần làm.
 
+- Đừng nhầm với liên kết **❓ Hướng dẫn** trên thanh đầu: liên kết đó mở trang trợ giúp đầy đủ (bài này và các chủ đề khác), còn nút **Hướng dẫn trang này** chỉ chạy tour của trang bạn đang xem.
 - Tour **chỉ mở khi bạn bấm**, không tự bật và không nhắc nhở.
-- **Tiếp** / **Quay lại** để đi qua các bước, **Esc** hoặc nút **×** để đóng bất cứ lúc nào; đóng xong con trỏ về lại nút Hướng dẫn.
+- **Tiếp** / **Quay lại** để đi qua các bước, **Esc** hoặc nút **×** để đóng bất cứ lúc nào; đóng xong con trỏ về lại nút **Hướng dẫn trang này**.
 - Khu vực nào chưa hiện trên trang (ví dụ chưa có dữ liệu) thì bước đó được bỏ qua; nếu cả trang chưa sẵn sàng, ứng dụng nhắc đợi tải xong rồi bấm lại.
 
 ---
