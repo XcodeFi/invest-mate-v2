@@ -122,7 +122,7 @@
       { "Index": 0, "Label": "Kiểm tra VN-Index và tin tức nóng", "Group": "Sáng", "Link": "/market-data", "IsRequired": true, "Emoji": "🔥" },
       { "Index": 1, "Label": "Kiểm tra tất cả stop-loss", "Group": "Sáng", "Link": "/risk-dashboard", "IsRequired": true, "Emoji": "🛑" },
       { "Index": 2, "Label": "Đánh giá drawdown tổng", "Group": "Sáng", "Link": "/risk", "IsRequired": true, "Emoji": "📉" },
-      { "Index": 3, "Label": "Quyết định cắt lỗ nếu cần", "Group": "Trong phiên", "Link": "/trade-wizard", "IsRequired": true, "Emoji": "✂️" },
+      { "Index": 3, "Label": "Quyết định cắt lỗ nếu cần", "Group": "Trong phiên", "Link": "/positions", "IsRequired": true, "Emoji": "✂️" },
       { "Index": 4, "Label": "Ghi nhận giao dịch cắt lỗ", "Group": "Trong phiên", "Link": "/trades", "IsRequired": false, "Emoji": "✅" },
       { "Index": 5, "Label": "Cập nhật dòng vốn", "Group": "Trong phiên", "Link": "/capital-flows", "IsRequired": false, "Emoji": "💸" },
       { "Index": 6, "Label": "Ghi nhận tâm lý và bài học", "Group": "Cuối ngày", "Link": "/journals", "IsRequired": true, "Emoji": "🧠" },

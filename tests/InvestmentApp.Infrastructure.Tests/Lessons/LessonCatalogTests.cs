@@ -235,6 +235,21 @@ public class LessonCatalogTests
     }
 
     [Fact]
+    public void Routine_steps_do_not_send_the_user_to_the_wizard_without_a_plan_except_the_dca_step()
+    {
+        // E2: /trade-wizard cần planId, không có thì chuyển sang /trade-plan. Bước cắt lỗ phải mở vị thế, không mở wizard.
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "InvestmentApp.Infrastructure", "Seed", "Data", "routine_templates.json")));
+        var wizardSteps = doc.RootElement.EnumerateArray()
+            .SelectMany(t => t.GetProperty("Items").EnumerateArray().Select(i => (Template: t.GetProperty("Id").GetString(), Label: i.GetProperty("Label").GetString(), Link: i.GetProperty("Link").GetString())))
+            .ToList();
+
+        wizardSteps.Single(i => i.Label == "Quyết định cắt lỗ nếu cần").Link.Should().Be("/positions");
+        wizardSteps.Where(i => i.Link == "/trade-wizard").Select(i => i.Label)
+            .Should().OnlyContain(l => l == "Đặt lệnh DCA theo kế hoạch" || l == "Thực hiện một kế hoạch qua Wizard");
+    }
+
+    [Fact]
     public void Suggested_template_overrides_stated_in_the_lesson_match_the_code()
     {
         InvestmentApp.Application.DailyRoutines.Queries.GetSuggestedTemplate.GetSuggestedTemplateQueryHandler.PickTemplateId(true, true, DayOfWeek.Saturday).Should().Be("onboarding");
