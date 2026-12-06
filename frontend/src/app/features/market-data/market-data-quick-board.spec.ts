@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError, NEVER } from 'rxjs';
 import { MarketDataComponent } from './market-data.component';
 import { BatchPrice, MarketDataService } from '../../core/services/market-data.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -37,7 +37,8 @@ describe('MarketDataComponent: Bảng giá nhanh nhớ danh sách và gợi ý x
   }
 
   function setup(src: Sources = {}) {
-    market = jasmine.createSpyObj<MarketDataService>('MarketDataService', ['getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getSignalSetups']);
+    market = jasmine.createSpyObj<MarketDataService>('MarketDataService', ['getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getSignalSetups', 'getVnIndexOverview']);
+    market.getVnIndexOverview.and.returnValue(NEVER);
     market.getMarketOverview.and.returnValue(of([]));
     market.getTopFluctuation.and.returnValue(of([]));
     market.getBatchPrices.and.returnValue(src.batch ?? of([{ symbol: 'X', date: '2026-11-27', close: 100, volume: 1000 } as BatchPrice]));

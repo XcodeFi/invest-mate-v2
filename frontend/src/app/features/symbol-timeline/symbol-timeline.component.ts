@@ -23,6 +23,7 @@ import { ValuationCardComponent } from '../../shared/components/valuation-card/v
 import { PatternCardComponent } from '../../shared/patterns/pattern-card.component';
 import { PatternStatsCardComponent } from '../../shared/patterns/pattern-stats-card.component';
 import { CurrentScenarioCardComponent } from '../../shared/patterns/current-scenario-card.component';
+import { INDEX_EVENTS_NOTE, isIndexSymbol } from '../../shared/market/index-symbol';
 import { withPattern } from '../../shared/patterns/pattern-layers';
 import { buildTrapMarkers } from '../../shared/patterns/trap-markers';
 import { SeriesAdjustedNotesComponent } from '../../shared/components/series-adjusted-notes/series-adjusted-notes.component';
@@ -94,7 +95,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
             </h1>
             <!-- Đường sang hồ sơ ở CẤP TRANG. Link trong feed chỉ hiện khi hồ sơ đã có mốc ký hoặc
                  mốc agent, nên mã chưa có hồ sơ — đúng lúc cần viết nhất — lại không có đường nào. -->
-            <a [routerLink]="['/company-dossier', symbol]" data-testid="header-dossier-link"
+            <a *ngIf="!isIndex" [routerLink]="['/company-dossier', symbol]" data-testid="header-dossier-link"
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-medium hover:bg-indigo-100">
               🏢 Hồ sơ công ty
             </a>
@@ -114,7 +115,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
               {{ r.label }}
             </button>
           </div>
-          <button (click)="showJournalForm = !showJournalForm"
+          <button *ngIf="!isIndex" (click)="showJournalForm = !showJournalForm"
             class="px-4 py-1.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
             + Ghi nhật ký
           </button>
@@ -122,11 +123,11 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
             class="px-4 py-1.5 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700">
             + Sự kiện
           </button>
-          <button (click)="crawlVietstock()" [disabled]="crawling"
+          <button *ngIf="!isIndex" (click)="crawlVietstock()" [disabled]="crawling"
             class="px-4 py-1.5 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50">
             {{ crawling ? 'Đang tải...' : 'Cập nhật tin tức' }}
           </button>
-          <button (click)="showAiPanel = !showAiPanel"
+          <button *ngIf="!isIndex" (click)="showAiPanel = !showAiPanel"
             class="px-4 py-1.5 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700">
             AI Review
           </button>
@@ -311,13 +312,14 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         } @else {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-loading">Đang tải biểu đồ...</p>
         }
-        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop'" [scenario]="currentScenario" (dateSelected)="focusChart($event)"></app-current-scenario-card>
+        <app-current-scenario-card *ngIf="selectedGroup === 'tong-hop' && !isIndex" [scenario]="currentScenario" (dateSelected)="focusChart($event)"></app-current-scenario-card>
         @if (trapCount > 0) {
           <p class="mt-1 text-xs text-gray-600" data-testid="trap-legend">
             Mốc bẫy (xác nhận sau 5 phiên, không phải dự báo): <strong>▼ Bẫy tăng</strong> = vượt đỉnh 20 phiên rồi đóng cửa trở lại dưới pivot trong 5 phiên;
             <strong>▲ Bẫy giảm</strong> = thủng đáy 20 phiên rồi đóng cửa trở lại trên hỗ trợ trong 5 phiên. Trỏ chuột vào phiên có mốc để xem "Nếu sai". Không có thống kê tần suất.
           </p>
         }
+        <p *ngIf="isIndex" class="mt-2 text-xs text-gray-600" data-testid="index-events-note">{{ indexEventsNote }}</p>
         <p class="mt-2 text-xs text-gray-500" data-testid="timeline-marker-legend">
           Mốc trên biểu đồ: T = giao dịch (mũi tên lên là mua, xuống là bán), J = nhật ký, E = sự kiện, A = cảnh báo, H = hồ sơ công ty. Trỏ chuột vào phiên có mốc để xem chi tiết.
         </p>
@@ -330,7 +332,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
           </span>
         </div>
       </div>
-      <app-thesis-card class="w-full min-[1025px]:w-80 min-[1025px]:flex-shrink-0" [symbol]="symbol"></app-thesis-card>
+      <app-thesis-card *ngIf="!isIndex" class="w-full min-[1025px]:w-80 min-[1025px]:flex-shrink-0" [symbol]="symbol"></app-thesis-card>
       </div>
 
       <!-- Ghi chú chất lượng giá và khối Cách đọc của nhóm đang chọn -->
@@ -340,7 +342,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         <app-trend-template-card *ngIf="selectedGroup === 'xu-huong'" [template]="trendTemplate"></app-trend-template-card>
         <app-pattern-card [candidate]="patternCandidate" [showOnChart]="showPattern" [chartReady]="!!series" (showOnChartChange)="setShowPattern($event)"></app-pattern-card>
         <app-pattern-stats-card *ngIf="selectedGroup === 'xu-huong'" [stats]="historicalStats"></app-pattern-stats-card>
-        <app-valuation-card *ngIf="symbol" [symbol]="symbol"></app-valuation-card>
+        <app-valuation-card *ngIf="symbol && !isIndex" [symbol]="symbol"></app-valuation-card>
       </div>
 
       <!-- Emotion Summary Panel (7C.2) -->
@@ -626,7 +628,8 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
       <div *ngIf="!loading && filteredItems.length === 0"
         class="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center">
         <p class="text-gray-500 text-lg">Chưa có dữ liệu timeline cho {{ symbol }}</p>
-        <p class="text-gray-400 text-sm mt-2">Hãy ghi nhật ký đầu tiên hoặc thêm sự kiện thị trường.</p>
+        <p *ngIf="!isIndex" class="text-gray-400 text-sm mt-2">Hãy ghi nhật ký đầu tiên hoặc thêm sự kiện thị trường.</p>
+        <p *ngIf="isIndex" class="text-gray-400 text-sm mt-2">Chưa có sự kiện nào được ghi cho VN-Index; bạn có thể ghi tay bằng nút "+ Sự kiện".</p>
       </div>
 
       <!-- Loading -->
@@ -646,6 +649,9 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
 })
 export class SymbolTimelineComponent implements OnInit, OnDestroy {
   symbol = '';
+  /** VN-Index: chỉ có biểu đồ và chỉ báo, không phải thứ giao dịch nên ẩn nhật ký, hồ sơ, luận điểm, định giá, kịch bản. */
+  get isIndex(): boolean { return isIndexSymbol(this.symbol); }
+  readonly indexEventsNote = INDEX_EVENTS_NOTE;
   timeline: SymbolTimeline | null = null;
   loading = false;
   selectedRange = 3; // months

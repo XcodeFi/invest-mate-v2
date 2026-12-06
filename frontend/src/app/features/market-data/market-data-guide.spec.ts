@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
+import { of, NEVER } from 'rxjs';
 import { MarketDataComponent } from './market-data.component';
 import { MarketDataService, TechnicalAnalysis, TechnicalSeries } from '../../core/services/market-data.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -41,8 +41,8 @@ describe('MarketDataComponent — khối "Cách đọc" của nhóm đang chọn
 
   function setup() {
     const marketSpy = jasmine.createSpyObj<MarketDataService>('MarketDataService', [
-      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getTechnicalSeries', 'getTechnicalAnalysis', 'getSignalSetups',
-    ]);
+      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getTechnicalSeries', 'getTechnicalAnalysis', 'getSignalSetups', 'getVnIndexOverview']);
+    marketSpy.getVnIndexOverview.and.returnValue(NEVER);
     marketSpy.getMarketOverview.and.returnValue(of([]));
     marketSpy.getBatchPrices.and.returnValue(of([]));
     marketSpy.getTopFluctuation.and.returnValue(of([]));

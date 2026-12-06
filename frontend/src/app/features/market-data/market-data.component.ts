@@ -33,6 +33,7 @@ import { SeriesAdjustedNotesComponent } from '../../shared/components/series-adj
 import { isLowRiskReward, LOW_RR_NOTE, stopLossMethodLabel } from './stop-loss-method';
 import { SignalSetupsPanelComponent } from './signal-setups-panel/signal-setups-panel.component';
 import { QUICK_BOARD_KEY, saveQuickBoardSymbols } from './quick-board-storage';
+import { VnIndexPanelComponent } from './vn-index-panel/vn-index-panel.component';
 
 /** Danh sách mặc định của Bảng giá nhanh khi chưa nhớ gì hoặc trình duyệt chặn lưu trữ (khoá lưu: quick-board-storage). */
 const DEFAULT_QUICK_BOARD = 'VNM,FPT,VCB,HPG,MWG,VIC';
@@ -50,13 +51,15 @@ function normalizeSymbols(input: string | readonly string[]): string[] {
   selector: 'app-market-data',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, VndCurrencyPipe, UppercaseDirective, AiChatPanelComponent, IndicatorChartComponent,
-    SignalSetupsPanelComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent],
+    SignalSetupsPanelComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent, VnIndexPanelComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Dữ liệu Thị trường</h1>
         <a routerLink="/screener" data-testid="screener-header-link" class="text-sm text-blue-600 underline">Sàng lọc cổ phiếu →</a>
       </div>
+
+      <app-vn-index-panel></app-vn-index-panel>
 
       <!-- Market Indexes (Overview) -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
