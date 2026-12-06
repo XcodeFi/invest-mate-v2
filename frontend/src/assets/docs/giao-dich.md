@@ -35,15 +35,16 @@
 
 ## Wizard giao dịch (`/trade-wizard`)
 
-Flow 5 bước dẫn dắt giao dịch có kỷ luật — bắt buộc hoàn thành từng bước:
+Wizard dẫn bạn thực hiện **một kế hoạch đã lập** theo 4 bước, bắt buộc hoàn thành từng bước. Chưa có kế hoạch thì Wizard đưa bạn sang trang **Kế hoạch giao dịch** để lập trước (hoặc bấm **Thực hiện qua Wizard** ngay trên kế hoạch).
 
 | Bước | Nội dung | Ghi chú |
 |:---:|---------|---------|
-| 1 | **Chọn Chiến lược** | Tùy chọn, có thể bỏ qua |
-| 2 | **Lập Kế hoạch** | Entry, SL, TP, Position Sizing tự tính |
-| 3 | **Checklist** | 8 mục kiểm tra (5 bắt buộc) → GO/NO-GO |
-| 4 | **Xác nhận & Ghi GD** | Tóm tắt toàn bộ → tạo giao dịch |
-| 5 | **Nhật ký** | Tự điền để trống; chỉ tạo nhật ký (loại Trước giao dịch) khi bạn điền ít nhất một ô, rồi bấm Lưu |
+| 1 | **Kế hoạch** | Xem lại mã, hướng, giá vào, cắt lỗ, chốt lời, R:R. Chỉ **số lượng** sửa được (mặc định theo kế hoạch hoặc lô); muốn đổi giá thì sửa kế hoạch |
+| 2 | **Checklist** | 8 mục kiểm tra (5 bắt buộc) → GO/NO-GO |
+| 3 | **Xác nhận & Ghi GD** | Tóm tắt → tạo giao dịch và chuyển kế hoạch trong một lần; phí và thuế tự tính; server từ chối thì hiện đúng lý do |
+| 4 | **Nhật ký** | Tự điền để trống; chỉ tạo nhật ký (loại Trước giao dịch) khi bạn điền ít nhất một ô, rồi bấm Lưu |
+
+Việc chọn chiến lược và tính cỡ vị thế (entry, SL, TP, % rủi ro) nằm ở trang Kế hoạch giao dịch, không còn trong Wizard.
 
 **Lưu ý**: Không thể sang bước tiếp nếu chưa đủ điều kiện. Đây là thiết kế có chủ đích giúp bạn giao dịch có kỷ luật.
 

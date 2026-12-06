@@ -2,6 +2,16 @@
 
 ---
 
+## [v2.159.4] — 2026-12-06 · Wizard giao dịch chỉ thực hiện một kế hoạch đã lập
+
+### Thay đổi
+
+- **Wizard còn 4 bước** (Kế hoạch → Checklist → Xác nhận → Nhật ký) và **bắt buộc có kế hoạch**: mở `/trade-wizard` không kèm kế hoạch thì chuyển sang Kế hoạch giao dịch. Bước 1 hiện tóm tắt kế hoạch (chỉ đọc) và cho sửa **số lượng** (mặc định theo kế hoạch hoặc lô).
+- Bỏ bước Chọn chiến lược và bước Lập kế hoạch/tính vị thế (đã có ở Kế hoạch giao dịch); bỏ nhánh tự tạo kế hoạch sau khi ghi lệnh và việc tự chuyển kế hoạch sang "đang chạy" lúc mở trang (server chuyển trạng thái khi ghi lệnh).
+- Lệnh bị server từ chối thì Wizard hiện đúng lý do (trước đây luôn là một câu chung). Checklist, ghi stop-loss/target và bước nhật ký giữ nguyên. Phí và thuế do server tự tính.
+- Routine mẫu: "Chạy Trade Wizard thử" đổi thành "Thực hiện một kế hoạch qua Wizard".
+---
+
 ## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
 
 ### Thay đổi

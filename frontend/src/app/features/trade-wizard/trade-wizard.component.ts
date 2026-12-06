@@ -2,15 +2,13 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { StrategyService, Strategy } from '../../core/services/strategy.service';
 import { PortfolioService, PortfolioSummary } from '../../core/services/portfolio.service';
-import { RiskService, RiskProfile } from '../../core/services/risk.service';
+import { RiskService } from '../../core/services/risk.service';
 import { TradeService, CreateTradeRequest } from '../../core/services/trade.service';
 import { JournalEntryService } from '../../core/services/journal-entry.service';
 import { JOURNAL_EMOTIONS } from '../../shared/constants/journal-emotions';
 import { buildWizardJournalEntry } from './wizard-journal';
 import { TradePlanService } from '../../core/services/trade-plan.service';
-import { MarketDataService } from '../../core/services/market-data.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
 import { NumMaskDirective } from '../../shared/directives/num-mask.directive';
@@ -23,19 +21,6 @@ interface ChecklistItem {
   critical: boolean;
 }
 
-interface PositionCalc {
-  maxRiskAmount: number;
-  riskPerShare: number;
-  optimalShares: number;
-  positionValue: number;
-  positionPercent: number;
-  riskRewardRatio: number;
-  potentialProfit: number;
-  potentialLoss: number;
-  withinLimit: boolean;
-  warning: string;
-}
-
 @Component({
   selector: 'app-trade-wizard',
   standalone: true,
@@ -43,7 +28,7 @@ interface PositionCalc {
   template: `
     <div class="container mx-auto px-4 py-6 max-w-4xl">
       <h1 class="text-2xl font-bold text-gray-800 mb-2">Wizard Giao dịch</h1>
-      <p class="text-gray-500 mb-6">Hướng dẫn từng bước để thực hiện giao dịch có kỷ luật</p>
+      <p class="text-gray-500 mb-6">Thực hiện một kế hoạch đã lập, có kiểm tra kỷ luật từng bước</p>
 
       <!-- Step Indicator -->
       <div class="flex items-center justify-center mb-8">
@@ -77,206 +62,73 @@ interface PositionCalc {
       <!-- Step Content -->
       <div class="bg-white rounded-xl shadow-lg p-6 min-h-[400px]">
 
-        <!-- ===== STEP 1: Chọn Chiến lược ===== -->
-        <div *ngIf="currentStep === 0">
-          <h2 class="text-xl font-semibold text-gray-800 mb-1">Chọn Chiến lược</h2>
-          <p class="text-gray-500 text-sm mb-4">Chọn một chiến lược đã định sẵn hoặc bỏ qua bước này</p>
 
-          <div *ngIf="loadingStrategies" class="flex justify-center py-12">
+        <!-- ===== STEP 1: Kế hoạch (tóm tắt chỉ đọc; số lượng sửa được) ===== -->
+        <div *ngIf="currentStep === 0">
+          <h2 class="text-xl font-semibold text-gray-800 mb-1">Kế hoạch sẽ thực hiện</h2>
+          <p class="text-gray-500 text-sm mb-4">Wizard thực hiện một kế hoạch đã lập ở trang Kế hoạch giao dịch. Muốn đổi giá vào, cắt lỗ hay chốt lời thì sửa kế hoạch trước.</p>
+
+          <div *ngIf="loadingPlan" class="flex justify-center py-12">
             <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
           </div>
 
-          <div *ngIf="!loadingStrategies && strategies.length === 0"
-            class="text-center py-12 text-gray-400">
-            <p class="text-lg mb-2">Chưa có chiến lược nào</p>
-            <p class="text-sm">Bạn có thể bỏ qua bước này và tiếp tục lập kế hoạch</p>
+          <div *ngIf="planLoadError" class="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700" data-testid="plan-load-error">
+            {{ planLoadError }}
+            <a href="/trade-plan" class="underline font-medium ml-1">Về Kế hoạch giao dịch</a>
           </div>
 
-          <div *ngIf="!loadingStrategies" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div *ngFor="let s of strategies"
-              (click)="selectStrategy(s)"
-              class="border-2 rounded-lg p-4 cursor-pointer transition-all hover:shadow-md"
-              [class.border-blue-500]="selectedStrategy?.id === s.id"
-              [class.bg-blue-50]="selectedStrategy?.id === s.id"
-              [class.border-gray-200]="selectedStrategy?.id !== s.id">
-              <div class="flex items-start justify-between">
-                <h3 class="font-semibold text-gray-800">{{ s.name }}</h3>
-                <span *ngIf="s.timeFrame"
-                  class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ s.timeFrame }}</span>
+          <div *ngIf="planLoaded" class="max-w-lg mx-auto space-y-4">
+            <div class="bg-gray-50 rounded-lg p-5 space-y-3" data-testid="plan-summary">
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Danh mục</span>
+                <span class="font-medium">{{ getPortfolioName() }}</span>
               </div>
-              <p *ngIf="s.description" class="text-sm text-gray-500 mt-1 line-clamp-2">{{ s.description }}</p>
-              <div *ngIf="s.entryRules" class="mt-2">
-                <span class="text-xs font-medium text-gray-400 uppercase">Quy tắc vào lệnh</span>
-                <p class="text-sm text-gray-600 line-clamp-2">{{ s.entryRules }}</p>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Mã CK</span>
+                <span class="font-bold text-lg">{{ plan.symbol | uppercase }}</span>
               </div>
-              <div *ngIf="selectedStrategy?.id === s.id"
-                class="mt-2 text-blue-600 text-sm font-medium flex items-center gap-1">
-                &#10003; Đã chọn
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Hướng</span>
+                <span class="font-medium" [class.text-green-600]="isBuyTrade(plan.direction)" [class.text-red-600]="!isBuyTrade(plan.direction)">
+                  {{ getTradeTypeDisplay(plan.direction) }}
+                </span>
               </div>
-            </div>
-          </div>
-
-          <div *ngIf="!loadingStrategies" class="mt-6 flex justify-end">
-            <button (click)="skipStrategy()"
-              class="text-gray-500 hover:text-gray-700 text-sm font-medium mr-4">
-              Bỏ qua &rarr;
-            </button>
-          </div>
-        </div>
-
-        <!-- ===== STEP 2: Lập Kế hoạch ===== -->
-        <div *ngIf="currentStep === 1">
-          <h2 class="text-xl font-semibold text-gray-800 mb-1">Lập Kế hoạch Giao dịch</h2>
-          <p class="text-gray-500 text-sm mb-4">Nhập thông tin giao dịch và tính toán vị thế tối ưu</p>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Form -->
-            <div class="space-y-4">
-              <!-- Portfolio -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Danh mục đầu tư</label>
-                <select [(ngModel)]="plan.portfolioId" (ngModelChange)="onPortfolioChange()"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                  <option value="">-- Chọn danh mục --</option>
-                  <option *ngFor="let p of portfolios" [value]="p.id">{{ p.name }} ({{ p.currentCapital | vndCurrency }})</option>
-                </select>
+              <div *ngIf="lotNumber" class="flex justify-between text-sm">
+                <span class="text-gray-500">Lô</span>
+                <span class="font-medium">Lô {{ lotNumber }}</span>
               </div>
-
-              <!-- Symbol + Direction -->
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Mã chứng khoán</label>
-                  <div class="relative">
-                    <input [(ngModel)]="plan.symbol" type="text" placeholder="VD: VNM, FPT" appUppercase
-                      (blur)="onSymbolBlur()"
-                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <span *ngIf="loadingPrice" class="absolute right-2 top-2.5 animate-spin inline-block w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full"></span>
-                  </div>
-                  <p *ngIf="fetchedPrice" class="text-xs text-emerald-600 mt-1">Giá hiện tại: {{ fetchedPrice.toLocaleString('vi-VN') }} đ</p>
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Hướng giao dịch</label>
-                  <select [(ngModel)]="plan.direction"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <option value="Buy">Mua (Buy)</option>
-                    <option value="Sell">Bán (Sell)</option>
-                  </select>
-                </div>
+              <hr class="border-gray-200">
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Giá vào lệnh</span>
+                <span class="font-medium">{{ plan.entryPrice | vndCurrency }}</span>
               </div>
-
-              <!-- Entry, SL, TP -->
-              <div class="grid grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Giá vào lệnh</label>
-                  <input [(ngModel)]="plan.entryPrice" type="text" inputmode="numeric" appNumMask (ngModelChange)="calculate()"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="VND">
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Stop-Loss <sup class="text-red-400 font-bold">1</sup></label>
-                  <input [(ngModel)]="plan.stopLoss" type="text" inputmode="numeric" appNumMask (ngModelChange)="calculate()"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="VND">
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Take-Profit <sup class="text-emerald-500 font-bold">2</sup></label>
-                  <input [(ngModel)]="plan.takeProfit" type="text" inputmode="numeric" appNumMask (ngModelChange)="calculate()"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="VND">
-                </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Stop-Loss</span>
+                <span class="font-medium text-red-600">{{ plan.stopLoss | vndCurrency }}</span>
               </div>
-
-              <!-- Account balance & risk -->
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Tổng giá trị danh mục</label>
-                  <input [(ngModel)]="plan.accountBalance" type="text" inputmode="numeric" appNumMask (ngModelChange)="calculate()"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">% Rủi ro / giao dịch <sup class="text-amber-400 font-bold">3</sup></label>
-                  <input [(ngModel)]="plan.riskPercent" type="text" inputmode="numeric" appNumMask [decimals]="1" step="0.5" min="0.5" max="10" (ngModelChange)="calculate()"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Take-Profit</span>
+                <span class="font-medium text-green-600">{{ plan.takeProfit | vndCurrency }}</span>
+              </div>
+              <div *ngIf="riskReward" class="flex justify-between text-sm">
+                <span class="text-gray-500">Tỷ lệ R:R</span>
+                <span class="font-medium">1 : {{ riskReward | number:'1.1-1' }}</span>
               </div>
             </div>
 
-            <!-- Calculation Results -->
             <div>
-              <div *ngIf="positionCalc" class="bg-gray-50 rounded-lg p-5 space-y-3">
-                <h3 class="font-semibold text-gray-800 mb-3">Kết quả tính toán</h3>
-
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">Mức rủi ro tối đa</span>
-                  <span class="font-medium">{{ positionCalc.maxRiskAmount | vndCurrency }}</span>
-                </div>
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">Rủi ro / cổ phiếu</span>
-                  <span class="font-medium">{{ positionCalc.riskPerShare | vndCurrency }}</span>
-                </div>
-                <hr class="border-gray-200">
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">Số lượng tối ưu</span>
-                  <span class="font-bold text-blue-600 text-lg">{{ positionCalc.optimalShares | number }}</span>
-                </div>
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">Giá trị vị thế</span>
-                  <span class="font-medium">{{ positionCalc.positionValue | vndCurrency }}</span>
-                </div>
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">% danh mục</span>
-                  <span class="font-medium">{{ positionCalc.positionPercent | number:'1.1-1' }}%</span>
-                </div>
-                <hr class="border-gray-200">
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">Tỷ lệ R:R <sup class="text-blue-400 font-bold">4</sup></span>
-                  <span class="font-bold"
-                    [class.text-green-600]="positionCalc.riskRewardRatio >= 2"
-                    [class.text-yellow-600]="positionCalc.riskRewardRatio >= 1 && positionCalc.riskRewardRatio < 2"
-                    [class.text-red-600]="positionCalc.riskRewardRatio < 1">
-                    1 : {{ positionCalc.riskRewardRatio | number:'1.1-1' }}
-                  </span>
-                </div>
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">Lợi nhuận tiềm năng</span>
-                  <span class="font-medium text-green-600">+{{ positionCalc.potentialProfit | vndCurrency }}</span>
-                </div>
-                <div class="flex justify-between text-sm">
-                  <span class="text-gray-500">Thua lỗ tiềm năng</span>
-                  <span class="font-medium text-red-600">-{{ positionCalc.potentialLoss | vndCurrency }}</span>
-                </div>
-
-                <!-- Warning -->
-                <div *ngIf="!positionCalc.withinLimit"
-                  class="mt-3 bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
-                  <span class="font-semibold">Cảnh báo:</span> {{ positionCalc.warning }}
-                </div>
-              </div>
-
-              <div *ngIf="!positionCalc" class="bg-gray-50 rounded-lg p-8 text-center text-gray-400">
-                <p>Nhập đầy đủ thông tin để xem kết quả tính toán</p>
-              </div>
-
-              <!-- Selected strategy reminder -->
-              <div *ngIf="selectedStrategy" class="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <span class="text-xs font-medium text-blue-500 uppercase">Chiến lược đang dùng</span>
-                <p class="text-sm font-semibold text-blue-800">{{ selectedStrategy.name }}</p>
-                <p *ngIf="selectedStrategy.entryRules" class="text-xs text-blue-600 mt-1 line-clamp-2">{{ selectedStrategy.entryRules }}</p>
-              </div>
+              <label for="wizardQty" class="block text-sm font-medium text-gray-700 mb-1">Số lượng</label>
+              <input id="wizardQty" name="wizardQty" [(ngModel)]="quantity" type="text" inputmode="numeric" appNumMask
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <p class="text-xs text-gray-500 mt-1">Mặc định theo {{ lotNumber ? 'lô ' + lotNumber + ' của kế hoạch' : 'kế hoạch' }}; sửa nếu khớp khác. Phí và thuế do hệ thống tự tính khi ghi lệnh.</p>
+              <p *ngIf="quantityError" class="text-sm text-red-600 mt-1" data-testid="qty-error">{{ quantityError }}</p>
             </div>
-          </div>
-
-          <!-- Glossary -->
-          <div class="mt-4 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-500 space-y-1">
-            <div><sup class="text-red-400 font-bold">1</sup> <strong>Stop-Loss (SL) — Cắt lỗ:</strong> Mức giá bạn chấp nhận bán để giới hạn thua lỗ. VD: mua 100, SL = 95 → tối đa chỉ lỗ 5%.</div>
-            <div><sup class="text-emerald-500 font-bold">2</sup> <strong>Take-Profit (TP) — Chốt lời:</strong> Mức giá mục tiêu để bán lấy lãi. VD: mua 100, TP = 110 → mục tiêu lãi 10%.</div>
-            <div><sup class="text-amber-400 font-bold">3</sup> <strong>% Rủi ro / giao dịch:</strong> Tỷ lệ % vốn bạn chấp nhận mất nếu lệnh chạm Stop-Loss. Thông thường 1–2% tổng danh mục mỗi lệnh.</div>
-            <div><sup class="text-blue-400 font-bold">4</sup> <strong>R:R (Risk:Reward) — Tỷ lệ rủi ro/lợi nhuận:</strong> Lợi nhuận tiềm năng ÷ Rủi ro tối đa. R:R = 1:2 nghĩa là có thể lãi 2 đồng khi chấp nhận rủi ro 1 đồng. Tối thiểu nên đạt 1:2.</div>
           </div>
         </div>
 
-        <!-- ===== STEP 3: Checklist ===== -->
-        <div *ngIf="currentStep === 2">
+
+        <!-- ===== STEP 2: Checklist ===== -->
+        <div *ngIf="currentStep === 1">
           <h2 class="text-xl font-semibold text-gray-800 mb-1">Checklist Trước Giao dịch</h2>
           <p class="text-gray-500 text-sm mb-4">Kiểm tra tất cả các điều kiện trước khi vào lệnh</p>
 
@@ -319,8 +171,8 @@ interface PositionCalc {
           </div>
         </div>
 
-        <!-- ===== STEP 4: Xác nhận & Ghi giao dịch ===== -->
-        <div *ngIf="currentStep === 3">
+        <!-- ===== STEP 3: Xác nhận & Ghi giao dịch ===== -->
+        <div *ngIf="currentStep === 2">
           <h2 class="text-xl font-semibold text-gray-800 mb-1">Xác nhận & Ghi Giao dịch</h2>
           <p class="text-gray-500 text-sm mb-4">Kiểm tra lại thông tin và ghi nhận giao dịch</p>
 
@@ -334,12 +186,8 @@ interface PositionCalc {
           <!-- Summary -->
           <div *ngIf="!createdTradeId" class="max-w-lg mx-auto">
             <div class="bg-gray-50 rounded-lg p-5 space-y-3">
-              <h3 class="font-semibold text-gray-800 border-b border-gray-200 pb-2">Tóm tắt Kế hoạch</h3>
+              <h3 class="font-semibold text-gray-800 border-b border-gray-200 pb-2">Tóm tắt lệnh</h3>
 
-              <div *ngIf="selectedStrategy" class="flex justify-between text-sm">
-                <span class="text-gray-500">Chiến lược</span>
-                <span class="font-medium">{{ selectedStrategy.name }}</span>
-              </div>
               <div class="flex justify-between text-sm">
                 <span class="text-gray-500">Danh mục</span>
                 <span class="font-medium">{{ getPortfolioName() }}</span>
@@ -370,13 +218,13 @@ interface PositionCalc {
                 <span class="font-medium text-green-600">{{ plan.takeProfit | vndCurrency }}</span>
               </div>
               <hr class="border-gray-200">
-              <div *ngIf="positionCalc" class="flex justify-between text-sm">
+              <div class="flex justify-between text-sm">
                 <span class="text-gray-500">Số lượng</span>
-                <span class="font-bold">{{ positionCalc.optimalShares | number }}</span>
+                <span class="font-bold">{{ quantity | number }}</span>
               </div>
-              <div *ngIf="positionCalc" class="flex justify-between text-sm">
+              <div *ngIf="riskReward" class="flex justify-between text-sm">
                 <span class="text-gray-500">Tỷ lệ R:R</span>
-                <span class="font-medium">1 : {{ positionCalc.riskRewardRatio | number:'1.1-1' }}</span>
+                <span class="font-medium">1 : {{ riskReward | number:'1.1-1' }}</span>
               </div>
               <div class="flex justify-between text-sm">
                 <span class="text-gray-500">Checklist</span>
@@ -399,8 +247,8 @@ interface PositionCalc {
           </div>
         </div>
 
-        <!-- ===== STEP 5: Nhật ký ===== -->
-        <div *ngIf="currentStep === 4">
+        <!-- ===== STEP 4: Nhật ký ===== -->
+        <div *ngIf="currentStep === 3">
           <h2 class="text-xl font-semibold text-gray-800 mb-1">Nhật ký Giao dịch</h2>
           <p class="text-gray-500 text-sm mb-4">Ghi lại suy nghĩ và lý do vào lệnh để rút kinh nghiệm sau này. Để trống nếu chưa muốn ghi: nhật ký chỉ được tạo khi bạn điền ít nhất một ô.</p>
 
@@ -494,50 +342,42 @@ interface PositionCalc {
   `
 })
 export class TradeWizardComponent implements OnInit {
-  private strategyService = inject(StrategyService);
   private portfolioService = inject(PortfolioService);
   private riskService = inject(RiskService);
   private tradeService = inject(TradeService);
   private journalEntryService = inject(JournalEntryService);
   readonly emotions = JOURNAL_EMOTIONS;
-  private marketDataService = inject(MarketDataService);
   private tradePlanService = inject(TradePlanService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
-  loadingPrice = false;
-  fetchedPrice: number | null = null;
+  /** Wizard luôn thực hiện MỘT kế hoạch đã có: không có planId thì chuyển sang trang Kế hoạch giao dịch. */
   planId: string | null = null;
   lotNumber: number | null = null;
 
   isBuyTrade = isBuyTrade;
   getTradeTypeDisplay = getTradeTypeDisplay;
 
-  steps =['Chiến lược', 'Kế hoạch', 'Checklist', 'Xác nhận', 'Nhật ký'];
+  steps = ['Kế hoạch', 'Checklist', 'Xác nhận', 'Nhật ký'];
   currentStep = 0;
 
-  // Step 1
-  strategies: Strategy[] = [];
-  selectedStrategy: Strategy | null = null;
-  loadingStrategies = false;
-
-  // Step 2
+  // Step 1: tóm tắt kế hoạch (đọc từ server, không sửa ở đây) + số lượng
   portfolios: PortfolioSummary[] = [];
-  riskProfile: RiskProfile | null = null;
+  loadingPlan = false;
+  planLoaded = false;
+  planLoadError = '';
   plan = {
     portfolioId: '',
     symbol: '',
     direction: 'Buy' as 'Buy' | 'Sell',
     entryPrice: 0,
     stopLoss: 0,
-    takeProfit: 0,
-    accountBalance: 0,
-    riskPercent: 2
+    takeProfit: 0
   };
-  positionCalc: PositionCalc | null = null;
+  quantity = 0;
 
-  // Step 3
+  // Step 2
   checklist: ChecklistItem[] = [
     { label: 'Đã xác định xu hướng thị trường chung', checked: false, critical: true },
     { label: 'Tín hiệu vào lệnh rõ ràng theo chiến lược', checked: false, critical: true },
@@ -549,11 +389,11 @@ export class TradeWizardComponent implements OnInit {
     { label: 'Thanh khoản đủ cho mã chứng khoán này', checked: false, critical: false },
   ];
 
-  // Step 4
+  // Step 3
   createdTradeId: string | null = null;
   isRecording = false;
 
-  // Step 5
+  // Step 4
   journal = {
     entryReason: '',
     marketContext: '',
@@ -565,7 +405,6 @@ export class TradeWizardComponent implements OnInit {
   isSavingJournal = false;
 
   ngOnInit(): void {
-    this.loadStrategies();
     this.loadPortfolios();
     this.applyQueryParams();
   }
@@ -575,170 +414,74 @@ export class TradeWizardComponent implements OnInit {
     this.planId = params['planId'] || null;
     this.lotNumber = params['lotNumber'] ? +params['lotNumber'] : null;
 
-    if (params['symbol']) this.plan.symbol = params['symbol'];
-    if (params['direction']) this.plan.direction = params['direction'] as 'Buy' | 'Sell';
-    if (params['price']) this.plan.entryPrice = +params['price'];
-    if (params['quantity']) this.plan.entryPrice = this.plan.entryPrice || 0; // quantity handled via positionCalc
-    if (params['portfolioId']) this.plan.portfolioId = params['portfolioId'];
-    if (params['stopLoss']) this.plan.stopLoss = +params['stopLoss'];
-    if (params['takeProfit']) this.plan.takeProfit = +params['takeProfit'];
-
-    // If planId provided, load full plan data
-    if (this.planId) {
-      this.tradePlanService.getById(this.planId).subscribe({
-        next: (tp) => {
-          this.plan.symbol = tp.symbol;
-          this.plan.direction = tp.direction as 'Buy' | 'Sell';
-          this.plan.entryPrice = tp.entryPrice;
-          this.plan.stopLoss = tp.stopLoss;
-          this.plan.takeProfit = tp.target;
-          this.plan.portfolioId = tp.portfolioId || '';
-          this.plan.accountBalance = tp.accountBalance || 0;
-          this.plan.riskPercent = tp.riskPercent || 2;
-          if (tp.strategyId) {
-            const strat = this.strategies.find(s => s.id === tp.strategyId);
-            if (strat) this.selectStrategy(strat);
-          }
-          if (tp.portfolioId) this.onPortfolioChange();
-          this.calculate();
-          // Mark plan as InProgress
-          this.tradePlanService.updateStatus(this.planId!, { status: 'inprogress' }).subscribe();
-        },
-        error: () => this.notificationService.error('Lỗi', 'Không thể tải kế hoạch')
-      });
+    if (!this.planId) {
+      this.notificationService.info('Cần kế hoạch', 'Wizard thực hiện một kế hoạch đã lập. Chọn hoặc tạo kế hoạch trước.');
+      this.router.navigate(['/trade-plan']);
+      return;
     }
-  }
 
-  // --- Data Loading ---
-
-  loadStrategies(): void {
-    this.loadingStrategies = true;
-    this.strategyService.getAll().subscribe({
-      next: (data) => {
-        this.strategies = data.filter(s => s.isActive);
-        this.loadingStrategies = false;
+    this.loadingPlan = true;
+    // Kế hoạch trên server là nguồn duy nhất; server tự chuyển trạng thái kế hoạch khi ghi lệnh (không còn gọi "đang chạy" lúc mở trang).
+    this.tradePlanService.getById(this.planId).subscribe({
+      next: (tp) => {
+        this.loadingPlan = false;
+        this.plan = {
+          portfolioId: tp.portfolioId || '',
+          symbol: tp.symbol,
+          direction: tp.direction as 'Buy' | 'Sell',
+          entryPrice: tp.entryPrice,
+          stopLoss: tp.stopLoss,
+          takeProfit: tp.target
+        };
+        this.quantity = tp.quantity;
+        if (this.lotNumber) {
+          const lot = tp.lots?.find(l => l.lotNumber === this.lotNumber);
+          if (!lot) {
+            this.planLoadError = `Kế hoạch không có lô ${this.lotNumber}.`;
+            return;
+          }
+          this.quantity = lot.plannedQuantity;
+          this.plan.entryPrice = lot.plannedPrice;
+        }
+        this.planLoaded = true;
       },
       error: () => {
-        this.loadingStrategies = false;
-        this.notificationService.error('Lỗi', 'Không thể tải danh sách chiến lược');
+        this.loadingPlan = false;
+        this.planLoadError = 'Không thể tải kế hoạch.';
+        this.notificationService.error('Lỗi', 'Không thể tải kế hoạch');
       }
     });
   }
 
   loadPortfolios(): void {
     this.portfolioService.getAll().subscribe({
-      next: (data) => {
-        this.portfolios = data;
-      },
-      error: () => {
-        this.notificationService.error('Lỗi', 'Không thể tải danh sách danh mục');
-      }
-    });
-  }
-
-  onPortfolioChange(): void {
-    if (!this.plan.portfolioId) {
-      this.riskProfile = null;
-      return;
-    }
-    const portfolio = this.portfolios.find(p => p.id === this.plan.portfolioId);
-    if (portfolio) {
-      this.plan.accountBalance = portfolio.currentCapital;
-    }
-    this.riskService.getRiskProfile(this.plan.portfolioId).subscribe({
-      next: (profile) => {
-        this.riskProfile = profile;
-        if (profile.maxPortfolioRiskPercent) {
-          this.plan.riskPercent = profile.maxPortfolioRiskPercent;
-        }
-        this.calculate();
-      },
-      error: () => {
-        this.riskProfile = null;
-        this.calculate();
-      }
-    });
-  }
-
-  onSymbolBlur(): void {
-    const symbol = this.plan.symbol?.trim().toUpperCase();
-    if (!symbol) return;
-    this.plan.symbol = symbol;
-    this.loadingPrice = true;
-    this.fetchedPrice = null;
-    this.marketDataService.getCurrentPrice(symbol).subscribe({
-      next: (data) => {
-        this.loadingPrice = false;
-        this.fetchedPrice = data.close;
-        if (!this.plan.entryPrice) {
-          this.plan.entryPrice = data.close;
-          this.calculate();
-        }
-      },
-      error: () => {
-        this.loadingPrice = false;
-      }
+      next: (data) => { this.portfolios = data; },
+      error: () => { this.notificationService.error('Lỗi', 'Không thể tải danh sách danh mục'); }
     });
   }
 
   // --- Step 1 ---
 
-  selectStrategy(s: Strategy): void {
-    this.selectedStrategy = this.selectedStrategy?.id === s.id ? null : s;
+  /** R:R của kế hoạch (|chốt lời − vào| ÷ |vào − cắt lỗ|); 0 khi thiếu giá. */
+  get riskReward(): number {
+    const { entryPrice, stopLoss, takeProfit } = this.plan;
+    const risk = Math.abs(entryPrice - stopLoss);
+    return entryPrice && stopLoss && takeProfit && risk > 0 ? Math.abs(takeProfit - entryPrice) / risk : 0;
   }
 
-  skipStrategy(): void {
-    this.selectedStrategy = null;
-    this.nextStep();
+  get quantityError(): string {
+    if (!this.planLoaded) return '';
+    if (!(this.quantity > 0)) return 'Nhập số lượng lớn hơn 0';
+    if (this.plan.direction === 'Buy' && this.quantity % 100 !== 0) return 'Lệnh MUA phải là lô chẵn (bội số của 100)';
+    return '';
   }
 
-  // --- Step 2: Calculation ---
-
-  calculate(): void {
-    const { entryPrice, stopLoss, takeProfit, accountBalance, riskPercent } = this.plan;
-    if (!entryPrice || !stopLoss || !accountBalance || !riskPercent) {
-      this.positionCalc = null;
-      return;
-    }
-
-    const riskPerShare = Math.abs(entryPrice - stopLoss);
-    if (riskPerShare === 0) {
-      this.positionCalc = null;
-      return;
-    }
-
-    const maxRiskAmount = accountBalance * (riskPercent / 100);
-    const optimalShares = Math.floor(maxRiskAmount / riskPerShare);
-    const positionValue = optimalShares * entryPrice;
-    const positionPercent = (positionValue / accountBalance) * 100;
-
-    const profitPerShare = takeProfit ? Math.abs(takeProfit - entryPrice) : 0;
-    const riskRewardRatio = profitPerShare > 0 ? profitPerShare / riskPerShare : 0;
-    const potentialProfit = optimalShares * profitPerShare;
-    const potentialLoss = optimalShares * riskPerShare;
-
-    let withinLimit = true;
-    let warning = '';
-    if (this.riskProfile && positionPercent > this.riskProfile.maxPositionSizePercent) {
-      withinLimit = false;
-      warning = `Vị thế chiếm ${positionPercent.toFixed(1)}% danh mục, vượt giới hạn ${this.riskProfile.maxPositionSizePercent}%`;
-    }
-
-    this.positionCalc = {
-      maxRiskAmount,
-      riskPerShare,
-      optimalShares,
-      positionValue,
-      positionPercent,
-      riskRewardRatio,
-      potentialProfit,
-      potentialLoss,
-      withinLimit,
-      warning
-    };
+  getPortfolioName(): string {
+    const p = this.portfolios.find(p => p.id === this.plan.portfolioId);
+    return p ? p.name : '';
   }
 
-  // --- Step 3: Checklist ---
+  // --- Step 2: Checklist ---
 
   isChecklistPassed(): boolean {
     return this.checklist.filter(i => i.critical).every(i => i.checked);
@@ -752,32 +495,27 @@ export class TradeWizardComponent implements OnInit {
     return this.checklist.filter(i => i.checked).length;
   }
 
-  // --- Step 4: Record Trade ---
+  // --- Step 3: Record Trade ---
 
   canRecordTrade(): boolean {
-    return !!(this.plan.portfolioId && this.plan.symbol && this.plan.entryPrice && this.positionCalc && this.positionCalc.optimalShares > 0);
-  }
-
-  getPortfolioName(): string {
-    const p = this.portfolios.find(p => p.id === this.plan.portfolioId);
-    return p ? p.name : '';
+    return this.planLoaded && !this.quantityError && !!(this.planId && this.plan.portfolioId && this.plan.symbol && this.plan.entryPrice);
   }
 
   recordTrade(): void {
-    if (!this.canRecordTrade() || !this.positionCalc) return;
+    if (!this.canRecordTrade() || this.isRecording) return;
     this.isRecording = true;
 
     const request: CreateTradeRequest = {
       portfolioId: this.plan.portfolioId,
       symbol: this.plan.symbol.toUpperCase(),
       tradeType: this.plan.direction,
-      quantity: this.positionCalc.optimalShares,
+      quantity: this.quantity,
       price: this.plan.entryPrice,
-      // fee/tax bỏ trống: server tự tính (không còn 0/0 cứng)
+      // fee/tax bỏ trống: server tự tính (cùng cách trade-create)
       tradeDate: new Date().toISOString(),
-      // Có kế hoạch: một lời gọi ghi lệnh VÀ chuyển kế hoạch (lô nếu có); lỗi hiện ra ở nhánh error, không báo thành công
-      planId: this.planId || undefined,
-      lotNumber: this.planId && this.lotNumber ? this.lotNumber : undefined
+      // Một lời gọi: server ghi lệnh VÀ chuyển kế hoạch (lô nếu có); lỗi hiện ở nhánh error, không báo thành công
+      planId: this.planId!,
+      lotNumber: this.lotNumber || undefined
     };
 
     this.tradeService.create(request).subscribe({
@@ -786,34 +524,7 @@ export class TradeWizardComponent implements OnInit {
         this.isRecording = false;
         this.notificationService.success('Thành công', `Giao dịch ${this.plan.symbol.toUpperCase()} đã được ghi nhận`);
 
-        // Link strategy if selected
-        if (this.selectedStrategy && this.createdTradeId) {
-          this.strategyService.linkTrade(this.selectedStrategy.id, this.createdTradeId).subscribe();
-        }
-
-        // Update or create trade plan with Executed status
-        if (!this.planId && this.createdTradeId) {
-          // Auto-create plan from wizard data (fire-and-forget)
-          this.tradePlanService.create({
-            symbol: this.plan.symbol.toUpperCase(),
-            direction: this.plan.direction,
-            entryPrice: this.plan.entryPrice,
-            stopLoss: this.plan.stopLoss,
-            target: this.plan.takeProfit,
-            quantity: this.positionCalc?.optimalShares || 0,
-            portfolioId: this.plan.portfolioId || undefined,
-            strategyId: this.selectedStrategy?.id || undefined,
-            marketCondition: 'Trending',
-            riskPercent: this.plan.riskPercent,
-            accountBalance: this.plan.accountBalance,
-            riskRewardRatio: this.positionCalc?.riskRewardRatio,
-            confidenceLevel: 5,
-            status: 'Executed',
-            tradeId: this.createdTradeId
-          }).subscribe();
-        }
-
-        // Set stop-loss target
+        // Ghi stop-loss/target cho lệnh vừa tạo
         if (this.plan.stopLoss && this.plan.takeProfit && this.createdTradeId) {
           this.riskService.setStopLossTarget({
             tradeId: this.createdTradeId,
@@ -824,18 +535,18 @@ export class TradeWizardComponent implements OnInit {
             targetPrice: this.plan.takeProfit
           }).subscribe();
         }
-
       },
       error: (err) => {
         this.isRecording = false;
-        this.notificationService.error('Lỗi', 'Không thể ghi giao dịch. Vui lòng thử lại.');
+        // ProblemDetails của server đặt lý do ở `detail`
+        this.notificationService.error('Lỗi', err?.error?.detail || err?.error?.message || 'Không thể ghi giao dịch. Vui lòng thử lại.');
       }
     });
   }
 
-  // --- Step 5: Journal ---
+  // --- Step 4: Journal ---
 
-  /** Người dùng đã điền gì ở bước 5 chưa (nút Lưu chỉ bật khi có). */
+  /** Người dùng đã điền gì ở bước nhật ký chưa (nút Lưu chỉ bật khi có). */
   get hasJournalContent(): boolean {
     return this.buildJournal() !== null;
   }
@@ -890,10 +601,9 @@ export class TradeWizardComponent implements OnInit {
 
   canProceed(): boolean {
     switch (this.currentStep) {
-      case 0: return true; // Strategy is optional
-      case 1: return !!(this.plan.portfolioId && this.plan.symbol && this.plan.entryPrice && this.plan.stopLoss);
-      case 2: return this.isChecklistPassed();
-      case 3: return !!this.createdTradeId;
+      case 0: return this.planLoaded && !this.quantityError;
+      case 1: return this.isChecklistPassed();
+      case 2: return !!this.createdTradeId;
       default: return true;
     }
   }

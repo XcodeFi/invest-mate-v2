@@ -22,19 +22,20 @@
 
 ### Wizard Giao dịch (`/trade-wizard`)
 
-Flow 5 bước dẫn dắt giao dịch có kỷ luật:
+Flow 4 bước thực hiện **một kế hoạch đã lập** (FIFO #35 E2, v2.159.4); không có `planId` thì chuyển sang `/trade-plan`:
 
 | Bước | Nội dung | Ghi chú |
 |:---:|---------|---------|
-| 1 | Chọn Chiến lược | Tùy chọn, bỏ qua được |
-| 2 | Lập Kế hoạch | Entry/SL/TP + Position Sizing realtime |
-| 3 | Checklist | 8 mục (5 bắt buộc) → GO/NO-GO |
-| 4 | Xác nhận & Ghi GD | Tóm tắt + gọi API tạo trade |
-| 5 | Nhật ký | Để trống; chỉ ghi một mục PreTrade (JournalEntry) khi người dùng điền ít nhất một ô — không mặc định Bình tĩnh/5 (FIFO #35 J1) |
+| 1 | Kế hoạch | Tóm tắt chỉ đọc (đọc từ server: mã, hướng, danh mục, giá vào/SL/TP, R:R); **số lượng sửa được**, mặc định theo kế hoạch hoặc lô (`lotNumber`); lô không có thì báo lỗi. Phí/thuế để trống, server tự tính |
+| 2 | Checklist | 8 mục (5 bắt buộc) → GO/NO-GO |
+| 3 | Xác nhận & Ghi GD | Tóm tắt + MỘT lời gọi `POST /trades` kèm `planId`/`lotNumber` (server chuyển kế hoạch); lý do server từ chối đọc ở `ProblemDetails.detail`; ghi StopLossTarget |
+| 4 | Nhật ký | Để trống; chỉ ghi một mục PreTrade (JournalEntry) khi người dùng điền ít nhất một ô — không mặc định Bình tĩnh/5 (FIFO #35 J1) |
+
+Đã bỏ: bước Chọn Chiến lược, bước Lập kế hoạch + Position Sizing (nằm ở trang Kế hoạch giao dịch), nhánh tự tạo kế hoạch sau khi ghi lệnh, lời gọi chuyển kế hoạch sang "đang chạy" lúc mở trang, auto-fill giá theo mã.
 
 **Enforcement:** Không thể sang bước tiếp nếu chưa đủ điều kiện.
 **Component:** `trade-wizard.component.ts`
-**Services dùng:** `StrategyService`, `TradeService`, `RiskService`, `JournalService`, `MarketDataService`
+**Services dùng:** `TradePlanService`, `TradeService`, `RiskService`, `JournalEntryService`, `PortfolioService`
 
 ---
 
@@ -227,13 +228,7 @@ Bước 5: ATR → Đặt SL ở đâu?
 
 ### Auto-fill giá cổ phiếu trong Trade Wizard
 
-**File:** `trade-wizard.component.ts`
-
-Khi blur khỏi ô "Mã chứng khoán":
-- Gọi `MarketDataService.getCurrentPrice(symbol)`
-- Spinner trong ô khi đang fetch
-- Hiển thị "Giá hiện tại: X đ" bên dưới
-- Tự điền `entryPrice` nếu đang trống → trigger `calculate()`
+> Đã bỏ ở E2 (v2.159.4): wizard đọc giá từ kế hoạch, không còn ô nhập mã.
 
 ---
 
@@ -387,7 +382,7 @@ Hai cơ chế song song trong project:
 | Component | Thuật ngữ được giải thích |
 |-----------|--------------------------|
 | `risk-dashboard` | VaR 95%(1), Max Drawdown(2), Win Rate(3), Profit Factor(4), Beta(5), Correlation(6) |
-| `trade-wizard` | Stop-Loss(1), Take-Profit(2), % Rủi ro(3), R:R(4), Thiết lập kỹ thuật(5), FOMO(6) |
+| `trade-wizard` | Thiết lập kỹ thuật(5), FOMO(6) (chú thích 1–4 chuyển sang trang Kế hoạch giao dịch cùng với bước tính vị thế) |
 | `journals` | Setup kỹ thuật(1), Trạng thái cảm xúc/FOMO(2), Mức tự tin(3), Post-trade Review(4) |
 | `strategies` | Khung thời gian(*), Win Rate(1), P&L(2), Profit Factor(3) |
 | `trade-plan` | Stop-Loss(1), Take-Profit(2), Số lượng(3), Mức tự tin(4), R:R(5) |

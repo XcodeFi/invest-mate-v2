@@ -96,7 +96,7 @@
       { "Index": 1, "Label": "Thiết lập Risk Profile", "Group": "Sáng", "Link": "/risk", "IsRequired": true, "Emoji": "🛡️" },
       { "Index": 2, "Label": "Chọn chiến lược giao dịch", "Group": "Sáng", "Link": "/strategies", "IsRequired": true, "Emoji": "🎯" },
       { "Index": 3, "Label": "Tạo kế hoạch giao dịch đầu tiên", "Group": "Trong phiên", "Link": "/trade-plan", "IsRequired": true, "Emoji": "📋" },
-      { "Index": 4, "Label": "Chạy Trade Wizard thử", "Group": "Trong phiên", "Link": "/trade-wizard", "IsRequired": false, "Emoji": "🧙" },
+      { "Index": 4, "Label": "Thực hiện một kế hoạch qua Wizard", "Group": "Trong phiên", "Link": "/trade-wizard", "IsRequired": false, "Emoji": "🧙" },
       { "Index": 5, "Label": "Làm quen với màn hình phân tích", "Group": "Trong phiên", "Link": "/analytics", "IsRequired": false, "Emoji": "📊" },
       { "Index": 6, "Label": "Kiểm tra Risk Dashboard", "Group": "Cuối ngày", "Link": "/risk-dashboard", "IsRequired": false, "Emoji": "📋" },
       { "Index": 7, "Label": "Đặt cảnh báo giá đầu tiên", "Group": "Cuối ngày", "Link": "/alerts", "IsRequired": false, "Emoji": "🔔" }

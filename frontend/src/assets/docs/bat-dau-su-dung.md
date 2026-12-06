@@ -9,7 +9,7 @@
 Investment Mate là công cụ quản lý giao dịch chứng khoán dành cho nhà đầu tư cá nhân. Ứng dụng giúp bạn:
 
 - **Theo dõi danh mục** — tổng giá trị, lãi/lỗ, hiệu suất theo thời gian
-- **Giao dịch có kỷ luật** — wizard 5 bước, kế hoạch giao dịch, checklist
+- **Giao dịch có kỷ luật** — wizard 4 bước, kế hoạch giao dịch, checklist
 - **Phân tích kỹ thuật** — 10 chỉ báo tự động, tín hiệu mua/bán
 - **Quản lý rủi ro** — stop-loss, position sizing, cảnh báo drawdown
 - **Trợ lý AI** — phân tích danh mục, tư vấn giao dịch, bản tin hàng ngày
@@ -49,13 +49,12 @@ Có 2 cách ghi giao dịch:
 - Chọn danh mục, nhập mã CP, chọn Mua/Bán, điền giá + số lượng
 - Hệ thống tự tính phí giao dịch
 
-### Cách 2: Kỷ luật — Wizard 5 bước
-- Vào **Wizard GD** (`/trade-wizard`)
-- Bước 1: Chọn chiến lược (hoặc bỏ qua)
-- Bước 2: Lập kế hoạch (Entry, SL, TP, Position Size)
-- Bước 3: Hoàn thành checklist GO/NO-GO
-- Bước 4: Xác nhận & ghi giao dịch
-- Bước 5: Viết nhật ký (tuỳ chọn, để trống thì không tạo)
+### Cách 2: Kỷ luật — Kế hoạch rồi Wizard 4 bước
+- Lập kế hoạch ở **Kế hoạch GD** (Entry, SL, TP, Position Size), rồi bấm **Thực hiện qua Wizard** (`/trade-wizard`)
+- Bước 1: Xem lại kế hoạch, chỉnh số lượng nếu cần
+- Bước 2: Hoàn thành checklist GO/NO-GO
+- Bước 3: Xác nhận & ghi giao dịch
+- Bước 4: Viết nhật ký (tuỳ chọn, để trống thì không tạo)
 
 ---
 
