@@ -74,6 +74,12 @@ describe('SymbolTimelineComponent — biểu đồ toàn màn hình', () => {
     const col = q('fs-root')!.querySelector(':scope > div:last-child > div:first-child') as HTMLElement;
     expect(col.scrollHeight).toBeLessThanOrEqual(col.clientHeight + 1);
 
+    // Lấy mẫu nhiều khung hình: cột không được lúc 0 lúc dư vài px (vòng lặp thanh cuộn ↔ bề rộng ↔ chú giải).
+    for (let i = 0; i < 8; i++) {
+      await new Promise<void>(r => requestAnimationFrame(() => r()));
+      expect(col.scrollHeight - col.clientHeight).toBeLessThanOrEqual(1);
+    }
+
     note.and.returnValue('Nến đầu tiên của nguồn là ngày 01/01/2022, sớm hơn khoảng đã xin ít hơn một chút so với kỳ vọng của người dùng nên ghi chú này dài đủ để xuống hai dòng.');
     fixture.detectChanges();
     await settle();

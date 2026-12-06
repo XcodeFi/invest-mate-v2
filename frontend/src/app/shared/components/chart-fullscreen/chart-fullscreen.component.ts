@@ -11,6 +11,8 @@ const WIDE_QUERY = '(min-width: 1025px)';
 const CHART_PADDING = 24;
 /** Khối biểu đồ trong cột (trực tiếp hoặc bọc bên trong); mọi con khác của cột bị trừ khỏi chiều cao cấp cho biểu đồ. */
 const CHART_BLOCK = 'app-indicator-chart, [data-fs-chart]';
+/** Phần của khối biểu đồ nhận chiều cao cấp (các tầng và chú giải nằm trong đó); phần còn lại của khối (ghi chú) là cố định. */
+const CHART_ROOT = '[data-testid="indicator-chart-root"]';
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
@@ -137,7 +139,7 @@ export class ChartFullscreenComponent implements OnDestroy {
     return this.open() ? `flex min-h-0 flex-1 ${this.wide() ? '' : 'flex-col'}` : '';
   }
   chartColClass(): string {
-    return this.open() ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-2' : '';
+    return this.open() ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-2 [scrollbar-gutter:stable]' : '';
   }
 
   private readonly onKeydown = (e: KeyboardEvent) => {
@@ -266,8 +268,13 @@ export class ChartFullscreenComponent implements OnDestroy {
     if (!col) return;
     let others = 0;
     for (const child of Array.from(col.children) as HTMLElement[]) {
-      if (child.matches(CHART_BLOCK) || child.querySelector(CHART_BLOCK)) continue;
       const st = getComputedStyle(child);
+      if (child.matches(CHART_BLOCK) || child.querySelector(CHART_BLOCK)) {
+        // Khối biểu đồ: chỉ phần "root" (các tầng + chú giải) nhận chiều cao cấp; ghi chú dưới biểu đồ và khoảng cách là phần cố định, phải trừ.
+        const chartRoot = child.querySelector<HTMLElement>(CHART_ROOT);
+        if (chartRoot) others += child.offsetHeight - chartRoot.offsetHeight + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
+        continue;
+      }
       others += child.offsetHeight + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
     }
     const h = Math.max(0, Math.floor(col.clientHeight - others - CHART_PADDING));

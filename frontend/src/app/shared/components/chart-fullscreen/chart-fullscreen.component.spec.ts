@@ -13,8 +13,11 @@ import { TaGroup } from '../../indicators/ta-group-layers';
     <app-chart-fullscreen #fs title="FPT" [group]="group" [readNowLines]="['RSI 55']">
       <div chartToolbar data-testid="bar"><button type="button" data-testid="bar-btn">Nhóm</button>
         <div role="group" class="flex flex-wrap gap-2" data-testid="chips"><span>A</span><span>B</span></div></div>
-      <div data-testid="extra-row" style="height:60px;margin-bottom:8px">hàng phụ</div>
-      <div data-fs-chart data-testid="chart-slot" [style.height.px]="fs.chartHeight() ?? 200">biểu đồ</div>
+      <div data-testid="extra-row" style="height:60px;margin-bottom:8px;flex-shrink:0">hàng phụ</div>
+      <div data-fs-chart data-testid="chart-slot">
+        <div data-testid="indicator-chart-root" [style.height.px]="fs.chartHeight() ?? 200">biểu đồ</div>
+        <ul data-testid="chart-notes" style="height:50px;margin-top:4px">ghi chú</ul>
+      </div>
     </app-chart-fullscreen>
     <div data-testid="after" style="height:1500px">sau</div>
   `
@@ -239,9 +242,13 @@ describe('ChartFullscreenComponent', () => {
     const expectedNow = () => {
       let others = 0;
       for (const c of Array.from(col.children) as HTMLElement[]) {
-        if (c.hasAttribute('data-fs-chart')) continue;
         const st = getComputedStyle(c);
-        others += c.offsetHeight + parseFloat(st.marginTop) + parseFloat(st.marginBottom);
+        const margins = parseFloat(st.marginTop) + parseFloat(st.marginBottom);
+        if (c.hasAttribute('data-fs-chart')) {   // khối biểu đồ: chỉ phần root nhận chiều cao cấp, phần còn lại (ghi chú) là cố định
+          others += c.offsetHeight - (c.querySelector('[data-testid="indicator-chart-root"]') as HTMLElement).offsetHeight + margins;
+          continue;
+        }
+        others += c.offsetHeight + margins;
       }
       return col.clientHeight - others - 24;
     };
@@ -251,6 +258,7 @@ describe('ChartFullscreenComponent', () => {
 
     const extra = document.createElement('div');
     extra.style.height = '40px';
+    extra.style.flexShrink = '0';   // dòng giả có chiều cao cố định: không để flex co lại làm sai phép đo
     extra.setAttribute('data-testid', 'late-row');
     col.insertBefore(extra, q('chart-slot'));
     await settle();
@@ -262,6 +270,31 @@ describe('ChartFullscreenComponent', () => {
     await settle();
     expect(shell().chartHeight()!).toBeGreaterThan(afterInsert);
     expect(Math.abs(shell().chartHeight()! - expectedNow())).toBeLessThanOrEqual(1);
+  });
+
+  it('cột biểu đồ trong lớp phủ có scrollbar-gutter: stable (thanh cuộn xuất hiện/biến mất không đổi bề rộng, tránh vòng lặp đo lại)', () => {
+    open();
+    const col = dialog()!.querySelector(':scope > div:last-child > div:first-child') as HTMLElement;
+    expect(getComputedStyle(col).scrollbarGutter).toContain('stable');
+  });
+
+  it('ngân sách trừ cả phần không-phải-canvas của khối biểu đồ (ghi chú dưới biểu đồ), chỉ phần "root" nhận chiều cao cấp', async () => {
+    open();
+    const col = dialog()!.querySelector(':scope > div:last-child > div:first-child') as HTMLElement;
+    await new Promise(r => setTimeout(r, 120));
+    fixture.detectChanges();
+    await new Promise(r => setTimeout(r, 120));
+    const chartRoot = q('indicator-chart-root')!;
+    // Khối biểu đồ = root + ghi chú (50px + lề 4px); tổng các con khác của cột + khối biểu đồ + đệm phải vừa cột.
+    const block = q('chart-slot')!;
+    let others = 0;
+    for (const c of Array.from(col.children) as HTMLElement[]) {
+      if (c === block) continue;
+      const st = getComputedStyle(c);
+      others += c.offsetHeight + parseFloat(st.marginTop) + parseFloat(st.marginBottom);
+    }
+    expect(col.scrollHeight).toBeLessThanOrEqual(col.clientHeight);
+    expect(chartRoot.offsetHeight + (block.offsetHeight - chartRoot.offsetHeight) + others).toBeLessThanOrEqual(col.clientHeight - 16);
   });
 
   it('bẫy tiêu điểm: Tab ở phần tử cuối quay về đầu, Shift+Tab ở đầu quay về cuối', () => {
