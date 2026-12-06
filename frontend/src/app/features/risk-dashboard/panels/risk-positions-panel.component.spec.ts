@@ -3,22 +3,19 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
-import { of, throwError, EMPTY } from 'rxjs';
-import { RiskComponent } from './risk.component';
-import { RiskService, PositionRiskItem } from '../../core/services/risk.service';
-import { PortfolioService } from '../../core/services/portfolio.service';
-import { NotificationService } from '../../core/services/notification.service';
-import { TemplateService } from '../../core/services/template.service';
-import { TradePlanService } from '../../core/services/trade-plan.service';
+import { of, throwError } from 'rxjs';
+import { RiskPositionsPanelComponent } from './risk-positions-panel.component';
+import { PositionRiskItem, PortfolioRiskSummary } from '../../../core/services/risk.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { TradePlanService } from '../../../core/services/trade-plan.service';
 
 /**
  * Dời SL trên trang Quản lý rủi ro phải gửi tới KẾ HOẠCH khi ngưỡng đến từ kế hoạch —
  * ghi vào stop_loss_targets sẽ dựng thêm một nguồn cạnh tranh. Xem ADR-0017.
  */
-describe('RiskComponent — dời SL theo nguồn ngưỡng', () => {
-  let fixture: ComponentFixture<RiskComponent>;
-  let component: RiskComponent;
-  let riskSpy: jasmine.SpyObj<RiskService>;
+describe('RiskPositionsPanelComponent — dời SL theo nguồn ngưỡng', () => {
+  let fixture: ComponentFixture<RiskPositionsPanelComponent>;
+  let component: RiskPositionsPanelComponent;
   let planSpy: jasmine.SpyObj<TradePlanService>;
 
   const position = (over: Partial<PositionRiskItem> = {}): PositionRiskItem => ({
@@ -43,56 +40,30 @@ describe('RiskComponent — dời SL theo nguồn ngưỡng', () => {
   });
 
   beforeEach(async () => {
-    // spyObj có danh sách method CỐ ĐỊNH — thiếu một cái là loadRiskData gọi vào undefined.
-    riskSpy = jasmine.createSpyObj('RiskService', [
-      'getRiskProfile', 'getPortfolioRiskSummary', 'getStopLossTargets',
-      'setStopLossTarget', 'getDrawdown', 'getCorrelation'
-    ]);
-    riskSpy.getRiskProfile.and.returnValue(EMPTY);
-    riskSpy.getPortfolioRiskSummary.and.returnValue(EMPTY);
-    riskSpy.getStopLossTargets.and.returnValue(EMPTY);
-    riskSpy.getDrawdown.and.returnValue(EMPTY);
-    riskSpy.getCorrelation.and.returnValue(EMPTY);
     planSpy = jasmine.createSpyObj('TradePlanService', ['updateStopLoss']);
-    const portfolioSpy = jasmine.createSpyObj('PortfolioService', ['getAll']);
     const notifSpy = jasmine.createSpyObj('NotificationService', ['success', 'error', 'warning', 'info']);
-    const templateSpy = jasmine.createSpyObj('TemplateService', ['getRiskProfileTemplates']);
-
-    portfolioSpy.getAll.and.returnValue(of([]));
-    templateSpy.getRiskProfileTemplates.and.returnValue(of([]));
     planSpy.updateStopLoss.and.returnValue(of(undefined as void));
 
     await TestBed.configureTestingModule({
-      imports: [RiskComponent, RouterTestingModule],
+      imports: [RiskPositionsPanelComponent, RouterTestingModule],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: RiskService, useValue: riskSpy },
-        { provide: PortfolioService, useValue: portfolioSpy },
         { provide: NotificationService, useValue: notifSpy },
-        { provide: TemplateService, useValue: templateSpy },
         { provide: TradePlanService, useValue: planSpy }
       ]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(RiskComponent);
+    fixture = TestBed.createComponent(RiskPositionsPanelComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
   function givenPositions(...positions: PositionRiskItem[]): void {
-    // Cả khối phân tích nằm sau *ngIf="selectedPortfolioId" — không set là DOM rỗng.
-    component.selectedPortfolioId = 'p1';
     component.riskSummary = {
-      portfolioId: 'p1',
-      totalValue: 7410000,
-      positions,
-      maxDrawdown: 0,
-      valueAtRisk95: 0,
-      largestPositionPercent: 10,
-      positionCount: positions.length
-    };
-    component.activeTab = 'positions';
+      portfolioId: 'p1', totalValue: 7410000, positions, maxDrawdown: 0, valueAtRisk95: 0,
+      largestPositionPercent: 10, positionCount: positions.length
+    } as PortfolioRiskSummary;
     fixture.detectChanges();
   }
 
@@ -123,7 +94,17 @@ describe('RiskComponent — dời SL theo nguồn ngưỡng', () => {
     expect(planSpy.updateStopLoss).toHaveBeenCalledWith('plan-1', {
       newStopLoss: 71000, reason: 'pyramid xong'
     });
-    expect(riskSpy.setStopLossTarget).not.toHaveBeenCalled();
+  });
+
+  it('dời SL thành công thì phát changed để trang cha tải lại', () => {
+    let emitted = 0;
+    component.changed.subscribe(() => emitted++);
+
+    component.openMoveSl(position());
+    component.submitMoveSl({ newStopLoss: 71000 });
+
+    expect(emitted).toBe(1);
+    expect(component.slMovePosition).toBeNull();
   });
 
   it('mở modal nạp đúng SL hiện tại', () => {

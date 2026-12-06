@@ -9,6 +9,19 @@
 - Hồ sơ rủi ro: đã đặt "Số lệnh tối đa/ngày" hoặc "Giới hạn lỗ/ngày" thì xóa trống rồi lưu không có tác dụng (ô trống bị hiểu là giữ nguyên). Nay ô trống khi lưu nghĩa là **không giới hạn**: form gửi cờ xóa `ClearMaxDailyTrades` / `ClearDailyLossLimit`; server từ chối nếu gửi giá trị cùng cờ xóa của nó (ADR-0033). Client cũ không gửi cờ vẫn chạy như trước.
 ---
 
+## [v2.159.1] — 2026-12-06 · Trang Rủi ro gộp /risk vào /risk-dashboard thành 4 tab
+
+### Thay đổi
+
+- Trang **Rủi ro** (`/risk-dashboard`) có 4 tab: Tổng quan, Vị thế & SL/TP, Danh mục (drawdown, tương quan), Hồ sơ & mô phỏng. Tab nằm trong địa chỉ (`?tab=`), tải lại vẫn ở đúng tab.
+- `/risk` thành địa chỉ chuyển hướng sang `/risk-dashboard`; mục "Rủi ro chi tiết" ở menu và thanh dưới điện thoại gộp vào "Rủi ro".
+- Hướng dẫn trang (tour) tự mở đúng tab cho từng bước.
+- Tương quan hiện **một** bảng với ngưỡng ghi rõ (|r| > 0,7 cao, > 0,5 trung bình), thay cho hai khối ngưỡng khác nhau.
+- Đổi danh mục hoặc tải lỗi: dữ liệu của danh mục trước bị xoá, ô hồ sơ không điền sẵn theo danh mục cũ.
+- Không đổi API.
+
+---
+
 ## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
 
 ### Thay đổi

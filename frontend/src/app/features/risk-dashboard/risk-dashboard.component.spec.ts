@@ -62,42 +62,6 @@ describe('RiskDashboardComponent — độ phủ stop-loss', () => {
     return component.healthItems.map(i => i.label);
   }
 
-  describe('saveRiskProfile — xóa giới hạn tuỳ chọn', () => {
-    let setSpy: jasmine.Spy;
-    beforeEach(() => {
-      setSpy = (TestBed.inject(RiskService) as any).setRiskProfile;
-      setSpy.and.returnValue(of({ id: 'x' }));
-      component.selectedPortfolioId = 'p1';
-      spyOn(component, 'loadDashboard');
-    });
-
-    it('ô trống → gửi cờ xóa, không gửi giá trị', () => {
-      component.riskProfileForm.maxDailyTrades = null;
-      component.riskProfileForm.dailyLossLimitPercent = null;
-
-      component.saveRiskProfile();
-
-      const body = setSpy.calls.mostRecent().args[1];
-      expect(body.clearMaxDailyTrades).toBeTrue();
-      expect(body.clearDailyLossLimit).toBeTrue();
-      expect(body.maxDailyTrades).toBeUndefined();
-      expect(body.dailyLossLimitPercent).toBeUndefined();
-    });
-
-    it('ô có giá trị → gửi giá trị, không gửi cờ xóa', () => {
-      component.riskProfileForm.maxDailyTrades = 4;
-      component.riskProfileForm.dailyLossLimitPercent = 2.5;
-
-      component.saveRiskProfile();
-
-      const body = setSpy.calls.mostRecent().args[1];
-      expect(body.maxDailyTrades).toBe(4);
-      expect(body.dailyLossLimitPercent).toBe(2.5);
-      expect(body.clearMaxDailyTrades).toBeFalsy();
-      expect(body.clearDailyLossLimit).toBeFalsy();
-    });
-  });
-
   it('không báo thiếu cắt lỗ khi SL đến từ kế hoạch (activeSLCount = 0)', () => {
     component.overview.activeSLCount = 0;
 

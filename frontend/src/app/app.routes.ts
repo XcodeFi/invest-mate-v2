@@ -63,9 +63,10 @@ export const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    // Trang Rủi ro chi tiết đã gộp vào Quản lý rủi ro; giữ địa chỉ cũ để dấu trang không hỏng
     path: 'risk',
-    loadComponent: () => import('./features/risk/risk.component').then(m => m.RiskComponent),
-    canActivate: [AuthGuard]
+    redirectTo: '/risk-dashboard',
+    pathMatch: 'full'
   },
   {
     path: 'advanced-analytics',
