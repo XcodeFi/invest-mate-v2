@@ -57,4 +57,22 @@ describe('timeline URL state', () => {
 
     expect(parse(query)).toEqual({ range: 1, group: 'moc-gia', focus: '2026-01-05' });
   });
+
+  it('cmp: chỉ "1" là bật so sánh với VN-Index; vắng hoặc giá trị khác thì không có ý kiến', () => {
+    expect(parse({ cmp: '1' }).compare).toBeTrue();
+    ['0', 'true', 'on', '', '2'].forEach(v => expect(parse({ cmp: v }).compare).withContext(v).toBeUndefined());
+    expect(parse({}).compare).toBeUndefined();
+    expect('compare' in parse({})).toBeFalse();
+  });
+
+  it('cmp: ghi "1" khi bật, null (xoá khoá) khi tắt, không đụng khoá cmp khi không nói gì', () => {
+    expect(buildTimelineQuery({ range: 3, group: null, focus: null, compare: true })['cmp']).toBe('1');
+    expect(buildTimelineQuery({ range: 3, group: null, focus: null, compare: false })['cmp']).toBeNull();
+    expect('cmp' in buildTimelineQuery({ range: 3, group: null, focus: null })).toBeFalse();
+  });
+
+  it('cmp: ghi rồi đọc lại ra đúng trạng thái', () => {
+    const query = buildTimelineQuery({ range: 3, group: 'xu-huong', focus: null, compare: true }) as Record<string, string>;
+    expect(parse({ range: query['range'], grp: query['grp'], cmp: query['cmp'] })).toEqual({ range: 3, group: 'xu-huong', compare: true });
+  });
 });
