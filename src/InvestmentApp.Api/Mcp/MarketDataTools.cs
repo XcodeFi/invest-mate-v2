@@ -5,6 +5,9 @@ using System.Text.Json.Nodes;
 using InvestmentApp.Application.MarketData.Queries.GetMarketOverview;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.MarketData.Queries.GetSignalSetups;
+using InvestmentApp.Application.MarketData.Index;
+using InvestmentApp.Application.MarketData.Queries.GetSymbolVsMarket;
+using InvestmentApp.Application.MarketData.Queries.GetVnIndexOverview;
 using InvestmentApp.Application.MarketData.Queries.GetValuationPicture;
 using InvestmentApp.Application.MarketData.Valuation;
 using InvestmentApp.Application.MarketData.Queries.GetStockPrice;
@@ -69,6 +72,22 @@ public static class MarketDataTools
     public static async Task<List<MarketOverviewDto>> GetMarketOverview(
         IMediator mediator, CancellationToken ct)
         => await mediator.Send(new GetMarketOverviewQuery(), ct);
+
+    [McpServerTool(Name = "get_vnindex_overview", ReadOnly = true)]
+    [Description("Trạng thái VN-Index (khác get_market_overview, vốn liệt kê điểm số các chỉ số): bối cảnh thị trường tính từ nến ngày VN-Index theo quy tắc cố định, kèm sự kiện gần đây ghi cho chỉ số. context: available, state (thuan | nghich | sideways), stateLabel, rule (quy tắc kèm số), banner, asOf (phiên của nến cuối), close (điểm), sma20, sma50, sma20Prev5, vsSma50Pct, return20Pct, drawdownFrom50HighPct, sessions. Quy tắc: thuận = đóng cửa trên MA50 hơn 1% và MA20 dốc lên so với 5 phiên trước, nghịch = dưới MA50 hơn 1% và MA20 dốc xuống, còn lại (kể cả đúng biên) là đi ngang / chưa rõ. available = false (unavailableReason 'Chưa có dữ liệu VN-Index', unavailableCode no-data | stale | short-history | scale-out-of-range | error) nghĩa là KHÔNG có bối cảnh: đừng suy ra trạng thái. events: tối đa 10 sự kiện 30 ngày qua ghi cho VNINDEX (mới trước); vắng thì eventsNote nói chưa có nguồn tin riêng cho chỉ số (nguồn tin hiện chỉ có theo mã cổ phiếu). Đây là bối cảnh quan sát, không phải khuyến nghị, không phải dự báo.")]
+    public static async Task<VnIndexOverview> GetVnIndexOverview(IMediator mediator, CancellationToken ct)
+        => await mediator.Send(new GetVnIndexOverviewQuery(), ct);
+
+    [McpServerTool(Name = "get_symbol_vs_market", ReadOnly = true)]
+    [Description("So MỘT mã với VN-Index trên nến ngày căn theo ngày (chỉ ngày cả hai cùng có nến). Gồm: market (trạng thái VN-Index hiện tại: state thuan | nghich | sideways, stateLabel, banner, asOf); return20 và return60 (stockPct, indexPct, differencePoints = mã trừ chỉ số, điểm %; cần 21 hoặc 61 nến chung); beta (value là beta do nhà cung cấp dữ liệu công bố, source nói rõ, KHÔNG tự tính và KHÔNG phải tương quan); correlation (Pearson của lợi suất ngày trong tối đa 60 phiên gần nhất, sessions = n luôn có, CHỈ có value khi từ 40 lợi suất chung; shown = false thì chưa đủ dữ liệu); relativeStrength20 (changePct = đổi của tỷ lệ giá mã / điểm VN-Index qua 20 phiên; trend manh-hon | tuong-duong | yeu-hon, dải tương đương ±2%); downDays (sessions = số phiên VN-Index giảm hơn 1%; averages chỉ có khi từ 5 phiên: avgStockReturnPct, avgIndexReturnPct); situation = một câu bối cảnh theo luật cố định (trạng thái thị trường × sức mạnh tương đối 20 phiên) kèm disclaimer; rules = quy tắc cố định. Trường vắng mặt nghĩa là chưa đủ dữ liệu, KHÔNG phải 0. available = false kèm unavailableCode: market-unavailable (VN-Index không dùng được: đừng tự suy ra), no-stock-data, stock-stale. Dữ liệu nguồn chỉ khoảng 67 ngày, do đó một số mốc có thể chưa đủ. Đây là bối cảnh so sánh, không phải khuyến nghị và không phải dự báo.")]
+    public static async Task<SymbolVsMarket> GetSymbolVsMarket(
+        [Description("Mã chứng khoán, ví dụ FPT. Không nhận VN-Index (không so với chính nó).")] string symbol,
+        IMediator mediator, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(symbol))
+            throw new ArgumentException("Cần nhập mã chứng khoán (symbol), ví dụ FPT.", nameof(symbol));
+        return await mediator.Send(new GetSymbolVsMarketQuery { Symbol = NormalizeSymbol(symbol) }, ct);
+    }
 
     [McpServerTool(Name = "search_stocks", ReadOnly = true)]
     [Description("Tìm mã chứng khoán theo mã hoặc tên công ty.")]

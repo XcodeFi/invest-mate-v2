@@ -34,4 +34,19 @@ public class AgentExposeDocTests
         var doc = AiAgentController.LoadDoc();
         doc.Should().Contain(route);
     }
+
+    [Theory]
+    [InlineData("vnindex-market")]
+    public void Doc_ContainsVnIndexSectionAnchor(string anchor)
+    {
+        AiAgentController.LoadDoc().Should().Contain($"id=\"{anchor}\"");
+    }
+
+    [Theory]
+    [InlineData("get_vnindex_overview")]
+    [InlineData("get_symbol_vs_market")]
+    public void Doc_ListsTheVnIndexTools(string tool)
+    {
+        AiAgentController.LoadDoc().Should().Contain(tool, "tool MCP mới phải được nhắc trong tài liệu agent (FIFO #30 PR-A)");
+    }
 }

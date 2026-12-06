@@ -114,4 +114,48 @@ public class GetStockPriceHistoryQueryHandlerTests
             .ReturnsAsync(new List<StockPrice>());
         (await _sut.Handle(Q(), default)).Single().AdjustedAsOf.Should().BeNull();
     }
+
+    // ---- VN-Index: hệ số của nguồn (×1000) chia ở đây, cùng quy tắc với bối cảnh thị trường (IndexBarScaling)
+
+    private void IndexProvider(params decimal[] rawCloses) =>
+        _provider.Setup(p => p.GetHistoricalPricesAsync("VNINDEX", It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rawCloses.Select((c, i) => new StockPriceData
+            {
+                Symbol = "VNINDEX", Date = D.AddDays(i), Open = c, High = c + 2_000m, Low = c - 2_000m, Close = c, Volume = 5, IsAdjusted = true
+            }).ToList());
+
+    [Fact]
+    public async Task vn_index_bars_are_served_in_index_points_not_times_1000()
+    {
+        IndexProvider(1_650_000m, 1_653_900m);
+
+        var r = await _sut.Handle(new GetStockPriceHistoryQuery { Symbol = "VNINDEX", From = D, To = D.AddDays(5) }, default);
+
+        r.Select(x => x.Close).Should().Equal(1650m, 1653.9m);
+        r[^1].High.Should().Be(1655.9m);
+        r[^1].Low.Should().Be(1651.9m);
+        r[^1].Volume.Should().Be(5);
+        r[^1].Adjusted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task vn_index_with_an_out_of_range_scale_returns_nothing_instead_of_a_wrong_level()
+    {
+        IndexProvider(1_650_000m, 1_653m);   // nguồn đổi hệ số: 1,653 điểm
+
+        var r = await _sut.Handle(new GetStockPriceHistoryQuery { Symbol = "VNINDEX", From = D, To = D.AddDays(5) }, default);
+
+        r.Should().BeEmpty();
+        _repo.Verify(x => x.GetBySymbolAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never, "chỉ số không có kho nến riêng để lùi về");
+    }
+
+    [Fact]
+    public async Task a_stock_is_never_scaled_like_an_index()
+    {
+        Provider(Bar(63_715m, true));
+
+        var r = await _sut.Handle(Q(), default);
+
+        r.Single().Close.Should().Be(63_715m);
+    }
 }

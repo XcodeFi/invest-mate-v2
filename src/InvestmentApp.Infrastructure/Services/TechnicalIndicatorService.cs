@@ -1,4 +1,5 @@
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.MarketData.Index;
 using InvestmentApp.Application.MarketData.Trend;
 using InvestmentApp.Application.MarketData.Patterns;
 using InvestmentApp.Application.MarketData.Scenarios;
@@ -33,6 +34,13 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
         return CurrentScenarioBuilder.Build(symbol, closed, _time.GetUtcNow(), ScenarioStatsBuilder.Snapshot);
     }
 
+    /// <summary>Nến của một mã. VN-Index đi qua quy tắc chia hệ số chung (<see cref="IndexBarScaling"/>): ra điểm chỉ số, lệch hệ số thì không có nến (đóng, không đoán).</summary>
+    private async Task<List<StockPriceData>> LoadPricesAsync(string symbol, DateTime from, DateTime to, CancellationToken ct)
+    {
+        var prices = await _marketData.GetHistoricalPricesAsync(symbol, from, to, ct);
+        return IndexBarScaling.IsIndexSymbol(symbol) ? IndexBarScaling.ToPoints(prices) ?? new List<StockPriceData>() : prices;
+    }
+
     /// <summary>
     /// <c>months</c> chỉ quyết định phạm vi của các mốc "trong N tháng gần nhất" (hỗ trợ, kháng cự, Fibonacci) và số nến trả về của chuỗi;
     /// chỉ báo được tính trên toàn bộ lịch sử cố định (<see cref="IndicatorHistoryMonths"/>), nên không đổi theo <c>months</c>.
@@ -41,7 +49,7 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
     {
         var to = DateTime.UtcNow;
         var windowFrom = to.AddMonths(-months).Date;
-        var prices = await _marketData.GetHistoricalPricesAsync(symbol, to.AddMonths(-Math.Max(months, IndicatorHistoryMonths)), to, ct);
+        var prices = await LoadPricesAsync(symbol, to.AddMonths(-Math.Max(months, IndicatorHistoryMonths)), to, ct);
         var windowStart = WindowStart(prices, windowFrom);
 
         if (prices.Count < 20)
@@ -399,7 +407,7 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
     {
         var to = DateTime.UtcNow;
         var windowFrom = to.AddMonths(-months).Date;
-        var prices = await _marketData.GetHistoricalPricesAsync(symbol, to.AddMonths(-Math.Max(months, IndicatorHistoryMonths)), to, ct);
+        var prices = await LoadPricesAsync(symbol, to.AddMonths(-Math.Max(months, IndicatorHistoryMonths)), to, ct);
         var n = prices.Count;
 
         var closes = prices.Select(p => p.Close).ToList();

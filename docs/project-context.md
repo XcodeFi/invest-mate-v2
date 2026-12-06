@@ -288,3 +288,8 @@ Tóm tắt 3 trụ:
 - **Hiểu thiết kế**: Revision 2 viết "Ngược thị trường = nghịch và mã qua tầng 3", nghĩa đen là gắn cờ MỌI mã đạt; thay vào đó cờ "Mạnh khi thị trường nghịch" chỉ gắn khi RS3T ≥ 70 (cùng ngưỡng với "Ngược ngành" và "Giữ sức" của PR-B), nếu không cờ chẳng còn phân biệt mã nào.
 - **Chưa làm (PR-B)**: chế độ "Thị trường giảm: săn hàng chất lượng giá rẻ", tham số MCP `preset`, so P/E với trung vị ngành (cần ghim đơn vị `pe4Q` bằng fixture trước).
 
+### VN-Index: hai đường phục vụ nến lặng lẽ ra điểm ×1000 (FIFO #30 PR-A, 2026-12-06)
+
+- Nguồn trả VNINDEX nhân 1000 như cổ phiếu, nhưng chỉ `MarketContextEvaluator` chia. `GET /market/price/VNINDEX/history` và chuỗi/phân tích chỉ báo của VNINDEX trả thẳng 1.653.900 thay vì 1653,9: không ai thấy vì chưa trang nào gọi VNINDEX. Trước khi dựng trang VN-Index phải có MỘT quy tắc chia (`IndexBarScaling`) dùng cho mọi đường, không chia ở giao diện.
+- Beta của RiskCalculationService hồi quy trên nến VNINDEX thô: không sao vì beta bất biến theo hệ số, nhưng đừng dùng chuỗi đó cho mức điểm.
+- Nguồn tin Vietstock không có trang tin cho VNINDEX (404); mã cổ phiếu thì 200. Tin cho chỉ số phải dùng sự kiện toàn thị trường, không giả vờ có nguồn.

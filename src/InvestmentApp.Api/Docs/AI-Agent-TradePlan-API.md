@@ -17,6 +17,7 @@ App là nhật ký/tracker — KHÔNG đặt lệnh sàn, KHÔNG tiền thật, 
 - Nhật ký theo mã → [Journal Entries](#journal-entries)
 - Nhật ký theo trade → [Journals](#journals)
 - Sự kiện theo mã → [Symbol timeline](#symbol-timeline)
+- VN-Index và so một mã với thị trường → [VN-Index](#vnindex-market)
 - Quy tắc bắt buộc → [Rules](#rules)
 
 ## Auth & lỗi
@@ -148,3 +149,8 @@ Ví dụ thêm mã theo dõi có giá mục tiêu:
 - **Phí và hiệu suất hộ gia đình (chỉ đọc):** `calculate_custody_fees(stockCount, bondCount, months?)`, `calculate_transfer_fees(transferAmount, security?)`, `get_household_performance`, `get_bank_rates`.
 - **Ảnh chụp, chiến lược, back-test (chỉ đọc):** `get_snapshot_at_date(portfolioId, date)`, `get_snapshot_range(portfolioId, from?, to?, lastN?)`, `compare_snapshots(portfolioId, date1, date2)`, `list_strategies`, `get_strategy(strategyId)`, `get_strategy_performance(strategyId)`, `compare_strategies(strategyIds)` (1–10 id), `list_backtests`, `get_backtest(backtestId)`, `get_backtest_equity_curve(backtestId, lastN?)`, `get_backtest_trades(backtestId, limit?)`. Id lạ hoặc của người khác → null/rỗng/từ chối như REST; danh sách dài bị cắt có `total` để biết.
 - **`reviewData.realizedR` vắng mặt = không tính được** (bán vượt số mua đã gắn, hoặc review cũ thiếu 1R) — KHÔNG phải 0R. `oversoldQuantity` hoặc `openQuantity` lớn hơn 0 nghĩa là chiến dịch bị loại khỏi thống kê R.
+
+## <a id="vnindex-market"></a>VN-Index và so một mã với thị trường (tool MCP chỉ đọc, 2026-12-06)
+- **`get_vnindex_overview()`** — trạng thái VN-Index: `context` (`state` thuan | nghich | sideways, `stateLabel`, `rule` kèm số, `banner`, `asOf` = phiên của nến cuối, `close` theo điểm, `sma20`, `sma50`, `vsSma50Pct`, `return20Pct`, `drawdownFrom50HighPct`) cộng `events` (tối đa 10 sự kiện 30 ngày qua ghi cho VNINDEX; trống thì `eventsNote` nói chưa có nguồn tin riêng cho chỉ số). `context.available = false` (kèm `unavailableCode`) nghĩa là KHÔNG có bối cảnh: đừng suy ra trạng thái. Khác `get_market_overview` (điểm số các chỉ số).
+- **`get_symbol_vs_market(symbol)`** — so MỘT mã với VN-Index trên nến ngày nối theo ngày: `return20`/`return60` (mã, chỉ số, `differencePoints`), `beta` (chỉ số của nhà cung cấp, không tự tính, không phải tương quan; vắng kèm ghi chú khi nguồn trả 0 hoặc âm), `correlation` (tối đa 60 phiên, có `value` khi từ 40 lợi suất chung, luôn có `sessions`), `relativeStrength20` (`trend` manh-hon | tuong-duong | yeu-hon, dải ±2%), `downDays` (phiên VN-Index giảm hơn 1%; trung bình chỉ khi từ 5 phiên), `situation` (một câu bối cảnh theo luật cố định, đã kèm câu "không phải khuyến nghị") và `rules`. **Trường vắng mặt = chưa đủ dữ liệu, KHÔNG phải 0.** `available = false` kèm `unavailableCode` (`market-unavailable`, `no-stock-data`, `stock-stale`) thì đừng tự suy ra kết quả. Không nhận chính VN-Index.
+- Đây là bối cảnh quan sát, không phải khuyến nghị và không phải dự báo: khi trình bày, nêu số liệu và quy tắc, để người dùng tự quyết.
