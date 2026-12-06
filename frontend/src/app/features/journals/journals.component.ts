@@ -317,6 +317,7 @@ export class JournalsComponent implements OnInit {
   }
 
   typeLabel(type: string): string {
+    if (type === 'Decision') return 'Quyết định';   // hệ thống tạo (giữ vị thế), người dùng không chọn được nên không nằm trong ENTRY_TYPES
     return ENTRY_TYPES.find(t => t.value === type)?.label ?? type;
   }
 

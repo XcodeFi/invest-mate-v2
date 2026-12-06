@@ -157,4 +157,10 @@ describe('JournalsComponent', () => {
     await setup([]);
     expect(text()).toContain('Chưa có nhật ký nào');
   });
+
+  it('mục loại Decision (hệ thống tạo khi giữ vị thế) hiện nhãn tiếng Việt, không lộ tên enum', async () => {
+    await setup([entry({ entryType: 'Decision', title: 'Quyết định giữ' })]);
+    expect(text()).toContain('Quyết định');
+    expect(fixture.componentInstance.typeLabel('Decision')).toBe('Quyết định');
+  });
 });
