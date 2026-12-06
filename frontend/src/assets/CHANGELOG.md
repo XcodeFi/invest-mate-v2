@@ -2,6 +2,19 @@
 
 ---
 
+## [v2.155.3] — 2026-12-06 · Trang Phân tích danh mục gộp vào trang chi tiết
+
+### Thay đổi
+
+- Số liệu của trang **Phân tích danh mục** (`/portfolios/:id/analytics`) nay nằm ngay trang chi tiết danh mục: thẻ **Giá vốn vị thế đang giữ**, **Tổng lãi/lỗ**, **% lãi/lỗ tổng**, khối **Phân bổ theo cổ phiếu** (tỷ trọng theo giá trị thị trường), và hai cột mới **Tổng chi phí**, **Lãi đã thực hiện** ở bảng vị thế (cả dạng thẻ trên điện thoại).
+- Nút **Phân tích** trên thẻ danh mục đổi thành **Chi tiết**. Địa chỉ cũ `/portfolios/:id/analytics` vẫn mở được (chuyển sang trang chi tiết).
+
+### Lưu ý
+
+- "Giá vốn vị thế đang giữ" là giá vốn của các vị thế còn nắm giữ, khác với "Tổng đầu tư" trên thẻ danh mục (tổng tiền mua cộng dồn theo lịch sử giao dịch), nên hai con số có thể khác nhau và dùng hai nhãn khác nhau.
+
+---
+
 ## [v2.155.1] — 2026-12-06 · Sửa % hiện lớn gấp 100 lần ở trang Lịch sử snapshot
 
 ### Sửa lỗi

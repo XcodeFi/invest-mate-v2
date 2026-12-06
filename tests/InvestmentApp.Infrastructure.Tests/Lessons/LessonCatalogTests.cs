@@ -191,7 +191,7 @@ public class LessonCatalogTests
     [Fact]
     public void Position_sizing_lesson_gives_no_number_for_risk_per_order_because_it_comes_from_the_risk_profile()
     {
-        // position-sizing.component.ts: riskPercent = profile.maxPortfolioRiskPercent khi hồ sơ tải được; backend 5 vs form 2 chưa chốt.
+        // trade-plan.component.ts (trang position-sizing cũ đã gỡ): riskPercent = profile.maxPortfolioRiskPercent khi hồ sơ tải được; backend 5 vs form 2 chưa chốt.
         var text = AllText("co-vi-the-theo-rui-ro");
         text.Should().Contain("Hồ sơ rủi ro");
         text.Should().NotMatchRegex(@"rủi ro (mỗi lệnh|/lệnh)\s*(là|mặc định|:)?\s*\*{0,2}\d");

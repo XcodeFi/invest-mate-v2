@@ -84,6 +84,43 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
           </div>
         </div>
 
+        <!-- Tổng hợp theo vị thế đang giữ (gộp từ trang Phân tích) -->
+        <div *ngIf="pnl" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6" data-testid="card-cost-basis">
+            <p class="text-sm font-medium text-gray-600">Giá vốn vị thế đang giữ</p>
+            <p class="text-2xl font-bold text-gray-900 mt-1">{{ pnl.totalInvested | vndCurrency }}</p>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6" data-testid="card-total-pnl">
+            <p class="text-sm font-medium text-gray-600">Tổng lãi/lỗ</p>
+            <p class="text-2xl font-bold mt-1" [class]="pnl.totalPnL >= 0 ? 'text-green-600' : 'text-red-600'">
+              {{ pnl.totalPnL | vndCurrency }}
+            </p>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6" data-testid="card-total-pnl-percent">
+            <p class="text-sm font-medium text-gray-600">% lãi/lỗ tổng</p>
+            <p class="text-2xl font-bold mt-1" [class]="(pnl.totalPnLPercent ?? 0) >= 0 ? 'text-green-600' : 'text-red-600'">
+              {{ (pnl.totalPnLPercent ?? 0).toFixed(2) }}%
+            </p>
+          </div>
+        </div>
+
+        <!-- Phân bổ theo cổ phiếu -->
+        <div *ngIf="pnl && pnl.positions && pnl.positions.length > 0" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8" data-testid="allocation">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">Phân bổ theo cổ phiếu</h2>
+          <div class="space-y-3">
+            <div *ngFor="let pos of pnl.positions; let i = index" class="flex items-center justify-between" data-testid="allocation-row">
+              <div class="flex items-center min-w-0">
+                <div class="w-4 h-4 rounded-full mr-3 shrink-0" [style.background-color]="getColor(i)"></div>
+                <span class="text-sm font-medium text-gray-900" [appSymbolLink]="pos.symbol">{{ pos.symbol }}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-sm font-medium text-gray-900">{{ getPositionPercent(pos.marketValue) }}%</span>
+                <p class="text-xs text-gray-500">{{ pos.marketValue | vndCurrency }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Positions Table -->
         <div *ngIf="pnl && pnl.positions && pnl.positions.length > 0" class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-8">
           <div class="px-6 py-4 border-b border-gray-200">
@@ -97,7 +134,9 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Số lượng</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Giá TB</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Giá hiện tại</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tổng chi phí</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Giá trị</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lãi đã thực hiện</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lãi/Lỗ</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">%</th>
                 </tr>
@@ -108,7 +147,11 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
                   <td class="px-6 py-4 text-sm text-gray-900">{{ pos.quantity }}</td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ pos.averageCost | vndCurrency }}</td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ pos.currentPrice | vndCurrency }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-900">{{ pos.totalCost | vndCurrency }}</td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ pos.marketValue | vndCurrency }}</td>
+                  <td class="px-6 py-4 text-sm" [class]="pos.realizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ pos.realizedPnL | vndCurrency }}
+                  </td>
                   <td class="px-6 py-4 text-sm" [class]="pos.totalPnL >= 0 ? 'text-green-600' : 'text-red-600'">
                     {{ pos.totalPnL | vndCurrency }}
                   </td>
@@ -122,7 +165,7 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
 
           <!-- Mobile Cards -->
           <div class="md:hidden divide-y divide-gray-200">
-            <div *ngFor="let pos of pnl.positions" class="p-4 space-y-2">
+            <div *ngFor="let pos of pnl.positions" class="p-4 space-y-2" data-testid="position-card">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-gray-900" [appSymbolLink]="pos.symbol">{{ pos.symbol }}</span>
                 <span class="text-sm font-bold" [class]="(pos.totalPnLPercent ?? 0) >= 0 ? 'text-green-600' : 'text-red-600'">
@@ -133,6 +176,13 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
                 <div><span class="text-gray-500">Số lượng:</span> <span class="font-medium">{{ pos.quantity }}</span></div>
                 <div><span class="text-gray-500">Giá TB:</span> <span class="font-medium">{{ pos.averageCost | vndCurrency }}</span></div>
                 <div><span class="text-gray-500">Giá hiện tại:</span> <span class="font-medium">{{ pos.currentPrice | vndCurrency }}</span></div>
+                <div><span class="text-gray-500">Tổng chi phí:</span> <span class="font-medium">{{ pos.totalCost | vndCurrency }}</span></div>
+                <div>
+                  <span class="text-gray-500">Lãi đã thực hiện:</span>
+                  <span class="font-medium" [class]="pos.realizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ pos.realizedPnL | vndCurrency }}
+                  </span>
+                </div>
                 <div>
                   <span class="text-gray-500">Lãi/Lỗ:</span>
                   <span class="font-medium" [class]="pos.totalPnL >= 0 ? 'text-green-600' : 'text-red-600'">
@@ -222,6 +272,7 @@ export class PortfolioDetailComponent implements OnInit {
   isLoading = true;
   showAiPanel = false;
   portfolioId = '';
+  private colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'];
 
   constructor(
     private route: ActivatedRoute,
@@ -230,6 +281,16 @@ export class PortfolioDetailComponent implements OnInit {
     private pnlService: PnlService,
     private notificationService: NotificationService
   ) {}
+
+  getColor(index: number): string {
+    return this.colors[index % this.colors.length];
+  }
+
+  /** Tỷ trọng theo giá trị thị trường; tổng bằng 0 thì '0.00' (không NaN). */
+  getPositionPercent(marketValue: number): string {
+    if (!this.pnl || !this.pnl.totalMarketValue) return '0.00';
+    return ((marketValue / this.pnl.totalMarketValue) * 100).toFixed(2);
+  }
 
   // Trade type utility functions
   getTradeTypeDisplay = getTradeTypeDisplay;
