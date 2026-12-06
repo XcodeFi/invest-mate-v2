@@ -201,6 +201,24 @@ public class SignalBaseRateServiceTests
     }
 
     [Fact]
+    public void pool_clip_is_inclusive_of_the_bar_exactly_four_years_back()
+    {
+        // 251 nến: một nến trước mốc (phải bị bỏ), một nến ĐÚNG mốc (phải được giữ), 249 nến gần đây. Đủ MinBars = 250 chỉ khi mốc tính là trong khoảng.
+        var cutoff = Today.AddYears(-SignalSetupService.HistoryYears);
+        var raw = Snapshot("VNM", 11, 251, Today.AddDays(-1)).Bars;
+        var dated = raw.Select((b, i) =>
+        {
+            b.Date = i == 0 ? cutoff.AddDays(-1) : i == 1 ? cutoff : Today.AddDays(-1 - (250 - i));
+            return b;
+        }).ToList();
+        var snapshot = new AdjustedPriceSeriesSnapshot("VNM", Today, dated);
+
+        var pooled = SignalBaseRateService.Pool(new[] { (AdjustedPriceSeriesSnapshot?)snapshot }, NowUtc);
+
+        pooled.K.Should().Be(1, "nến đúng mốc 4 năm vẫn nằm trong khoảng nên đủ 250 nến; nến trước mốc thì không");
+    }
+
+    [Fact]
     public void pool_takes_AsOf_from_the_latest_bar_across_symbols()
     {
         var older = Snapshot("VNM", 11, 1000, Today.AddDays(-4));

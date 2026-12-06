@@ -412,7 +412,7 @@ Dưới biểu đồ, ở nhóm **Tổng hợp** (trang Thị trường và Dòn
 - **Kịch bản giảm (bẫy tăng, thủng đáy):** không có lệnh mua; thẻ hiện giá đóng cửa đổi bao nhiêu sau 5, 10, 20 phiên (p10, p50, p90), tỉ lệ đóng cửa dưới giá vào sau 10 phiên, mức giảm thêm tối đa trong 20 phiên (p50, p90). Với thủng đáy còn có tỉ lệ đã đóng cửa lại trên đáy trong 5 phiên (thành bẫy giảm).
 - Chỉ hiện % khi đủ **30 lần độc lập VÀ 30 cụm ngày**; dưới ngưỡng chỉ ghi số lần bằng lời ("chưa đủ mẫu để tính tỉ lệ"). Khi khoảng của "đạt +2R" và "chạm mức sai" chồng nhau, thẻ in "không có lợi thế rõ ràng".
 
-**Các lần trước của chính mã.** Thẻ liệt kê số lần và ngày mã này từng ở cùng kịch bản trong chuỗi giá đã lưu (từ 3 năm trở lên, tuỳ khung xem). Số lần quá ít nên **chỉ đếm, không tính tỉ lệ**. Bấm một ngày để đưa biểu đồ tới quanh ngày đó.
+**Các lần trước của chính mã.** Thẻ liệt kê số lần và ngày mã này từng ở cùng kịch bản trong chuỗi giá đã lưu (khoảng 3 năm; dài hơn chỉ khi API xin khoảng trên 36 tháng). Số lần quá ít nên **chỉ đếm, không tính tỉ lệ**. Bấm một ngày để đưa biểu đồ tới quanh ngày đó.
 
 **Giới hạn cần nhớ**
 - Số liệu lấy từ **rổ VN30 hiện tại**, gộp chung, không riêng mã; mã ngoài VN30 vẫn chỉ thấy số liệu của rổ này (thẻ có ghi chú).
