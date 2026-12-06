@@ -481,6 +481,7 @@ Hai cơ chế song song trong project:
 - Preview table với validation (mã CK, loại, số lượng, giá)
 - Hiện số dòng hợp lệ / lỗi
 - Bulk import via `POST /api/v1/trades/bulk`
+- **Ghi lệnh kèm kế hoạch trong một lời gọi (FIFO #35 E1, v2.158.0):** `POST /api/v1/trades` và tool MCP `create_trade` nhận `planId`/`lotNumber`/`exitLevel`; trade-create và Wizard gửi `planId` trong chính lệnh tạo (bỏ các lời gọi nối tiếp không xử lý lỗi, Wizard bỏ phí/thuế cứng 0/0). Lệnh bán vào kế hoạch Mua = lần thoát của kế hoạch. Chi tiết: [business-domain.md](business-domain.md).
 - Kết quả: số thành công / thất bại + chi tiết lỗi
 
 ### Journal tự động (Wizard) — v2.8

@@ -773,9 +773,11 @@ export class TradeWizardComponent implements OnInit {
       tradeType: this.plan.direction,
       quantity: this.positionCalc.optimalShares,
       price: this.plan.entryPrice,
-      fee: 0,
-      tax: 0,
-      tradeDate: new Date().toISOString()
+      // fee/tax bỏ trống: server tự tính (không còn 0/0 cứng)
+      tradeDate: new Date().toISOString(),
+      // Có kế hoạch: một lời gọi ghi lệnh VÀ chuyển kế hoạch (lô nếu có); lỗi hiện ra ở nhánh error, không báo thành công
+      planId: this.planId || undefined,
+      lotNumber: this.planId && this.lotNumber ? this.lotNumber : undefined
     };
 
     this.tradeService.create(request).subscribe({
@@ -790,14 +792,7 @@ export class TradeWizardComponent implements OnInit {
         }
 
         // Update or create trade plan with Executed status
-        if (this.planId && this.createdTradeId && this.lotNumber) {
-          // Execute specific lot
-          this.tradePlanService.executeLot(this.planId, this.lotNumber, {
-            tradeId: this.createdTradeId, actualPrice: this.plan.entryPrice
-          }).subscribe();
-        } else if (this.planId && this.createdTradeId) {
-          this.tradePlanService.updateStatus(this.planId, { status: 'executed', tradeId: this.createdTradeId }).subscribe();
-        } else if (this.createdTradeId) {
+        if (!this.planId && this.createdTradeId) {
           // Auto-create plan from wizard data (fire-and-forget)
           this.tradePlanService.create({
             symbol: this.plan.symbol.toUpperCase(),

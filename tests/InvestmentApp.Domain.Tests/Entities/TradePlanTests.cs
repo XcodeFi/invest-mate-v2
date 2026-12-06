@@ -1157,6 +1157,47 @@ public class TradePlanTests
     }
 
     [Fact]
+    public void TriggerExitTarget_AlreadyTriggered_ShouldThrowAndNotDuplicateTradeId()
+    {
+        var plan = CreateDefaultPlan();
+        plan.SetExitTargets(CreateExitTargets((1, 85_000m, ExitActionType.TakeProfit)));
+        plan.TriggerExitTarget(1, "trade-exit-1");
+
+        var act = () => plan.TriggerExitTarget(1, "trade-exit-2");
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*đã được kích hoạt*");
+        plan.TradeIds.Should().Equal("trade-exit-1");
+        plan.ExitTargets!.Single().TradeId.Should().Be("trade-exit-1");
+    }
+
+    [Theory]
+    [InlineData(TradePlanStatus.InProgress)]
+    [InlineData(TradePlanStatus.Executed)]
+    public void RecordExit_OpenPositionStates_AddsTradeIdAndKeepsStatus(TradePlanStatus status)
+    {
+        var plan = CreateDefaultPlan();
+        plan.MarkReady(); plan.MarkInProgress();
+        if (status == TradePlanStatus.Executed) plan.Execute("buy-1");
+
+        plan.RecordExit("sell-1");
+        plan.RecordExit("sell-1");   // lặp lại không nhân đôi
+
+        plan.Status.Should().Be(status);
+        plan.TradeIds.Should().Equal("sell-1");
+    }
+
+    [Fact]
+    public void RecordExit_DraftReadyCancelled_Throws()
+    {
+        var draft = CreateDefaultPlan();
+        var ready = CreateDefaultPlan(); ready.MarkReady();
+        var cancelled = CreateDefaultPlan(); cancelled.Cancel();
+
+        foreach (var plan in new[] { draft, ready, cancelled })
+            plan.Invoking(p => p.RecordExit("sell-1")).Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
     public void TriggerExitTarget_LevelNotFound_ShouldThrow()
     {
         var plan = CreateDefaultPlan();

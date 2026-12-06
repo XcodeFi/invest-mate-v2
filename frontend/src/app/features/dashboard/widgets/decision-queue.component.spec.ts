@@ -354,7 +354,7 @@ describe('DecisionQueueComponent', () => {
       symbol: 'FPT', portfolioId: 'p1', currentPrice: 74_100,
     });
     setup({ items: [item], totalCount: 1 }, { daysWithoutViolation: 0, hasData: false });
-    planSpy.getById.and.returnValue(of({ quantity: 300 } as unknown as TradePlan));
+    planSpy.getById.and.returnValue(of({ quantity: 300, direction: 'Buy' } as unknown as TradePlan));
     const router = TestBed.inject(Router);
     const nav = spyOn(router, 'navigate').and.resolveTo(true);
     fixture.detectChanges();
@@ -365,7 +365,7 @@ describe('DecisionQueueComponent', () => {
       expect(nav).toHaveBeenCalledWith(['/trades/create'], {
         queryParams: {
           symbol: 'FPT', portfolioId: 'p1', direction: 'Sell',
-          planId: 'plan-x', price: 74_100, quantity: 300,
+          planId: 'plan-x', planDirection: 'Buy', price: 74_100, quantity: 300,
         },
       });
       done();
