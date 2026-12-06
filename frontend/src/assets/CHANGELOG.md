@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.151.0] — 2026-12-06 · VN-Index như một mã, ô VN-Index ở trang Dữ liệu Thị trường
+
+### Thêm mới
+
+- Ô **VN-Index** ở đầu trang **Dữ liệu Thị trường**: trạng thái thị trường (thuận / nghịch / đi ngang) kèm quy tắc, đường mini giá đóng cửa 60 phiên và các số chính (đóng cửa, MA20, MA50, 20 phiên, cách đỉnh 50 phiên), cùng đường dẫn **Xem chi tiết VN-Index**. Đây là bối cảnh, không phải khuyến nghị; thiếu dữ liệu thì ô nêu lý do thay vì in số.
+- **`/symbol-timeline/VNINDEX`** mở được như một mã: biểu đồ nến và chỉ báo. VN-Index không phải thứ để giao dịch nên trang ẩn nhật ký, AI Review, cập nhật tin tức, hồ sơ công ty, luận điểm, định giá và kịch bản; có ghi chú rằng nguồn tin sự kiện chỉ có theo mã cổ phiếu, chưa có cho chỉ số.
+
+---
+
 ## [v2.150.0] — 2026-12-06 · Bài học: giao diện học trong trang Hướng dẫn
 
 ### Thêm mới

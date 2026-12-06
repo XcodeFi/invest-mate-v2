@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
-import { of, Subject, throwError } from 'rxjs';
+import { of, Subject, throwError, NEVER } from 'rxjs';
 import { MarketDataComponent } from './market-data.component';
 import { MarketDataService, TechnicalAnalysis, TechnicalSeries } from '../../core/services/market-data.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -92,8 +92,8 @@ describe('MarketDataComponent — panel phân tích kỹ thuật theo 6 khối',
 
   function setup(analysis: TechnicalAnalysis | null) {
     const marketSpy = jasmine.createSpyObj<MarketDataService>('MarketDataService', [
-      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation',
-    ]);
+      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getVnIndexOverview']);
+    marketSpy.getVnIndexOverview.and.returnValue(NEVER);
     marketSpy.getMarketOverview.and.returnValue(of([]));
     marketSpy.getBatchPrices.and.returnValue(of([]));
     marketSpy.getTopFluctuation.and.returnValue(of([]));
@@ -317,8 +317,8 @@ describe('MarketDataComponent — bấm nhóm để xem biểu đồ', () => {
 
   function setup() {
     marketSpy = jasmine.createSpyObj<MarketDataService>('MarketDataService', [
-      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getTechnicalSeries', 'getTechnicalAnalysis', 'getSignalSetups',
-    ]);
+      'getMarketOverview', 'getBatchPrices', 'getTopFluctuation', 'getTechnicalSeries', 'getTechnicalAnalysis', 'getSignalSetups', 'getVnIndexOverview']);
+    marketSpy.getVnIndexOverview.and.returnValue(NEVER);
     marketSpy.getMarketOverview.and.returnValue(of([]));
     marketSpy.getBatchPrices.and.returnValue(of([]));
     marketSpy.getTopFluctuation.and.returnValue(of([]));

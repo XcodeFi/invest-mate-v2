@@ -10,6 +10,18 @@
 
 4 index chính hiển thị realtime: **VN-INDEX**, **VN30**, **HNX**, **UPCOM** — giá, thay đổi %, khối lượng.
 
+### Ô VN-Index ở đầu trang
+
+Phía trên bốn chỉ số là ô **VN-Index** cho biết thị trường chung đang ở trạng thái nào, để bạn đặt mã mình xem vào đúng bối cảnh:
+
+- **Nhãn trạng thái:** *Thị trường thuận*, *nghịch* hoặc *đi ngang / chưa rõ*, kèm dòng quy tắc cố định giải thích vì sao và dòng "số liệu tới phiên dd/mm" cho biết dữ liệu mới tới đâu.
+- **Đường mini:** giá đóng cửa 60 phiên gần nhất, chỉ để thấy hướng đi, không có trục.
+- **Các số:** điểm đóng cửa, đường trung bình 20 và 50 phiên, thay đổi 20 phiên, và mức cách đỉnh 50 phiên. Số nào chưa tính được hiện dấu "—", không phải 0.
+- Dữ liệu thiếu hoặc quá cũ thì ô nói rõ lý do và không in số nào.
+- Bấm **Xem chi tiết VN-Index** để mở biểu đồ nến và chỉ báo của chỉ số (`/symbol-timeline/VNINDEX`). VN-Index không phải thứ để giao dịch nên trang đó không có nhật ký, hồ sơ công ty, luận điểm hay định giá, và nguồn tin sự kiện chưa có cho chỉ số (bạn có thể tự ghi sự kiện bằng nút **+ Sự kiện**).
+
+Đây là bối cảnh, không phải khuyến nghị mua hay bán: bạn tự quyết định.
+
 ### Tra cứu cổ phiếu
 
 1. Nhập mã CP (VD: FPT) vào ô tìm kiếm
