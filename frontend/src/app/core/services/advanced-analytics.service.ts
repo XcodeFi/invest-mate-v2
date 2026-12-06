@@ -29,6 +29,9 @@ export interface EquityCurvePoint {
   portfolioValue: number;
   dailyReturn: number;
   cumulativeReturn: number;
+  cashBalance: number;
+  investedValue: number;
+  unrealizedPnL: number;
 }
 
 export interface EquityCurveData {

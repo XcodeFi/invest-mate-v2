@@ -893,7 +893,7 @@ Nhiệm vụ: Phân tích nhật ký giao dịch của nhà đầu tư.
         {
             sb.AppendLine();
             sb.AppendLine("<risk_metrics>");
-            sb.AppendLine($"  <value_at_risk_95>{riskSummary.ValueAtRisk95:N0} VND</value_at_risk_95>");
+            sb.AppendLine($"  <value_at_risk_95>{riskSummary.ValueAtRisk95.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)}% giá trị danh mục</value_at_risk_95>");
             sb.AppendLine($"  <max_drawdown>{riskSummary.MaxDrawdown:F1}%</max_drawdown>");
             sb.AppendLine($"  <largest_position>{riskSummary.LargestPositionPercent:F1}%</largest_position>");
             sb.AppendLine($"  <position_count>{riskSummary.PositionCount}</position_count>");
@@ -1504,7 +1504,7 @@ Nhiệm vụ: Đánh giá toàn diện mã cổ phiếu dựa trên dữ liệu 
             sb.AppendLine("<risk_overview>");
             sb.AppendLine($"  <total_value>{riskSummary.TotalValue:N0} VND</total_value>");
             sb.AppendLine($"  <position_count>{riskSummary.PositionCount}</position_count>");
-            sb.AppendLine($"  <var_95>{riskSummary.ValueAtRisk95:N0} VND</var_95>");
+            sb.AppendLine($"  <var_95>{riskSummary.ValueAtRisk95.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)}% giá trị danh mục</var_95>");
             sb.AppendLine($"  <max_drawdown>{riskSummary.MaxDrawdown:F1}%</max_drawdown>");
             sb.AppendLine($"  <largest_position>{riskSummary.LargestPositionPercent:F1}%</largest_position>");
             sb.AppendLine("</risk_overview>");

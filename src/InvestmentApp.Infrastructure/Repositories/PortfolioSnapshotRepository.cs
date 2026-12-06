@@ -32,20 +32,28 @@ public class PortfolioSnapshotRepository : IPortfolioSnapshotRepository
 
     public async Task<PortfolioSnapshotEntity?> GetByPortfolioIdAndDateAsync(string portfolioId, DateTime date, CancellationToken cancellationToken = default)
     {
-        var filter = Builders<PortfolioSnapshotEntity>.Filter.And(
-            Builders<PortfolioSnapshotEntity>.Filter.Eq(s => s.PortfolioId, portfolioId),
-            Builders<PortfolioSnapshotEntity>.Filter.Eq(s => s.SnapshotDate, date.Date)
-        );
-        return await _collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
+        return await _collection.Find(AtDateFilter(portfolioId, date)).FirstOrDefaultAsync(cancellationToken);
     }
+
+    /// <summary>Snapshot lưu ở nửa đêm UTC. Ngày từ API là chuỗi trần (Kind Unspecified), driver sẽ coi là giờ máy và lệch múi giờ máy chủ; gắn Utc để khớp bất kể máy chủ ở múi giờ nào.</summary>
+    internal static DateTime UtcDay(DateTime d) => DateTime.SpecifyKind(d.Date, DateTimeKind.Utc);
+
+    internal static FilterDefinition<PortfolioSnapshotEntity> AtDateFilter(string portfolioId, DateTime date) =>
+        Builders<PortfolioSnapshotEntity>.Filter.And(
+            Builders<PortfolioSnapshotEntity>.Filter.Eq(s => s.PortfolioId, portfolioId),
+            Builders<PortfolioSnapshotEntity>.Filter.Eq(s => s.SnapshotDate, UtcDay(date))
+        );
+
+    internal static FilterDefinition<PortfolioSnapshotEntity> RangeFilter(string portfolioId, DateTime from, DateTime to) =>
+        Builders<PortfolioSnapshotEntity>.Filter.And(
+            Builders<PortfolioSnapshotEntity>.Filter.Eq(s => s.PortfolioId, portfolioId),
+            Builders<PortfolioSnapshotEntity>.Filter.Gte(s => s.SnapshotDate, UtcDay(from)),
+            Builders<PortfolioSnapshotEntity>.Filter.Lte(s => s.SnapshotDate, UtcDay(to))
+        );
 
     public async Task<IEnumerable<PortfolioSnapshotEntity>> GetByPortfolioIdAsync(string portfolioId, DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
-        var filter = Builders<PortfolioSnapshotEntity>.Filter.And(
-            Builders<PortfolioSnapshotEntity>.Filter.Eq(s => s.PortfolioId, portfolioId),
-            Builders<PortfolioSnapshotEntity>.Filter.Gte(s => s.SnapshotDate, from.Date),
-            Builders<PortfolioSnapshotEntity>.Filter.Lte(s => s.SnapshotDate, to.Date)
-        );
+        var filter = RangeFilter(portfolioId, from, to);
         return await _collection.Find(filter).SortBy(s => s.SnapshotDate).ToListAsync(cancellationToken);
     }
 
