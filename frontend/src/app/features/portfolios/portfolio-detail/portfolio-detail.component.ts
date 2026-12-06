@@ -124,7 +124,7 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
         <!-- Positions Table -->
         <div *ngIf="pnl && pnl.positions && pnl.positions.length > 0" class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-8">
           <div class="px-6 py-4 border-b border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900">Vị thế đang nắm giữ</h2>
+            <h2 class="text-lg font-semibold text-gray-900" data-testid="positions-title">Vị thế</h2>
           </div>
           <div class="overflow-x-auto hidden md:block">
             <table class="min-w-full divide-y divide-gray-200">
@@ -137,13 +137,13 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tổng chi phí</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Giá trị</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lãi đã thực hiện</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lãi/Lỗ</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tổng lãi/lỗ</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">%</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200">
                 <tr *ngFor="let pos of pnl.positions" class="hover:bg-gray-50">
-                  <td class="px-6 py-4 text-sm font-medium text-gray-900" [appSymbolLink]="pos.symbol">{{ pos.symbol }}</td>
+                  <td class="px-6 py-4 text-sm font-medium text-gray-900"><span [appSymbolLink]="pos.symbol">{{ pos.symbol }}</span><span *ngIf="pos.quantity === 0" class="ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600" data-testid="closed-badge">Đã đóng</span></td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ pos.quantity }}</td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ pos.averageCost | vndCurrency }}</td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ pos.currentPrice | vndCurrency }}</td>
@@ -167,24 +167,24 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
           <div class="md:hidden divide-y divide-gray-200">
             <div *ngFor="let pos of pnl.positions" class="p-4 space-y-2" data-testid="position-card">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-gray-900" [appSymbolLink]="pos.symbol">{{ pos.symbol }}</span>
+                <span class="font-bold text-gray-900"><span [appSymbolLink]="pos.symbol">{{ pos.symbol }}</span><span *ngIf="pos.quantity === 0" class="ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600" data-testid="closed-badge">Đã đóng</span></span>
                 <span class="text-sm font-bold" [class]="(pos.totalPnLPercent ?? 0) >= 0 ? 'text-green-600' : 'text-red-600'">
                   {{ (pos.totalPnLPercent ?? 0).toFixed(2) }}%
                 </span>
               </div>
               <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <div><span class="text-gray-500">Số lượng:</span> <span class="font-medium">{{ pos.quantity }}</span></div>
-                <div><span class="text-gray-500">Giá TB:</span> <span class="font-medium">{{ pos.averageCost | vndCurrency }}</span></div>
-                <div><span class="text-gray-500">Giá hiện tại:</span> <span class="font-medium">{{ pos.currentPrice | vndCurrency }}</span></div>
-                <div><span class="text-gray-500">Tổng chi phí:</span> <span class="font-medium">{{ pos.totalCost | vndCurrency }}</span></div>
+                <div><span class="text-gray-500">Số lượng:</span>&ngsp;<span class="font-medium">{{ pos.quantity }}</span></div>
+                <div><span class="text-gray-500">Giá TB:</span>&ngsp;<span class="font-medium">{{ pos.averageCost | vndCurrency }}</span></div>
+                <div><span class="text-gray-500">Giá hiện tại:</span>&ngsp;<span class="font-medium">{{ pos.currentPrice | vndCurrency }}</span></div>
+                <div><span class="text-gray-500">Tổng chi phí:</span>&ngsp;<span class="font-medium">{{ pos.totalCost | vndCurrency }}</span></div>
                 <div>
-                  <span class="text-gray-500">Lãi đã thực hiện:</span>
+                  <span class="text-gray-500">Lãi đã thực hiện:</span>&ngsp;
                   <span class="font-medium" [class]="pos.realizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
                     {{ pos.realizedPnL | vndCurrency }}
                   </span>
                 </div>
                 <div>
-                  <span class="text-gray-500">Lãi/Lỗ:</span>
+                  <span class="text-gray-500">Tổng lãi/lỗ:</span>&ngsp;
                   <span class="font-medium" [class]="pos.totalPnL >= 0 ? 'text-green-600' : 'text-red-600'">
                     {{ pos.totalPnL | vndCurrency }}
                   </span>
@@ -241,9 +241,9 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
                 </span>
               </div>
               <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <div><span class="text-gray-500">Số lượng:</span> <span class="font-medium">{{ trade.quantity }}</span></div>
-                <div><span class="text-gray-500">Giá:</span> <span class="font-medium">{{ trade.price | vndCurrency }}</span></div>
-                <div><span class="text-gray-500">Ngày:</span> <span class="font-medium">{{ formatDate(trade.tradeDate) }}</span></div>
+                <div><span class="text-gray-500">Số lượng:</span>&ngsp;<span class="font-medium">{{ trade.quantity }}</span></div>
+                <div><span class="text-gray-500">Giá:</span>&ngsp;<span class="font-medium">{{ trade.price | vndCurrency }}</span></div>
+                <div><span class="text-gray-500">Ngày:</span>&ngsp;<span class="font-medium">{{ formatDate(trade.tradeDate) }}</span></div>
               </div>
             </div>
           </div>
