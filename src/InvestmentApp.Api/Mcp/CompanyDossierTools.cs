@@ -8,6 +8,8 @@ using InvestmentApp.Application.MarketData.Queries.GetCompanyFundamentals;
 using InvestmentApp.Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.Http;
+using InvestmentApp.Application.CompanyDossiers.Queries.GetDossiersNeedingReview;
+using InvestmentApp.Application.CompanyDossiers.Queries.GetSuggestedInvalidationRules;
 using ModelContextProtocol.Server;
 
 namespace InvestmentApp.Api.Mcp;
@@ -105,4 +107,19 @@ public static class CompanyDossierTools
             Notes = notes,
             ByAgent = true   // cửa MCP luôn là agent — kéo theo phải ký lại (Q10)
         }, ct);
+
+    // ---- FIFO #27 R3a ----
+
+    [McpServerTool(Name = "list_dossiers_needing_review", ReadOnly = true)]
+    [Description("Các hồ sơ công ty của bạn đến hạn xem lại (quá hạn hoặc sắp tới), để biết hồ sơ nào cần cập nhật trước.")]
+    public static async Task<List<DossierReviewItemDto>> ListDossiersNeedingReview(
+        IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
+        => await mediator.Send(new GetDossiersNeedingReviewQuery { UserId = http.GetUserId() }, ct);
+
+    [McpServerTool(Name = "get_suggested_invalidation_rules", ReadOnly = true)]
+    [Description("Ba rủi ro cao nhất trong hồ sơ của một mã, đã ghép thành câu dùng được làm điều kiện lý do sai khi lập kế hoạch. Chưa có hồ sơ thì danh sách rỗng.")]
+    public static async Task<List<SuggestedInvalidationRuleDto>> GetSuggestedInvalidationRules(
+        [Description("Mã chứng khoán.")] string symbol,
+        IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
+        => await mediator.Send(new GetSuggestedInvalidationRulesQuery { UserId = http.GetUserId(), Symbol = symbol }, ct);
 }

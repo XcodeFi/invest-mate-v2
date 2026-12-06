@@ -53,6 +53,11 @@ public class McpToolDiscoveryTests
         "get_estimate_calibration",
         // Định cỡ vị thế (dùng chung query với REST) và sự kiện quyền
         "calculate_position_size", "list_corporate_actions",
+        // Tiện ích đọc (FIFO #27 R3a)
+        "get_batch_prices", "get_market_index", "get_stock_detail", "get_trading_history_summary", "get_top_fluctuation", "get_market_events",
+        "list_dossiers_needing_review", "get_suggested_invalidation_rules",
+        "get_routine_history", "list_routine_templates", "get_suggested_routine_template",
+        "get_financial_profile", "get_gold_prices", "get_exchange_rates", "convert_currency", "get_stress_test",
         // Phí và hiệu suất hộ gia đình (FIFO #27 R3b)
         "calculate_custody_fees", "calculate_transfer_fees", "get_household_performance", "get_bank_rates",
         // Ảnh chụp danh mục, chiến lược, back-test (FIFO #27 R2)
@@ -133,12 +138,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_110_Tools()
+    public void Registers_All_126_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(110);
+        (ReadTools.Length + WriteTools.Length).Should().Be(126);
     }
 
     [Fact]
@@ -367,6 +372,23 @@ public class McpToolDiscoveryTests
         schema["calculate_position_size"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should()
             .Contain(new[] { "useHistory", "strategyId", "riskPercent", "maxPositionPercent", "atr", "winRate" });
         Required(schema["list_corporate_actions"]).Should().BeEmpty("symbol và portfolioId đều tuỳ chọn");
+        // FIFO #27 R3a: tham số tuỳ chọn không được vào required (thiếu "= null" thì SDK đẩy vào)
+        Required(schema["get_batch_prices"]).Should().BeEquivalentTo(new[] { "symbols" });
+        Required(schema["get_market_index"]).Should().BeEquivalentTo(new[] { "indexSymbol" });
+        Required(schema["get_stock_detail"]).Should().BeEquivalentTo(new[] { "symbol" });
+        Required(schema["get_trading_history_summary"]).Should().BeEquivalentTo(new[] { "symbol" });
+        Required(schema["get_top_fluctuation"]).Should().BeEmpty("floor là tuỳ chọn");
+        Required(schema["get_market_events"]).Should().BeEquivalentTo(new[] { "symbol" });
+        Required(schema["list_dossiers_needing_review"]).Should().BeEmpty();
+        Required(schema["get_suggested_invalidation_rules"]).Should().BeEquivalentTo(new[] { "symbol" });
+        Required(schema["get_routine_history"]).Should().BeEmpty("days là tuỳ chọn");
+        Required(schema["list_routine_templates"]).Should().BeEmpty();
+        Required(schema["get_suggested_routine_template"]).Should().BeEmpty("localDate là tuỳ chọn");
+        Required(schema["get_financial_profile"]).Should().BeEmpty();
+        Required(schema["get_gold_prices"]).Should().BeEmpty();
+        Required(schema["get_exchange_rates"]).Should().BeEmpty("baseCurrency là tuỳ chọn");
+        Required(schema["convert_currency"]).Should().BeEquivalentTo(new[] { "amount", "from", "to" });
+        Required(schema["get_stress_test"]).Should().BeEquivalentTo(new[] { "portfolioId", "marketChangePercent" });
         // FIFO #27 R3b
         Required(schema["calculate_custody_fees"]).Should().BeEquivalentTo(new[] { "stockCount", "bondCount" });
         Required(schema["calculate_transfer_fees"]).Should().BeEquivalentTo(new[] { "transferAmount" });
