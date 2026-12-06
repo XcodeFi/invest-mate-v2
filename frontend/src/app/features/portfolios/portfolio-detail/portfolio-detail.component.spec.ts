@@ -34,13 +34,13 @@ describe('PortfolioDetailComponent: số liệu của trang Phân tích đã g�
     id: 'p1', name: 'Ngắn hạn', initialCapital: 10000000, netCashFlow: 0, currentCapital: 10000000, createdAt: '2026-04-26T00:00:00Z', trades: []
   };
 
-  const render = (pnl: PortfolioPnL) => {
+  const render = (pnl: PortfolioPnL, detail: PortfolioDetail = portfolio) => {
     TestBed.configureTestingModule({
       imports: [PortfolioDetailComponent],
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'p1' } } } },
-        { provide: PortfolioService, useValue: { getById: () => of(portfolio), delete: () => of(void 0) } },
+        { provide: PortfolioService, useValue: { getById: () => of(detail), delete: () => of(void 0) } },
         { provide: PnlService, useValue: { getPortfolioPnL: () => of(pnl) } },
         { provide: NotificationService, useValue: { error: () => {}, success: () => {} } }
       ]
@@ -169,6 +169,16 @@ describe('PortfolioDetailComponent: số liệu của trang Phân tích đã g�
       expect(card).toContain('Số lượng: 100');
       expect(card).toContain('Giá TB: ');
       expect(card).not.toMatch(/:\S/);   // sau dấu hai chấm luôn có khoảng trắng
+    });
+
+    it('thẻ giao dịch gần đây cũng có dấu cách thật sau dấu hai chấm (Số lượng/Giá/Ngày)', () => {
+      const trade = { id: 't1', symbol: 'FPT', tradeType: 'BUY', quantity: 100, price: 11000, fee: 0, tax: 0, tradeDate: '2026-12-01T00:00:00Z' };
+      render(pnlOf([pos('FPT', 1100000)]), { ...portfolio, trades: [trade] });
+      const card = (el().querySelector('[data-testid="trade-card"]') as HTMLElement).textContent!;
+      expect(card).toContain('Số lượng: 100');
+      expect(card).toContain('Giá: ');
+      expect(card).toContain('Ngày: ');
+      expect(card).not.toMatch(/:\S/);
     });
   });
 });

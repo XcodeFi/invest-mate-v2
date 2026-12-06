@@ -232,7 +232,7 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
 
           <!-- Mobile Cards -->
           <div class="md:hidden divide-y divide-gray-200">
-            <div *ngFor="let trade of portfolio.trades.slice(0, 5)" class="p-4 space-y-2">
+            <div *ngFor="let trade of portfolio.trades.slice(0, 5)" class="p-4 space-y-2" data-testid="trade-card">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-gray-900" [appSymbolLink]="trade.symbol">{{ trade.symbol }}</span>
                 <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full"
