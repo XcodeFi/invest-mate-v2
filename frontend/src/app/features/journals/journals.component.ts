@@ -180,7 +180,7 @@ const emptyForm = (): JournalForm => ({
                   </div>
                   <div class="text-xs text-gray-400 mt-2">{{ j.timestamp | date:'dd/MM/yyyy HH:mm' }}</div>
                 </div>
-                <button (click)="deleteEntry(j)"
+                <button *ngIf="j.entryType !== 'Decision'" (click)="deleteEntry(j)"
                   class="px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 transition shrink-0">Xóa</button>
               </div>
             </div>

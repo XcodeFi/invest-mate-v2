@@ -163,4 +163,10 @@ describe('JournalsComponent', () => {
     expect(text()).toContain('Quyết định');
     expect(fixture.componentInstance.typeLabel('Decision')).toBe('Quyết định');
   });
+
+  it('mục Decision (dấu hệ thống) không có nút Xóa, mục thường vẫn có', async () => {
+    await setup([entry({ id: 'd', entryType: 'Decision', title: 'Quyết định giữ' }), entry({ id: 'o', title: 'Mục thường' })]);
+    const deletes = Array.from(host().querySelectorAll('button')).filter(b => b.textContent!.trim() === 'Xóa');
+    expect(deletes.length).toBe(1);
+  });
 });

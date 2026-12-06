@@ -43,7 +43,7 @@ public class AiAssistantServiceJournalReviewOwnershipTests
             new Mock<IMediator>().Object);
 
     private static JournalEntry Journal(string userId, string portfolioId, string content,
-        string emotion = "Bình tĩnh", int confidence = 5, JournalEntryType type = JournalEntryType.PreTrade, int? rating = null, DateTime? at = null)
+        string? emotion = "Bình tĩnh", int? confidence = 5, JournalEntryType type = JournalEntryType.PreTrade, int? rating = null, DateTime? at = null)
     {
         var e = new JournalEntry(userId, "FPT", type, $"Nhật ký {content}", content,
             portfolioId: portfolioId, emotionalState: emotion, confidenceLevel: confidence, timestamp: at);
@@ -145,5 +145,36 @@ public class AiAssistantServiceJournalReviewOwnershipTests
         var text = (await JournalReview(BuildService(repo), "pf-1")).UserMessage!;
 
         text.Should().Contain("<count>20</count>").And.Contain("MUC-00-X").And.NotContain("MUC-24-X");
+    }
+
+    [Fact]
+    public async Task JournalReview_EntryWithNoEmotionConfidenceOrRating_ReportsUnrecordedWithoutThrowing()
+    {
+        var repo = new Mock<IJournalEntryRepository>();
+        repo.Setup(r => r.GetByUserIdAsync(Caller, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { Journal(Caller, "pf-1", "TRONG", emotion: null, confidence: null) });
+
+        var text = (await JournalReview(BuildService(repo), "pf-1")).UserMessage!;
+
+        text.Should().Contain("<count>1</count>");
+        text.Should().Contain("Không ghi: 1 lần");
+        text.Should().Contain("<avg_confidence>chưa ghi</avg_confidence>");
+        text.Should().Contain("<avg_rating>chưa chấm</avg_rating>");
+    }
+
+    [Fact]
+    public async Task JournalReview_AverageConfidence_IgnoresEntriesWithoutConfidence()
+    {
+        var repo = new Mock<IJournalEntryRepository>();
+        repo.Setup(r => r.GetByUserIdAsync(Caller, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[]
+            {
+                Journal(Caller, "pf-1", "A", confidence: 8),
+                Journal(Caller, "pf-1", "B", confidence: null),
+            });
+
+        var text = (await JournalReview(BuildService(repo), "pf-1")).UserMessage!;
+
+        text.Should().Contain("<avg_confidence>8.0/10</avg_confidence>");
     }
 }
