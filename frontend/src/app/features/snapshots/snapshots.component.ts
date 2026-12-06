@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { SnapshotService, Snapshot, SnapshotComparison } from '../../core/services/snapshot.service';
 import { PortfolioService, PortfolioSummary } from '../../core/services/portfolio.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -37,16 +37,14 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
         </div>
       </div>
 
+      <p *ngIf="selectedPortfolioId" class="mb-4 text-sm text-gray-600" data-testid="equity-link-row">
+        <a [routerLink]="['/analytics']" [queryParams]="{ portfolioId: selectedPortfolioId, tab: 'equity' }" class="text-blue-600 hover:underline" data-testid="equity-link">Xem diễn biến theo thời gian ở Phân tích → Equity Curve</a>
+      </p>
+
       <!-- Tab Navigation -->
       <div *ngIf="selectedPortfolioId" class="bg-white rounded-lg shadow mb-6">
         <div class="border-b border-gray-200 overflow-x-auto scrollbar-hide">
           <nav class="flex -mb-px min-w-max">
-            <button
-              (click)="activeTab = 'timeline'"
-              [ngClass]="activeTab === 'timeline' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
-              class="px-6 py-3 border-b-2 font-medium text-sm transition-colors">
-              📈 Timeline
-            </button>
             <button
               (click)="activeTab = 'lookup'"
               [ngClass]="activeTab === 'lookup' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
@@ -60,95 +58,6 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
               ⚖️ So sánh
             </button>
           </nav>
-        </div>
-
-        <!-- Timeline Tab -->
-        <div *ngIf="activeTab === 'timeline'" class="p-6">
-          <div *ngIf="loadingTimeline" class="text-center text-gray-500 py-8">Đang tải...</div>
-
-          <div *ngIf="!loadingTimeline && timeline.length === 0" class="text-center text-gray-500 py-8">
-            Chưa có snapshot nào. Nhấn "Chụp Snapshot" để bắt đầu theo dõi.
-          </div>
-
-          <!-- Timeline Chart (simplified table view) -->
-          <div *ngIf="!loadingTimeline && timeline.length > 0">
-            <!-- Summary Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div class="border rounded-lg p-3">
-                <div class="text-xs text-gray-500">Giá trị hiện tại</div>
-                <div class="text-lg font-bold text-gray-800">{{ (latestSnapshot?.totalValue || 0) | vndCurrency }}</div>
-              </div>
-              <div class="border rounded-lg p-3">
-                <div class="text-xs text-gray-500">Lãi/Lỗ chưa thực hiện</div>
-                <div class="text-lg font-bold" [ngClass]="(latestSnapshot?.unrealizedPnL || 0) >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ (latestSnapshot?.unrealizedPnL || 0) | vndCurrency }}
-                </div>
-              </div>
-              <div class="border rounded-lg p-3">
-                <div class="text-xs text-gray-500">Lãi/Lỗ thực hiện</div>
-                <div class="text-lg font-bold" [ngClass]="(latestSnapshot?.realizedPnL || 0) >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ (latestSnapshot?.realizedPnL || 0) | vndCurrency }}
-                </div>
-              </div>
-              <div class="border rounded-lg p-3">
-                <div class="text-xs text-gray-500">Lợi suất tích luỹ</div>
-                <div class="text-lg font-bold" [ngClass]="(latestSnapshot?.cumulativeReturn || 0) >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ (latestSnapshot?.cumulativeReturn || 0).toFixed(2) }}%
-                </div>
-              </div>
-            </div>
-
-            <!-- Timeline Table -->
-            <div class="overflow-x-auto hidden md:block">
-              <table class="min-w-full table-auto">
-                <thead>
-                  <tr class="bg-gray-50 border-b">
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Tổng GT</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Tiền mặt</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Đầu tư</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Unrealized P&L</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Lợi suất ngày</th>
-                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Lợi suất tích luỹ</th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Vị thế</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let snap of timeline" class="border-b hover:bg-gray-50 cursor-pointer" (click)="viewSnapshot(snap)">
-                    <td class="px-4 py-3 text-sm font-medium">{{ snap.snapshotDate | date:'dd/MM/yyyy' }}</td>
-                    <td class="px-4 py-3 text-sm text-right font-semibold">{{ snap.totalValue | vndCurrency }}</td>
-                    <td class="px-4 py-3 text-sm text-right">{{ snap.cashBalance | vndCurrency }}</td>
-                    <td class="px-4 py-3 text-sm text-right">{{ snap.investedValue | vndCurrency }}</td>
-                    <td class="px-4 py-3 text-sm text-right font-medium" [ngClass]="snap.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
-                      {{ snap.unrealizedPnL | vndCurrency }}
-                    </td>
-                    <td class="px-4 py-3 text-sm text-right" [ngClass]="snap.dailyReturn >= 0 ? 'text-green-600' : 'text-red-600'">
-                      {{ snap.dailyReturn.toFixed(2) }}%
-                    </td>
-                    <td class="px-4 py-3 text-sm text-right font-medium" [ngClass]="snap.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'">
-                      {{ snap.cumulativeReturn.toFixed(2) }}%
-                    </td>
-                    <td class="px-4 py-3 text-sm text-center">{{ snap.positions?.length || 0 }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <!-- Mobile cards for Timeline -->
-            <div class="md:hidden divide-y divide-gray-200">
-              <div *ngFor="let snap of timeline" class="p-4 space-y-2 cursor-pointer active:bg-gray-50" (click)="viewSnapshot(snap)">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-gray-800">{{ snap.snapshotDate | date:'dd/MM/yyyy' }}</span>
-                  <span class="font-semibold">{{ snap.totalValue | vndCurrency }}</span>
-                </div>
-                <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                  <div><span class="text-gray-500">Tiền mặt:</span> <span class="font-medium">{{ snap.cashBalance | vndCurrency }}</span></div>
-                  <div><span class="text-gray-500">Đầu tư:</span> <span class="font-medium">{{ snap.investedValue | vndCurrency }}</span></div>
-                  <div><span class="text-gray-500">Lợi suất:</span> <span class="font-medium" [ngClass]="snap.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'">{{ snap.cumulativeReturn.toFixed(2) }}%</span></div>
-                  <div><span class="text-gray-500">Vị thế:</span> <span class="font-medium">{{ snap.positions?.length || 0 }}</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
         <!-- Lookup Tab -->
@@ -349,89 +258,6 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
         </div>
       </div>
 
-      <!-- Snapshot Detail Modal -->
-      <div *ngIf="selectedSnapshot" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-auto">
-          <div class="p-6">
-            <div class="flex justify-between items-center mb-4">
-              <h2 class="text-xl font-bold text-gray-800">
-                Snapshot {{ selectedSnapshot.snapshotDate | date:'dd/MM/yyyy' }}
-              </h2>
-              <button (click)="selectedSnapshot = null" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div class="border rounded p-3">
-                <div class="text-xs text-gray-500">Tổng GT</div>
-                <div class="font-bold">{{ selectedSnapshot.totalValue | vndCurrency }}</div>
-              </div>
-              <div class="border rounded p-3">
-                <div class="text-xs text-gray-500">Tiền mặt</div>
-                <div class="font-bold">{{ selectedSnapshot.cashBalance | vndCurrency }}</div>
-              </div>
-              <div class="border rounded p-3">
-                <div class="text-xs text-gray-500">Unrealized P&L</div>
-                <div class="font-bold" [ngClass]="selectedSnapshot.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ selectedSnapshot.unrealizedPnL | vndCurrency }}
-                </div>
-              </div>
-              <div class="border rounded p-3">
-                <div class="text-xs text-gray-500">Lợi suất</div>
-                <div class="font-bold" [ngClass]="selectedSnapshot.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ selectedSnapshot.cumulativeReturn.toFixed(2) }}%
-                </div>
-              </div>
-            </div>
-
-            <div *ngIf="selectedSnapshot.positions.length > 0">
-              <div class="overflow-x-auto hidden md:block">
-                <table class="min-w-full table-auto">
-                  <thead>
-                    <tr class="bg-gray-50 border-b">
-                      <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Mã CP</th>
-                      <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">SL</th>
-                      <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">Giá TB</th>
-                      <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">Giá TT</th>
-                      <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">GT TT</th>
-                      <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">Lãi/Lỗ</th>
-                      <th class="px-3 py-2 text-right text-xs font-medium text-gray-500">Tỷ trọng</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr *ngFor="let pos of selectedSnapshot.positions" class="border-b">
-                      <td class="px-3 py-2 text-sm font-bold" [appSymbolLink]="pos.symbol">{{ pos.symbol }}</td>
-                      <td class="px-3 py-2 text-sm text-right">{{ pos.quantity | number }}</td>
-                      <td class="px-3 py-2 text-sm text-right">{{ pos.averageCost | vndCurrency }}</td>
-                      <td class="px-3 py-2 text-sm text-right">{{ pos.marketPrice | vndCurrency }}</td>
-                      <td class="px-3 py-2 text-sm text-right font-semibold">{{ pos.marketValue | vndCurrency }}</td>
-                      <td class="px-3 py-2 text-sm text-right" [ngClass]="pos.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
-                        {{ pos.unrealizedPnL | vndCurrency }}
-                      </td>
-                      <td class="px-3 py-2 text-sm text-right">{{ pos.weight.toFixed(1) }}%</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <!-- Mobile cards for Modal Positions -->
-              <div class="md:hidden divide-y divide-gray-200">
-                <div *ngFor="let pos of selectedSnapshot.positions" class="p-4 space-y-2">
-                  <div class="flex items-center justify-between">
-                    <span class="font-bold text-gray-800" [appSymbolLink]="pos.symbol">{{ pos.symbol }}</span>
-                    <span class="font-medium" [ngClass]="pos.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">{{ pos.unrealizedPnL | vndCurrency }}</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                    <div><span class="text-gray-500">SL:</span> <span class="font-medium">{{ pos.quantity | number }}</span></div>
-                    <div><span class="text-gray-500">Giá TB:</span> <span class="font-medium">{{ pos.averageCost | vndCurrency }}</span></div>
-                    <div><span class="text-gray-500">GT TT:</span> <span class="font-medium">{{ pos.marketValue | vndCurrency }}</span></div>
-                    <div><span class="text-gray-500">Tỷ trọng:</span> <span class="font-medium">{{ pos.weight.toFixed(1) }}%</span></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Empty State -->
       <div *ngIf="!selectedPortfolioId" class="bg-white rounded-lg shadow p-12 text-center">
         <div class="text-gray-400 text-lg mb-2">Vui lòng chọn danh mục đầu tư</div>
@@ -443,12 +269,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
 export class SnapshotsComponent implements OnInit {
   portfolios: PortfolioSummary[] = [];
   selectedPortfolioId = '';
-  activeTab: 'timeline' | 'lookup' | 'compare' = 'timeline';
-
-  // Timeline
-  timeline: Snapshot[] = [];
-  loadingTimeline = false;
-  latestSnapshot: Snapshot | null = null;
+  activeTab: 'lookup' | 'compare' = 'lookup';
 
   // Lookup
   lookupDate = '';
@@ -462,16 +283,14 @@ export class SnapshotsComponent implements OnInit {
   comparison: SnapshotComparison | null = null;
   loadingCompare = false;
 
-  // Snapshot detail
-  selectedSnapshot: Snapshot | null = null;
-
   // Take snapshot
   takingSnapshot = false;
 
   constructor(
     private snapshotService: SnapshotService,
     private portfolioService: PortfolioService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
@@ -484,6 +303,17 @@ export class SnapshotsComponent implements OnInit {
     thirtyDaysAgo.setDate(today.getDate() - 30);
     this.compareDate1 = thirtyDaysAgo.toISOString().split('T')[0];
     this.compareDate2 = today.toISOString().split('T')[0];
+
+    // Liên kết sâu từ Equity Curve: ?portfolioId=..&date=YYYY-MM-DD → chọn danh mục, mở Tra cứu ngày và tra cứu luôn (ngày UTC, không qua Date).
+    const query = this.route.snapshot.queryParamMap;
+    const portfolioId = query.get('portfolioId');
+    const date = query.get('date');
+    if (portfolioId) this.selectedPortfolioId = portfolioId;
+    if (portfolioId && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.lookupDate = date;
+      this.activeTab = 'lookup';
+      this.lookupSnapshot();
+    }
   }
 
   loadPortfolios(): void {
@@ -494,29 +324,9 @@ export class SnapshotsComponent implements OnInit {
   }
 
   onPortfolioChange(): void {
-    if (this.selectedPortfolioId) {
-      this.loadTimeline();
-    } else {
-      this.timeline = [];
-      this.latestSnapshot = null;
-      this.lookupSnapshot_result = null;
-      this.comparison = null;
-    }
-  }
-
-  loadTimeline(): void {
-    this.loadingTimeline = true;
-    this.snapshotService.getTimeline(this.selectedPortfolioId).subscribe({
-      next: data => {
-        this.timeline = data;
-        this.latestSnapshot = data.length > 0 ? data[0] : null;
-        this.loadingTimeline = false;
-      },
-      error: () => {
-        this.notificationService.error('Lỗi', 'Lỗi khi tải timeline');
-        this.loadingTimeline = false;
-      }
-    });
+    this.lookupSnapshot_result = null;
+    this.lookupNotFound = false;
+    this.comparison = null;
   }
 
   takeSnapshot(): void {
@@ -525,7 +335,6 @@ export class SnapshotsComponent implements OnInit {
       next: () => {
         this.notificationService.success('Thành công', 'Đã chụp snapshot thành công!');
         this.takingSnapshot = false;
-        this.loadTimeline();
       },
       error: () => {
         this.notificationService.error('Lỗi', 'Lỗi khi chụp snapshot');
@@ -566,9 +375,4 @@ export class SnapshotsComponent implements OnInit {
       }
     });
   }
-
-  viewSnapshot(snap: Snapshot): void {
-    this.selectedSnapshot = snap;
-  }
-
 }

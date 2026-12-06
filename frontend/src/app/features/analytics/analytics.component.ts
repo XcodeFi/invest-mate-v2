@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit, effect, inject, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
 
 Chart.register(...registerables);
@@ -12,6 +13,7 @@ import {
   AdvancedAnalyticsService,
   PerformanceSummary as AdvPerformanceSummary,
   EquityCurveData,
+  EquityCurvePoint,
   MonthlyReturnsData,
   SavingsComparisonDto,
   BankRateSnapshot
@@ -56,6 +58,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
           <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 text-center">
             <div class="text-xs text-gray-500 uppercase tracking-wide">Tổng lợi nhuận</div>
+            <div class="text-[10px] text-gray-400" data-testid="total-pnl-scope">Tất cả danh mục</div>
             <div class="text-xl font-bold mt-1" [class]="totalPnLPercent >= 0 ? 'text-green-600' : 'text-red-600'">
               {{ totalPnLPercent >= 0 ? '+' : '' }}{{ totalPnLPercent.toFixed(1) }}%
             </div>
@@ -385,6 +388,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                 <div class="bg-gray-50 rounded-lg p-4 h-72">
                   <canvas #equityCurveCanvas></canvas>
                 </div>
+                <p class="mt-2 text-xs text-gray-500" data-testid="equity-click-hint">Bấm vào một điểm để xem snapshot của ngày đó ở trang Lịch sử snapshot.</p>
               </div>
               <div *ngIf="equityCurve && equityCurve.points.length > 0">
                 <div class="overflow-x-auto max-h-96 overflow-y-auto">
@@ -393,6 +397,9 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                       <tr>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Giá trị DM</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Tiền mặt</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Đầu tư</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Lãi/lỗ chưa thực hiện</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">
                           <span class="tooltip-trigger normal-case font-medium text-gray-500">
                             Lợi nhuận ngày <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-blue-400 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
@@ -411,6 +418,9 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                       <tr *ngFor="let point of equityCurve.points">
                         <td class="px-4 py-2 text-sm">{{ point.date | date:'dd/MM/yyyy' }}</td>
                         <td class="px-4 py-2 text-right text-sm font-medium">{{ point.portfolioValue | vndCurrency }}</td>
+                        <td class="px-4 py-2 text-right text-sm">{{ point.cashBalance | vndCurrency }}</td>
+                        <td class="px-4 py-2 text-right text-sm">{{ point.investedValue | vndCurrency }}</td>
+                        <td class="px-4 py-2 text-right text-sm" [class.text-green-600]="point.unrealizedPnL > 0" [class.text-red-600]="point.unrealizedPnL < 0">{{ point.unrealizedPnL | vndCurrency }}</td>
                         <td class="px-4 py-2 text-right text-sm"
                           [class.text-green-600]="point.dailyReturn > 0"
                           [class.text-red-600]="point.dailyReturn < 0">
@@ -638,7 +648,9 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     private analyticsService: AnalyticsService,
     private advancedAnalyticsService: AdvancedAnalyticsService,
     private portfolioService: PortfolioService,
-    private capitalFlowService: CapitalFlowService
+    private capitalFlowService: CapitalFlowService,
+    private route: ActivatedRoute,
+    private router: Router
   ) {
     // Đổi chế độ sáng/tối: đặt lại màu mặc định của Chart.js rồi vẽ lại các biểu đồ đang có
     effect(() => {
@@ -665,6 +677,12 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // Liên kết sâu từ trang Lịch sử snapshot: ?portfolioId=..&tab=equity. Đặt TRƯỚC loadAnalyticsData (nó đọc selectedPortfolioId).
+    const query = this.route.snapshot.queryParamMap;
+    const portfolioId = query.get('portfolioId');
+    const tab = query.get('tab');
+    if (portfolioId) this.selectedPortfolioId = portfolioId;
+    if (tab && this.tabs.some(t => t.key === tab)) this.activeTab = tab;
     this.portfolioService.getAll().subscribe({
       next: (data) => {
         this.portfolios = data;
@@ -685,6 +703,8 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
         this.portfolioIds = data.portfolios.map(p => p.portfolioId);
         this.portfolioOptions = data.portfolios.map(p => ({ id: p.portfolioId, name: p.portfolioName }));
+        // portfolioId từ liên kết sâu chỉ được giữ khi nằm trong danh sách đã tải; lạ thì về lựa chọn mặc định.
+        if (this.selectedPortfolioId && !this.portfolioIds.includes(this.selectedPortfolioId)) this.selectedPortfolioId = '';
 
         // Load performance metrics for the first portfolio (or selected)
         if (this.portfolioIds.length > 0) {
@@ -1026,7 +1046,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       borderColor: '#3B82F6',
       backgroundColor: 'rgba(59, 130, 246, 0.1)',
       fill: true,
-      tension: 0.3,
+      tension: 0,
       pointRadius: points.length > 30 ? 0 : 3,
       pointHoverRadius: 5,
       borderWidth: 2
@@ -1078,9 +1098,18 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              label: (ctx) => this.formatVnd(ctx.parsed.y ?? 0)
+              // Dòng của đường giá trị: đủ các cột của bảng snapshot cũ; dòng của dấu nạp/rút giữ nhãn riêng.
+              label: (ctx) => ctx.datasetIndex === 0 && points[ctx.dataIndex]
+                ? this.tooltipLines(points[ctx.dataIndex])
+                : `${ctx.dataset.label}: ${this.formatVnd(ctx.parsed.y ?? 0)}`
             }
           }
+        },
+        // Đường có thể trên 30 điểm (chấm ẩn): tìm điểm theo trục x, không đòi trúng đúng chấm.
+        interaction: { mode: 'index', intersect: false },
+        onClick: (_evt, elements) => {
+          const hit = elements.find(e => e.datasetIndex === 0);
+          if (hit) this.openSnapshotAt(hit.index);
         },
         scales: {
           y: {
@@ -1148,10 +1177,33 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     return value.toLocaleString('vi-VN');
   }
 
-  private formatVndShort(value: number): string {
-    if (Math.abs(value) >= 1e9) return (value / 1e9).toFixed(0) + 'B';
-    if (Math.abs(value) >= 1e6) return (value / 1e6).toFixed(0) + 'M';
-    if (Math.abs(value) >= 1e3) return (value / 1e3).toFixed(0) + 'K';
+  /** Nhãn trục giá: dưới 100 đơn vị (triệu/tỷ) giữ một chữ số thập phân để các mốc sát nhau không bị làm tròn thành cùng một nhãn. */
+  formatVndShort(value: number): string {
+    const scaled = (n: number) => (Math.abs(n) >= 100 ? n.toFixed(0) : n.toFixed(1).replace(/\.0$/, ''));
+    if (Math.abs(value) >= 1e9) return scaled(value / 1e9) + 'B';
+    if (Math.abs(value) >= 1e6) return scaled(value / 1e6) + 'M';
+    if (Math.abs(value) >= 1e3) return scaled(value / 1e3) + 'K';
     return value.toString();
+  }
+
+  /** Các dòng chú giải của một điểm snapshot: mọi cột của bảng Lịch sử snapshot cũ. */
+  tooltipLines(p: EquityCurvePoint): string[] {
+    const vnd = (n: number) => new VndCurrencyPipe().transform(n);
+    const pct = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
+    return [
+      `Giá trị: ${vnd(p.portfolioValue)}`,
+      `Tiền mặt: ${vnd(p.cashBalance)}`,
+      `Đầu tư: ${vnd(p.investedValue)}`,
+      `Lãi/lỗ chưa thực hiện: ${vnd(p.unrealizedPnL)}`,
+      `Lợi suất ngày (chưa loại trừ nạp/rút): ${pct(p.dailyReturn)}`,
+      `Lợi suất tích luỹ: ${pct(p.cumulativeReturn)}`
+    ];
+  }
+
+  /** Bấm một điểm: mở snapshot của NGÀY UTC đó ở trang Lịch sử snapshot (cắt 10 ký tự đầu chuỗi ISO, không qua Date nên không lệch múi giờ). */
+  openSnapshotAt(index: number): void {
+    const point = this.equityCurve?.points[index];
+    if (!point || !this.selectedPortfolioId) return;
+    this.router.navigate(['/snapshots'], { queryParams: { portfolioId: this.selectedPortfolioId, date: point.date.slice(0, 10) } });
   }
 }

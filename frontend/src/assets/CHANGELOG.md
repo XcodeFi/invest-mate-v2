@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.155.3] — 2026-12-06 · Sửa VaR 95% bị hiểu là số tiền (VND) thay vì phần trăm
+## [v2.156.1] — 2026-12-06 · Sửa VaR 95% bị hiểu là số tiền (VND) thay vì phần trăm
 
 ### Sửa lỗi
 
@@ -10,6 +10,27 @@
 - Trợ lý AI (đánh giá danh mục, đánh giá rủi ro): ngữ cảnh gửi mô hình dán nhãn "VND" cho VaR nên mô hình đọc sai đơn vị; nay ghi "% giá trị danh mục".
 - Hướng dẫn **Quản lý rủi ro** mô tả VaR là phần trăm giá trị danh mục.
 
+
+---
+
+## [v2.156.0] — 2026-12-06 · Lịch sử snapshot gộp vào Equity Curve
+
+### Thay đổi
+
+- Trang **Lịch sử snapshot** chỉ còn **Tra cứu ngày** và **So sánh**; bỏ tab Timeline và hộp chi tiết (bảng đó trùng với Equity Curve ở Phân tích). Có liên kết "Xem diễn biến theo thời gian ở Phân tích → Equity Curve".
+- **Equity Curve** nay có đủ số liệu của bảng cũ: tooltip và bảng thêm Tiền mặt, Đầu tư, Lãi/lỗ chưa thực hiện. **Bấm vào một điểm** để mở snapshot của ngày đó ở Tra cứu ngày.
+- Thẻ **Tổng lợi nhuận** ghi rõ "Tất cả danh mục" (biểu đồ bên dưới chỉ của danh mục đang chọn).
+- Đường giá trị là đường gấp khúc thật; nhãn trục giá không còn lặp lại cùng một số.
+
+### Sửa lỗi
+
+- **Tra cứu ngày / So sánh** trả "không tìm thấy" khi máy chủ không ở múi giờ UTC (ngày không có giờ bị lệch về hôm trước). Nay khớp theo ngày lịch UTC bất kể múi giờ máy chủ. Máy chủ Cloud Run chạy UTC nên bản đang chạy dự kiến không bị ảnh hưởng (chưa kiểm trên bản chạy thật); máy phát triển ở múi giờ +07 thì bị.
+- Thẻ tóm tắt cũ của tab Timeline đọc snapshot **cũ nhất** thay vì mới nhất; thẻ đó đã bỏ cùng tab.
+
+### Lưu ý
+
+- Lợi suất ngày vẫn chưa loại trừ nạp/rút (ngày nạp tiền giá trị tăng nhưng không phải lãi); tooltip ghi rõ điều này.
+- Snapshot chụp từ 00:00 đến 07:00 giờ Việt Nam mang ngày UTC của hôm trước (cách lưu có từ trước, không đổi ở bản này).
 ---
 
 ## [v2.155.2] — 2026-12-06 · Gỡ hai trang đã chết (mã nguồn)

@@ -254,7 +254,10 @@ public class PerformanceMetricsService : IPerformanceMetricsService
                 Date = s.SnapshotDate,
                 PortfolioValue = s.TotalValue,
                 DailyReturn = s.DailyReturn,
-                CumulativeReturn = s.CumulativeReturn
+                CumulativeReturn = s.CumulativeReturn,
+                CashBalance = s.CashBalance,
+                InvestedValue = s.InvestedValue,
+                UnrealizedPnL = s.UnrealizedPnL
             }).ToList()
         };
     }

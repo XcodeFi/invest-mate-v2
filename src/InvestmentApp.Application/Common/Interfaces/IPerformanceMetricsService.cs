@@ -84,6 +84,10 @@ public class EquityCurvePoint
     public decimal PortfolioValue { get; set; }
     public decimal DailyReturn { get; set; }
     public decimal CumulativeReturn { get; set; }
+    /// <summary>Tiền mặt, giá trị đầu tư và lãi/lỗ chưa thực hiện của snapshot (các cột của bảng Lịch sử snapshot cũ, cho tooltip và bảng Equity Curve; lãi/lỗ thực hiện và vị thế từng ngày xem ở Tra cứu ngày).</summary>
+    public decimal CashBalance { get; set; }
+    public decimal InvestedValue { get; set; }
+    public decimal UnrealizedPnL { get; set; }
 }
 
 public class MonthlyReturnsData
