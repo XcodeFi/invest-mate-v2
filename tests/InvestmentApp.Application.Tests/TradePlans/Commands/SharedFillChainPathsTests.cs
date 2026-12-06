@@ -56,6 +56,93 @@ public class SharedFillChainPathsTests
         _planRepo.Verify(r => r.UpdateAsync(It.IsAny<TradePlan>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    // ─── Bù trừ khi lưu kế hoạch lỗi: lệnh không được nằm lại ở trạng thái "đã gắn kế hoạch chưa ghi nhận lệnh này" ───
+
+    private List<string?> TradeWrites()
+    {
+        var seen = new List<string?>();
+        _tradeRepo.Setup(r => r.UpdateAsync(It.IsAny<Trade>(), It.IsAny<CancellationToken>()))
+            .Callback<Trade, CancellationToken>((t, _) => seen.Add(t.TradePlanId))
+            .Returns(Task.CompletedTask);
+        return seen;
+    }
+
+    [Fact]
+    public async Task Link_plan_update_throws_restores_the_trade_to_unlinked_and_rethrows_the_original()
+    {
+        var plan = Plan(); var trade = Trade();
+        var writes = TradeWrites();
+        var boom = new InvalidOperationException("mongo down");
+        _planRepo.Setup(r => r.UpdateAsync(plan, It.IsAny<CancellationToken>())).ThrowsAsync(boom);
+
+        var act = async () => await Link().Handle(new LinkTradeToPlanCommand { TradeId = trade.Id, PlanId = plan.Id, UserId = "user1" }, CancellationToken.None);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(boom);
+        trade.TradePlanId.Should().BeNull();
+        writes.Should().Equal(plan.Id, null);   // ghi gắn, rồi ghi lại giá trị cũ (null)
+    }
+
+    [Fact]
+    public async Task Link_plan_update_throws_restores_the_previous_plan_id_when_there_was_one()
+    {
+        var plan = Plan(); var trade = Trade();
+        trade.LinkTradePlan("old-plan");
+        var writes = TradeWrites();
+        _planRepo.Setup(r => r.UpdateAsync(plan, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("mongo down"));
+
+        var act = async () => await Link().Handle(new LinkTradeToPlanCommand { TradeId = trade.Id, PlanId = plan.Id, UserId = "user1" }, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        trade.TradePlanId.Should().Be("old-plan");
+        writes.Should().Equal(plan.Id, "old-plan");
+    }
+
+    [Fact]
+    public async Task Link_restore_failure_does_not_mask_the_original_exception()
+    {
+        var plan = Plan(); var trade = Trade();
+        var calls = 0;
+        _tradeRepo.Setup(r => r.UpdateAsync(It.IsAny<Trade>(), It.IsAny<CancellationToken>()))
+            .Returns(() => ++calls == 1 ? Task.CompletedTask : throw new TimeoutException("restore failed"));
+        var boom = new InvalidOperationException("plan write failed");
+        _planRepo.Setup(r => r.UpdateAsync(plan, It.IsAny<CancellationToken>())).ThrowsAsync(boom);
+
+        var act = async () => await Link().Handle(new LinkTradeToPlanCommand { TradeId = trade.Id, PlanId = plan.Id, UserId = "user1" }, CancellationToken.None);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(boom);
+        calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Link_happy_path_writes_trade_once_then_plan_once_and_never_compensates()
+    {
+        var plan = Plan(); var trade = Trade();
+        var writes = TradeWrites();
+
+        var ok = await Link().Handle(new LinkTradeToPlanCommand { TradeId = trade.Id, PlanId = plan.Id, UserId = "user1" }, CancellationToken.None);
+
+        ok.Should().BeTrue();
+        writes.Should().Equal(plan.Id);
+        trade.TradePlanId.Should().Be(plan.Id);
+        _planRepo.Verify(r => r.UpdateAsync(plan, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Link_plan_already_holding_the_trade_writes_no_plan_and_does_no_compensation()
+    {
+        var plan = Plan(); var trade = Trade();
+        var cmd = new LinkTradeToPlanCommand { TradeId = trade.Id, PlanId = plan.Id, UserId = "user1" };
+        await Link().Handle(cmd, CancellationToken.None);   // lần đầu: kế hoạch ghi nhận lệnh
+        var writes = TradeWrites();
+        _planRepo.Invocations.Clear();
+
+        var ok = await Link().Handle(cmd, CancellationToken.None);
+
+        ok.Should().BeTrue();
+        _planRepo.Verify(r => r.UpdateAsync(It.IsAny<TradePlan>(), It.IsAny<CancellationToken>()), Times.Never);
+        writes.Should().Equal(plan.Id);   // đúng một lần ghi lệnh, không có lần ghi bù
+    }
+
     [Fact]
     public async Task Link_sell_trade_to_buy_plan_is_rejected_with_the_clear_message()
     {

@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.161.2] — 2026-12-06 · Gắn lệnh vào kế hoạch: không còn trạng thái dở khi lưu kế hoạch lỗi
+
+### Sửa lỗi
+
+- Gắn lệnh có sẵn vào kế hoạch: nếu lưu kế hoạch thất bại thì lệnh được trả về kế hoạch cũ (hoặc bỏ liên kết nếu trước đó chưa có) và lỗi gốc vẫn được báo; trước đây lệnh nằm lại ở một kế hoạch chưa ghi nhận nó.
+
+---
+
 ## [v2.161.1] — 2026-12-06 · Cây đầu tư: bổ sung test, không đổi hành vi
 
 ### Thay đổi
