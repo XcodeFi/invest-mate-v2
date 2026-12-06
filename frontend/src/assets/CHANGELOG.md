@@ -6,7 +6,7 @@
 
 ### Thay đổi
 
-- Số liệu của trang **Phân tích danh mục** (`/portfolios/:id/analytics`) nay nằm ngay trang chi tiết danh mục: thẻ **Giá vốn vị thế đang giữ**, **Tổng lãi/lỗ**, **% lãi/lỗ tổng**, khối **Phân bổ theo cổ phiếu** (tỷ trọng theo giá trị thị trường), và hai cột mới **Tổng chi phí**, **Lãi đã thực hiện** ở bảng vị thế (cả dạng thẻ trên điện thoại).
+- Số liệu của trang **Phân tích danh mục** (`/portfolios/:id/analytics`) nay nằm ngay trang chi tiết danh mục: thẻ **Giá vốn vị thế đang giữ**, **Tổng lãi/lỗ**, **% lãi/lỗ tổng**, khối **Phân bổ theo cổ phiếu** (tỷ trọng theo giá trị thị trường, chỉ các vị thế đang nắm; vị thế đã đóng vẫn nằm trong bảng vị thế), và hai cột mới **Tổng chi phí**, **Lãi đã thực hiện** ở bảng vị thế (cả dạng thẻ trên điện thoại).
 - Nút **Phân tích** trên thẻ danh mục đổi thành **Chi tiết**. Địa chỉ cũ `/portfolios/:id/analytics` vẫn mở được (chuyển sang trang chi tiết).
 
 ### Lưu ý

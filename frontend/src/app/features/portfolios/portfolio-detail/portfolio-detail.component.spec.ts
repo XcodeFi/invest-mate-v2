@@ -94,6 +94,22 @@ describe('PortfolioDetailComponent: số liệu của trang Phân tích đã g�
     expect(row.textContent).not.toContain('NaN');
   });
 
+  it('phân bổ chỉ liệt kê vị thế đang nắm (số lượng > 0); vị thế đã đóng không hiện 0.00% nhưng vẫn nằm trong bảng vị thế', () => {
+    render(pnlOf([pos('FPT', 0, { quantity: 0, realizedPnL: -677575 }), pos('HAH', 3000000), pos('HHV', 1000000)]));
+
+    const rows = Array.from(el().querySelectorAll('[data-testid="allocation-row"]')) as HTMLElement[];
+    expect(rows.map(r => r.textContent!.includes('FPT'))).toEqual([false, false]);
+    expect(rows[0].textContent).toContain('75.00%');
+    const tableSymbols = Array.from(el().querySelectorAll('table tbody tr td:first-child')).map(c => c.textContent!.trim());
+    expect(tableSymbols).toContain('FPT');
+  });
+
+  it('chỉ còn vị thế đã đóng thì không có khối phân bổ', () => {
+    render(pnlOf([pos('FPT', 0, { quantity: 0 })], { totalMarketValue: 0 }));
+
+    expect(q('allocation')).toBeNull();
+  });
+
   it('không có vị thế thì không có khối phân bổ', () => {
     render(pnlOf([]));
 

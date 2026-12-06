@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { PortfolioService, PortfolioDetail } from '../../../core/services/portfolio.service';
-import { PnlService, PortfolioPnL } from '../../../core/services/pnl.service';
+import { PnlService, PortfolioPnL, PositionPnL } from '../../../core/services/pnl.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { getTradeTypeDisplay, getTradeTypeClass } from '../../../shared/constants/trade-types';
 import { VndCurrencyPipe } from '../../../shared/pipes/vnd-currency.pipe';
@@ -105,10 +105,10 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
         </div>
 
         <!-- Phân bổ theo cổ phiếu -->
-        <div *ngIf="pnl && pnl.positions && pnl.positions.length > 0" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8" data-testid="allocation">
+        <div *ngIf="heldPositions.length > 0" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8" data-testid="allocation">
           <h2 class="text-lg font-semibold text-gray-900 mb-4">Phân bổ theo cổ phiếu</h2>
           <div class="space-y-3">
-            <div *ngFor="let pos of pnl.positions; let i = index" class="flex items-center justify-between" data-testid="allocation-row">
+            <div *ngFor="let pos of heldPositions; let i = index" class="flex items-center justify-between" data-testid="allocation-row">
               <div class="flex items-center min-w-0">
                 <div class="w-4 h-4 rounded-full mr-3 shrink-0" [style.background-color]="getColor(i)"></div>
                 <span class="text-sm font-medium text-gray-900" [appSymbolLink]="pos.symbol">{{ pos.symbol }}</span>
@@ -281,6 +281,11 @@ export class PortfolioDetailComponent implements OnInit {
     private pnlService: PnlService,
     private notificationService: NotificationService
   ) {}
+
+  /** Phân bổ = những gì đang nắm bây giờ: vị thế đã đóng (số lượng 0) không có tỷ trọng nên không liệt kê (vẫn nằm trong bảng vị thế). */
+  get heldPositions(): PositionPnL[] {
+    return (this.pnl?.positions ?? []).filter(p => p.quantity > 0);
+  }
 
   getColor(index: number): string {
     return this.colors[index % this.colors.length];
