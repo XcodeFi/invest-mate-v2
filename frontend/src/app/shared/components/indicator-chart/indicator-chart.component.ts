@@ -512,7 +512,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
   private addCompareNote(legend: HTMLElement): void {
     const note = document.createElement('span');
     note.setAttribute('data-testid', 'compare-note');
-    note.className = 'whitespace-nowrap text-gray-500';
+    note.className = 'min-w-0 max-w-full break-words text-gray-500';
     note.textContent = 'Thang %: thay đổi từ phiên đầu khung nhìn; đã ẩn MA/EMA và vạch giá';
     legend.appendChild(note);
   }

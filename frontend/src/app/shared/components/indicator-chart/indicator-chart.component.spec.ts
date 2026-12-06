@@ -733,17 +733,50 @@ describe('IndicatorChartComponent', () => {
       expect(itemOf('VN-Index')!.querySelector('[data-testid="legend-value"]')!.textContent).toBe('+26,36%');
     });
 
-    it('kéo/zoom khung nhìn thì chú giải % tính lại theo phiên đầu khung nhìn mới', (done) => {
+    /** Đợi điều kiện (thăm dò mỗi 10 ms, trần 2 s) thay cho độ trễ cố định: chart phát sự kiện đổi khung nhìn ở khung hình kế tiếp, nhanh hay chậm tuỳ máy. */
+    const waitUntil = (cond: () => boolean, capMs = 2000) => new Promise<void>(resolve => {
+      const t0 = Date.now();
+      const tick = () => (cond() || Date.now() - t0 > capMs ? resolve() : void setTimeout(tick, 10));
+      tick();
+    });
+    /** Chart mới tạo bỏ qua setVisibleLogicalRange cho tới khung hình đầu tiên: người dùng chỉ kéo/zoom sau khi đã vẽ, nên test cũng đợi hai khung hình rồi mới đặt khung nhìn. */
+    const nextFrames = () => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const vnValue = () => itemOf('VN-Index')!.querySelector('[data-testid="legend-value"]')!.textContent;
+
+    it('kéo/zoom khung nhìn thì chú giải % tính lại theo phiên đầu khung nhìn mới', async () => {
       withCompare(index());
       const chart = (component as any).charts[0];
+      await nextFrames();
 
       chart.timeScale().setVisibleLogicalRange({ from: 10, to: 39 });
+      await waitUntil(() => ohlc().textContent!.includes('+26,13%'));
 
-      setTimeout(() => {
-        expect(ohlc().textContent).toContain('+26,13%');
-        expect(itemOf('VN-Index')!.querySelector('[data-testid="legend-value"]')!.textContent).toBe('+26,36%');
-        done();
-      }, 150);
+      expect(ohlc().textContent).toContain('+26,13%');
+      expect(vnValue()).toBe('+26,36%');
+    });
+
+    it('kéo/zoom ở một tầng chỉ báo phía dưới cũng tính lại chú giải % (khung nhìn được đồng bộ về tầng giá)', async () => {
+      withCompare(index(), layers(['RSI']));
+      const lower = (component as any).charts[1];
+      await nextFrames();
+
+      lower.timeScale().setVisibleLogicalRange({ from: 10, to: 39 });
+      await waitUntil(() => ohlc().textContent!.includes('+26,13%'));
+
+      expect(ohlc().textContent).toContain('+26,13%');
+      expect(vnValue()).toBe('+26,36%');
+    });
+
+    it('ở 400px (khung chứa 334px) khi đang so sánh: không thanh cuộn ngang, ghi chú thang % xuống dòng thay vì tràn', () => {
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.display = 'block';
+      host.style.width = '334px';
+      withCompare(index({ stockLabel: 'FPT' }), layers(['RSI']));
+
+      expect(host.scrollWidth).withContext('host.scrollWidth').toBeLessThanOrEqual(host.clientWidth);
+      const note = root().querySelector('[data-testid="compare-note"]') as HTMLElement;
+      expect(note.getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().right + 0.5);
+      expect(getComputedStyle(note).whiteSpace).not.toBe('nowrap');
     });
 
     it('đường so sánh thiếu ngày: không lỗi, phiên thiếu hiện "—"', () => {
