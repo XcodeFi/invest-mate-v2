@@ -23,7 +23,7 @@ import { ValuationCardComponent } from '../../shared/components/valuation-card/v
 import { PatternCardComponent } from '../../shared/patterns/pattern-card.component';
 import { PatternStatsCardComponent } from '../../shared/patterns/pattern-stats-card.component';
 import { CurrentScenarioCardComponent } from '../../shared/patterns/current-scenario-card.component';
-import { INDEX_EVENTS_NOTE, isIndexSymbol } from '../../shared/market/index-symbol';
+import { INDEX_EVENTS_NOTE, INDEX_SYMBOL, isIndexSymbol } from '../../shared/market/index-symbol';
 import { withPattern } from '../../shared/patterns/pattern-layers';
 import { buildTrapMarkers } from '../../shared/patterns/trap-markers';
 import { SeriesAdjustedNotesComponent } from '../../shared/components/series-adjusted-notes/series-adjusted-notes.component';
@@ -775,6 +775,11 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.symbol = (this.route.snapshot.paramMap.get('symbol') || this.route.snapshot.queryParams['symbol'] || '').toUpperCase();
+    // VN-Index viết kiểu "VN-INDEX": đưa về URL chuẩn /VNINDEX để mọi lời gọi và sự kiện ghi tay dùng đúng một mã.
+    if (isIndexSymbol(this.symbol) && this.symbol !== INDEX_SYMBOL) {
+      this.symbol = INDEX_SYMBOL;
+      this.router.navigate(['/symbol-timeline', INDEX_SYMBOL], { replaceUrl: true, queryParamsHandling: 'preserve' });
+    }
     this.reviewTradeId = this.route.snapshot.queryParams['tradeId'] || null;
     // When coming in to review a specific trade, widen the default range so
     // older unreviewed sells (surfaced from the dashboard's pending-review list)

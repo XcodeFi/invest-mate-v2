@@ -35,6 +35,7 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
   let fixture: ComponentFixture<SymbolTimelineComponent>;
   let market: jasmine.SpyObj<MarketDataService>;
   let events: jasmine.SpyObj<MarketEventService>;
+  let navigate: jasmine.Spy;
 
   function setup(symbol: string) {
     TestBed.resetTestingModule();
@@ -59,7 +60,7 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
         { provide: NotificationService, useValue: jasmine.createSpyObj<NotificationService>('NotificationService', ['error', 'success', 'warning']) },
       ],
     });
-    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(SymbolTimelineComponent);
     fixture.detectChanges();
     fixture.detectChanges();
@@ -115,6 +116,22 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
     expect(empty).toContain('Chưa có dữ liệu timeline cho VNINDEX');
     expect(empty).not.toContain('ghi nhật ký');
     expect(empty).toContain('Chưa có sự kiện nào được ghi cho VN-Index');
+  });
+
+  it('redirects the VN-INDEX spelling to the canonical /VNINDEX URL and uses VNINDEX for every call', () => {
+    setup('vn-index');
+
+    expect(navigate).toHaveBeenCalledWith(['/symbol-timeline', 'VNINDEX'], { replaceUrl: true, queryParamsHandling: 'preserve' });
+    expect(market.getTechnicalSeries).toHaveBeenCalledWith('VNINDEX', jasmine.anything());
+    expect(market.getTechnicalAnalysis).toHaveBeenCalledWith('VNINDEX');
+    expect(market.getTechnicalSeries).not.toHaveBeenCalledWith('VN-INDEX', jasmine.anything());
+  });
+
+  it('does not redirect when the URL is already canonical, nor for a normal stock', () => {
+    setup('VNINDEX');
+    expect(navigate).not.toHaveBeenCalledWith(['/symbol-timeline', 'VNINDEX'], jasmine.anything());
+    setup('fpt');
+    expect(navigate).not.toHaveBeenCalledWith(['/symbol-timeline', jasmine.anything()], jasmine.anything());
   });
 
   it('leaves a normal stock exactly as before: all actions, cards and no index note', () => {
