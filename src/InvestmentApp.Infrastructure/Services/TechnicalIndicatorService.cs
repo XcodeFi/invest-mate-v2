@@ -21,8 +21,8 @@ public class TechnicalIndicatorService : ITechnicalIndicatorService
     }
 
     /// <summary>
-    /// Lịch sử (tháng) luôn dùng để tính chỉ báo, bất kể <c>months</c> xin gì. EMA 200, RSI, ADX, ATR, OBV, MACD... đệ quy nên giá trị phiên cuối
-    /// phụ thuộc điểm bắt đầu; nếu mỗi nơi xin một khoảng khác nhau thì cùng một mã cho các số khác nhau. Provider đã giữ sẵn chuỗi 3 năm
+    /// Lịch sử (tháng) TỐI THIỂU dùng để tính chỉ báo: <c>months</c> nhỏ hơn thì vẫn tính trên chừng này, lớn hơn (tới 60, khoảng 5N của trang Dòng thời gian) thì tính trên <c>months</c>, nên giá trị đệ quy phiên cuối có thể lệch rất nhỏ (EMA200 khoảng 0,4%) giữa nơi xin 60 và nơi xin ≤ 36. EMA 200, RSI, ADX, ATR, OBV, MACD... đệ quy nên giá trị phiên cuối
+    /// phụ thuộc điểm bắt đầu; nếu mỗi nơi xin một khoảng khác nhau thì cùng một mã cho các số khác nhau. Provider đã giữ sẵn chuỗi (mặc định 5 năm)
     /// trong bộ nhớ đệm nên không tốn thêm lần gọi nguồn.
     /// </summary>
     internal const int IndicatorHistoryMonths = 36;

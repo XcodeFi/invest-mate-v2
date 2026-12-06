@@ -46,9 +46,9 @@ import { IndicatorChartCompareLine } from '../../shared/components/indicator-cha
 
 /**
  * Cửa sổ lịch sử cố định (tháng) để tính chỉ báo, KHÔNG phụ thuộc khoảng đang xem: EMA 200 và các chỉ báo đệ quy khác phụ thuộc điểm
- * bắt đầu, nên cửa sổ đổi theo khoảng thì giá trị phiên cuối cũng đổi theo. Là mức tối đa backend nhận và đủ dài cho mọi khoảng của trang.
+ * bắt đầu, nên cửa sổ đổi theo khoảng thì giá trị phiên cuối cũng đổi theo. Là mức tối đa backend nhận (60 tháng, khớp khoảng 5N) và đủ dài cho mọi khoảng của trang; tải một lần cho mọi khoảng nên chỉ báo không đổi khi người dùng đổi khoảng.
  */
-const INDICATOR_WINDOW_MONTHS = 36;
+const INDICATOR_WINDOW_MONTHS = 60;
 
 /** Nền thẻ ở chế độ tối (--dm-surface). */
 const DARK_CARD_BG = '#111827';
@@ -319,6 +319,9 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
               <span class="text-xs text-amber-700" role="status" data-testid="compare-unavailable">Chưa có dữ liệu VN-Index để so sánh, biểu đồ giữ nguyên giá của mã.</span>
             }
           </div>
+        }
+        @if (firstBarNote) {
+          <p class="mb-2 text-xs text-gray-600" role="status" data-testid="timeline-first-bar-note">{{ firstBarNote }}</p>
         }
         @if (analysisFailed) {
           <p class="mb-2 text-xs text-amber-700" data-testid="timeline-analysis-error">Không tải được chỉ báo, thử lại sau</p>
@@ -681,6 +684,20 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
   /** VN-Index: chỉ có biểu đồ và chỉ báo, không phải thứ giao dịch nên ẩn nhật ký, hồ sơ, luận điểm, định giá, kịch bản. */
   get isIndex(): boolean { return isIndexSymbol(this.symbol); }
   readonly indexEventsNote = INDEX_EVENTS_NOTE;
+  /**
+   * Khoảng xem bắt đầu trước nến đầu của nguồn (quá 7 ngày, bỏ qua cuối tuần/lễ): nói thật là nguồn chỉ có từ ngày đó, không để
+   * người dùng tưởng đã xem đủ 3 hay 5 năm. Chuỗi rỗng hoặc chưa tải thì không có ghi chú.
+   */
+  get firstBarNote(): string {
+    const first = this.fullSeries?.dates?.[0];
+    if (!first) return '';
+    const start = new Date();
+    start.setMonth(start.getMonth() - this.selectedRange);
+    const firstDay = vnDay(first);
+    if (firstDay <= vnDay(new Date(start.getTime() - 7 * 86400000))) return '';
+    const [y, m, d] = firstDay.split('-');
+    return `Nguồn chỉ có dữ liệu từ ${d}/${m}/${y}`;
+  }
   timeline: SymbolTimeline | null = null;
   loading = false;
   selectedRange = 3; // months
@@ -731,7 +748,9 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     { label: '1T', months: 1 },
     { label: '3T', months: 3 },
     { label: '6T', months: 6 },
-    { label: '1N', months: 12 }
+    { label: '1N', months: 12 },
+    { label: '3N', months: 36 },
+    { label: '5N', months: 60 }
   ];
 
   // Lifecycle

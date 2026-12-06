@@ -114,7 +114,7 @@ Bấm một **nút nhóm** trên thanh ngay phía trên biểu đồ (🎯 Tổn
 - Điểm cuối mỗi đường bằng đúng con số trên thẻ cùng tên.
 - Giá trên biểu đồ là giá **đã điều chỉnh** theo sự kiện quyền (cổ tức tiền, cổ phiếu thưởng, chia tách): ngày giao dịch không hưởng quyền không còn hiện thành một cú tụt giả, nên EMA, RSI và các mức hỗ trợ không bị lệch. Vì vậy giá cũ trên biểu đồ có thể thấp hơn giá bạn thấy hồi đó.
 - Nhóm Xu hướng vẽ thêm **đường EMA 200** (màu xanh ngọc, trung bình 200 phiên, nền dài hạn) khi mã đã có đủ 200 phiên.
-- Biểu đồ lấy khoảng 3 năm nến thật (mở, cao, thấp, đóng), nên **EMA200 có lại** và các chỉ báo dùng râu nến (ATR, ADX, Stochastic, MFI) tính trên giá cao và thấp thật của từng phiên.
+- Biểu đồ lấy tới 5 năm nến thật (trang Dòng thời gian có thêm nút 3N và 5N; nguồn có thể có ít hơn thì trang ghi ngày nến đầu) (mở, cao, thấp, đóng), nên **EMA200 có lại** và các chỉ báo dùng râu nến (ATR, ADX, Stochastic, MFI) tính trên giá cao và thấp thật của từng phiên.
 - Nếu nguồn dữ liệu chính tạm lỗi, trang tự dùng nguồn dự phòng và hiện dòng "Dữ liệu chưa điều chỉnh theo sự kiện quyền, nến chỉ có giá đóng cửa": lúc đó nến sẽ dẹt và quanh ngày không hưởng quyền chỉ báo có thể lệch.
 - Mã mới có ít phiên sẽ thiếu một số chỉ báo: biểu đồ vẫn có nến, chỉ báo thiếu ghi "Không đủ dữ liệu".
 - Nếu hiện "Không tải được dữ liệu biểu đồ" thì các thẻ vẫn dùng bình thường; bấm lại tên nhóm để thử tải lại.
@@ -412,7 +412,7 @@ Dưới biểu đồ, ở nhóm **Tổng hợp** (trang Thị trường và Dòn
 - **Kịch bản giảm (bẫy tăng, thủng đáy):** không có lệnh mua; thẻ hiện giá đóng cửa đổi bao nhiêu sau 5, 10, 20 phiên (p10, p50, p90), tỉ lệ đóng cửa dưới giá vào sau 10 phiên, mức giảm thêm tối đa trong 20 phiên (p50, p90). Với thủng đáy còn có tỉ lệ đã đóng cửa lại trên đáy trong 5 phiên (thành bẫy giảm).
 - Chỉ hiện % khi đủ **30 lần độc lập VÀ 30 cụm ngày**; dưới ngưỡng chỉ ghi số lần bằng lời ("chưa đủ mẫu để tính tỉ lệ"). Khi khoảng của "đạt +2R" và "chạm mức sai" chồng nhau, thẻ in "không có lợi thế rõ ràng".
 
-**Các lần trước của chính mã.** Thẻ liệt kê số lần và ngày mã này từng ở cùng kịch bản trong chuỗi giá đã lưu (khoảng 3 năm). Số lần quá ít nên **chỉ đếm, không tính tỉ lệ**. Bấm một ngày để đưa biểu đồ tới quanh ngày đó.
+**Các lần trước của chính mã.** Thẻ liệt kê số lần và ngày mã này từng ở cùng kịch bản trong chuỗi giá đã lưu (từ 3 năm trở lên, tuỳ khung xem). Số lần quá ít nên **chỉ đếm, không tính tỉ lệ**. Bấm một ngày để đưa biểu đồ tới quanh ngày đó.
 
 **Giới hạn cần nhớ**
 - Số liệu lấy từ **rổ VN30 hiện tại**, gộp chung, không riêng mã; mã ngoài VN30 vẫn chỉ thấy số liệu của rổ này (thẻ có ghi chú).
@@ -581,7 +581,7 @@ Dưới biểu đồ và khối phân tích có khối **"Setup Pullback trên <
 
 **Khối này hiện gì?**
 - **Đang kích hoạt** (đứng đầu): tín hiệu trong 3 phiên gần nhất với vào lệnh, cắt lỗ, mục tiêu. Nếu chưa tới phiên vào lệnh, vào lệnh là **ước tính theo giá đóng cửa**; nếu lệnh mô phỏng đang mở thì ghi "đang mở, ngày thứ k". Các mức này theo **luật của setup** (vào giá mở cửa phiên sau, cắt lỗ 2×ATR, mục tiêu 2R) nên **khác với thẻ "Gợi ý giao dịch"** ở phần trên, vốn dựa trên hỗ trợ/kháng cự: hai phương pháp khác nhau, không phải mâu thuẫn.
-- Một dòng đếm: *"N tín hiệu, M lệnh hoàn tất trong 3 năm."*
+- Một dòng đếm: *"N tín hiệu, M lệnh hoàn tất trong tối đa 4 năm."*
 - **Tỉ lệ thắng và EV (R) chỉ hiện khi có từ 30 lệnh đã đóng.** Ở hai mã đã đo (VNM, FPT) chỉ có 9 và 7 lệnh trong 3 năm, nên nhiều mã sẽ ghi *"Chưa đủ mẫu để thống kê riêng mã này (cần ≥ 30)"*. Hãy xem đó là số lần xuất hiện để tham khảo, không phải xác suất. Khi đủ 30 lệnh: tỉ lệ thắng kèm khoảng Wilson 95%, EV kèm khoảng tin cậy t 95%; thắng nghĩa là R ròng > 0.
 - **Tỉ lệ nền VN30** (chỉ cho mã thuộc VN30, dưới dòng đếm): vì mỗi mã chỉ có vài lệnh, hệ thống gộp lệnh đã đóng của **cả rổ VN30** thành một con số tham khảo: *"Tỉ lệ nền VN30 (k mã, n lệnh, m tháng): thắng X% (95% xấp xỉ: a – b%), kỳ vọng ±y R (95% xấp xỉ: c – d)"*. Đây là tỉ lệ của **rổ**, **không phải bằng chứng riêng của mã đang xem**: nó trả lời "setup này nhìn chung có kỳ vọng dương hay không", không phải "mã này sẽ thắng bao nhiêu". Khoảng 95% là **xấp xỉ**, tính bằng cách lấy mẫu lại theo từng tháng (các lệnh cùng tháng chịu chung bối cảnh thị trường nên không coi là độc lập); lệnh có thể kéo dài qua nhiều tháng nên khoảng vẫn có thể hẹp hơn thực tế. Số liệu mô tả quá khứ, rổ hiện tại gồm các mã còn niêm yết (thiên lệch người sống sót). Chỉ hiện khi rổ đủ dữ liệu (từ 15 mã, 30 lệnh, 24 tháng); chưa đủ thì ghi lý do, và rổ đầy dần sau vài ngày giao dịch đầu tiên. Số này **không được điền sẵn** vào form kế hoạch.
 - Hệ thống **không liệt kê từng lệnh** để tránh nhìn vài kết quả rồi tự suy ra tỉ lệ thắng.

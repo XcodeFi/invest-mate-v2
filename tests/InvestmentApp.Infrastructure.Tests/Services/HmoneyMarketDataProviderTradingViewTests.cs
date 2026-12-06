@@ -149,7 +149,7 @@ public class HmoneyMarketDataProviderTradingViewTests
     }
 
     [Fact]
-    public async Task requests_tradingview_daily_from_configured_host_over_about_three_years()
+    public async Task requests_tradingview_daily_from_configured_host_over_about_five_years()
     {
         var (p, h) = Create(x => x.Tv = _ => Json(TvOk(10)));
 
@@ -160,7 +160,7 @@ public class HmoneyMarketDataProviderTradingViewTests
         url.Should().Contain("symbol=FPT").And.Contain("resolution=D");
         var from = long.Parse(Regex.Match(url, @"from=(\d+)").Groups[1].Value);
         var years = (DateTime.UtcNow - DateTimeOffset.FromUnixTimeSeconds(from).UtcDateTime).TotalDays / 365.25;
-        years.Should().BeInRange(2.9, 3.1);
+        years.Should().BeInRange(4.9, 5.1);
         url.Should().NotContain("device_id", "UDF không cần các tham số giả của API di động");
     }
 
@@ -992,6 +992,6 @@ public class HmoneyMarketDataProviderTradingViewTests
         var from = long.Parse(Regex.Match(url, @"from=(\d+)").Groups[1].Value);
         var to = long.Parse(Regex.Match(url, @"to=(\d+)").Groups[1].Value);
         to.Should().Be(Morning.AddDays(1).ToUnixTimeSeconds(), "cửa sổ kết thúc ngày mai theo đồng hồ của provider");
-        from.Should().Be(Morning.AddYears(-3).ToUnixTimeSeconds());
+        from.Should().Be(Morning.AddYears(-5).ToUnixTimeSeconds());
     }
 }

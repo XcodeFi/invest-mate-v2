@@ -99,7 +99,7 @@ public static class CurrentScenarioBuilder
         return new OwnEpisodes
         {
             Count = past.Count, Dates = past.Take(MaxOwnDates).ToList(),
-            Note = "Số lần trong chuỗi giá đã lưu (khoảng 3 năm): quá ít để tính tỉ lệ nên chỉ đếm."
+            Note = "Số lần trong chuỗi giá đã lưu (từ 3 năm trở lên, tuỳ khung xem): quá ít để tính tỉ lệ nên chỉ đếm."
         };
     }
 }

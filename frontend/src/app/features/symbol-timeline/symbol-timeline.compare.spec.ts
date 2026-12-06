@@ -110,7 +110,7 @@ describe('SymbolTimelineComponent — so với VN-Index', () => {
   it('bật: tải chuỗi VN-Index đúng cửa sổ, biểu đồ nhận đường so sánh VN-Index (nhãn mã là mã đang xem), có tầng Sức mạnh tương đối, ghi cmp=1 lên URL', () => {
     setup();
     toggle();
-    expect(marketSpy.getTechnicalSeries).toHaveBeenCalledWith('VNINDEX', 36);
+    expect(marketSpy.getTechnicalSeries).toHaveBeenCalledWith('VNINDEX', 60);
     expect(q('compare-toggle')!.getAttribute('aria-pressed')).toBe('true');
     const line = chart().compareLine!;
     expect(line.label).toBe('VN-Index');

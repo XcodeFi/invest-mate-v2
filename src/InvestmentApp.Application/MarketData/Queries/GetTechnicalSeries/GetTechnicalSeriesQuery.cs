@@ -44,7 +44,7 @@ public class GetTechnicalSeriesQueryHandler : IRequestHandler<GetTechnicalSeries
     public async Task<TechnicalSeriesResult> Handle(GetTechnicalSeriesQuery request, CancellationToken ct)
     {
         var symbol = request.Symbol.ToUpperInvariant().Trim();
-        var result = await _technicalService.GetSeriesAsync(symbol, Math.Clamp(request.Months, 3, 36), ct);
+        var result = await _technicalService.GetSeriesAsync(symbol, Math.Clamp(request.Months, 3, 60), ct);
         await AttachFlowAsync(result, symbol, ct);
         return result;
     }

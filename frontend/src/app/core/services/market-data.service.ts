@@ -989,7 +989,7 @@ export class MarketDataService {
     }).pipe(catchError(this.handleError));
   }
 
-  /** `months` (3 đến 36) là số tháng lịch sử dùng để tính; bỏ trống thì backend dùng 12. */
+  /** `months` (3 đến 60) là số tháng lịch sử dùng để tính; bỏ trống thì backend dùng 12. */
   getTechnicalAnalysis(symbol: string, months?: number): Observable<TechnicalAnalysis> {
     return this.http.get<TechnicalAnalysis>(`${this.API_URL}/stock/${symbol}/analysis`, { headers: this.getHeaders(), params: this.monthsParams(months) })
       .pipe(catchError(this.handleError));

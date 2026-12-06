@@ -263,7 +263,7 @@ public class MarketDataController : ControllerBase
     }
 
     /// <summary>
-    /// Lịch sử setup Pullback trên một mã: số lần xuất hiện trong ~3 năm, lệnh mô phỏng theo luật thị trường Việt Nam, tín hiệu đang kích hoạt.
+    /// Lịch sử setup Pullback trên một mã: số lần xuất hiện trong tối đa 4 năm, lệnh mô phỏng theo luật thị trường Việt Nam, tín hiệu đang kích hoạt.
     /// Dưới 30 lệnh đã đóng thì không có tỉ lệ thắng và EV. Không có danh sách từng lệnh.
     /// </summary>
     [HttpGet("{symbol}/signal-setups")]

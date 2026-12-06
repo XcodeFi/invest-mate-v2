@@ -23,8 +23,8 @@ public class MarketDataProviderOptions
     /// </summary>
     public string TradingViewBaseUrl { get; set; } = "https://24hmoney.vn";
 
-    /// <summary>Số năm lịch sử ngày xin từ UDF (3 năm ≈ 750 phiên, đủ cho EMA200 có thời gian hội tụ).</summary>
-    public int TradingViewHistoryYears { get; set; } = 3;
+    /// <summary>Số năm lịch sử ngày xin từ UDF (mặc định 5 năm ≈ 1250 phiên; nguồn có thể có ít hơn, giao diện ghi ngày nến đầu). Khoá bộ nhớ đệm và bản lưu không chứa số này, nên đổi cấu hình có hiệu lực từ lần lấy lại kế tiếp (theo ngày Việt Nam / sau 15:10).</summary>
+    public int TradingViewHistoryYears { get; set; } = 5;
 
     /// <summary>Sau một lần UDF lỗi cho một mã, không gọi lại UDF cho mã đó trong chừng này phút (không thử lại theo vòng).</summary>
     public int TradingViewFailureCooldownMinutes { get; set; } = 30;

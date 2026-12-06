@@ -27,8 +27,11 @@ public class GetTechnicalAnalysisQueryHandlerTests
     [Theory]
     [InlineData(24, 24)]
     [InlineData(1, 3)]
-    [InlineData(100, 36)]
-    public async Task Handle_PassesRequestedMonthsClampedToThreeThroughThirtySix(int requested, int expected)
+    [InlineData(36, 36)]
+    [InlineData(60, 60)]
+    [InlineData(61, 60)]
+    [InlineData(100, 60)]
+    public async Task Handle_PassesRequestedMonthsClampedToThreeThroughSixty(int requested, int expected)
     {
         var (handler, service) = Create();
 

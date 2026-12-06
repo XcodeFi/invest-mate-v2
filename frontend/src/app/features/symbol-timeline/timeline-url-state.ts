@@ -2,10 +2,10 @@ import { ParamMap } from '@angular/router';
 import { TA_GROUPS, TaGroup } from '../../shared/indicators/ta-group-layers';
 
 /**
- * Trạng thái của trang Dòng thời gian mã nằm trên URL: `range` (1T/3T/6T/1N), `grp` (nhóm chỉ báo), `focus` (ngày của mục đang chọn)
+ * Trạng thái của trang Dòng thời gian mã nằm trên URL: `range` (1T/3T/6T/1N/3N/5N), `grp` (nhóm chỉ báo), `focus` (ngày của mục đang chọn)
  * và `cmp` (=1: biểu đồ so với VN-Index). Chỉ bốn khoá này; `symbol` và `tradeId` vẫn do logic sẵn có của trang quản lý. Khoá vắng hoặc sai giá trị thì `undefined` (không có ý kiến).
  */
-export const RANGE_BY_KEY: Record<string, number> = { '1T': 1, '3T': 3, '6T': 6, '1N': 12 };
+export const RANGE_BY_KEY: Record<string, number> = { '1T': 1, '3T': 3, '6T': 6, '1N': 12, '3N': 36, '5N': 60 };
 
 export interface TimelineUrlState {
   /** Số tháng. */
@@ -19,7 +19,7 @@ export interface TimelineUrlState {
 
 const GROUP_KEYS = new Set<string>(TA_GROUPS.map(g => g.key));
 
-/** Số tháng → nhãn trên URL (null nếu không phải một trong bốn khoảng). */
+/** Số tháng → nhãn trên URL (null nếu không phải một trong sáu khoảng). */
 export function rangeKey(months: number): string | null {
   return Object.keys(RANGE_BY_KEY).find(k => RANGE_BY_KEY[k] === months) ?? null;
 }

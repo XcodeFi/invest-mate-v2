@@ -72,6 +72,13 @@ describe('SymbolTimelineComponent — tour hướng dẫn', () => {
     for (const step of TOURS['symbol-timeline'].steps) expect(visible(step.anchor)).withContext(step.anchor).toBeTrue();
     expect(visible(TOURS['symbol-timeline'].readyAnchor!)).toBeTrue();
     expect(host.querySelectorAll('app-tour-button').length).toBe(1);
+
+    // Sáu nút khoảng (1T..5N) phải nằm gọn trong 400px, không tràn ngang.
+    const range = host.querySelector(`[data-tour="${TOUR_ANCHORS.symbolTimeline.range}"]`) as HTMLElement;
+    expect(range.querySelectorAll('button').length).toBe(6);
+    expect(range.scrollWidth).withContext('hàng nút khoảng tràn ngang').toBeLessThanOrEqual(range.clientWidth);
+    // Bề rộng riêng của hàng nút phải vừa khung 400px trừ lề trang (px-4 mỗi bên): đủ chỗ dù trang xuống dòng thành một cột.
+    expect(range.getBoundingClientRect().width).toBeLessThanOrEqual(400 - 32);
   });
 
   it('VN-Index: khoảng thời gian, nhóm chỉ báo và biểu đồ hiện; nút so sánh và thẻ so sánh không có, nên tour bỏ qua hai bước đó', () => {

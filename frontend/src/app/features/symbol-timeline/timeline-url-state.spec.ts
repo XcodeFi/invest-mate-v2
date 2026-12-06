@@ -4,7 +4,10 @@ import { buildTimelineQuery, parseTimelineQuery, RANGE_BY_KEY, rangeKey } from '
 describe('timeline URL state', () => {
   const parse = (q: Record<string, string>) => parseTimelineQuery(convertToParamMap(q));
 
-  it('range: reads the four labels and nothing else', () => {
+  it('range: reads the six labels (3N = 36, 5N = 60 months) and nothing else', () => {
+    expect(parse({ range: '3N' }).range).toBe(36);
+    expect(parse({ range: '5N' }).range).toBe(60);
+    expect(parse({ range: '4N' }).range).toBeUndefined();
     expect(parse({ range: '1T' }).range).toBe(1);
     expect(parse({ range: '3T' }).range).toBe(3);
     expect(parse({ range: '6T' }).range).toBe(6);
@@ -41,7 +44,7 @@ describe('timeline URL state', () => {
   });
 
   it('rangeKey is the inverse of the parse table', () => {
-    [1, 3, 6, 12].forEach(m => expect(RANGE_BY_KEY[rangeKey(m)!]).toBe(m));
+    [1, 3, 6, 12, 36, 60].forEach(m => expect(RANGE_BY_KEY[rangeKey(m)!]).toBe(m));
     expect(rangeKey(2)).toBeNull();
   });
 

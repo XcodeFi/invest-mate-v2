@@ -2,6 +2,21 @@
 
 ---
 
+## [v2.154.0] — 2026-12-06 · Dòng thời gian mã: thêm khoảng 3N và 5N, lịch sử giá xin 5 năm
+
+### Thêm mới
+
+- Hai nút khoảng **3N** (3 năm) và **5N** (5 năm) trên trang Dòng thời gian mã, nhớ trong địa chỉ trang (`range=3N` / `5N`). Dòng thời gian (nhật ký, giao dịch, sự kiện) tải cho đúng khoảng đó.
+- Khoảng xem bắt đầu trước nến đầu của nguồn thì trang ghi **"Nguồn chỉ có dữ liệu từ dd/mm/yyyy"**, không để bạn tưởng đã xem đủ 3 hay 5 năm.
+
+### Thay đổi
+
+- Lịch sử giá ngày xin từ nguồn nay là **5 năm** (trước là 3). Trần `months` của hai API phân tích kỹ thuật nâng từ 36 lên 60 tháng. Bản lưu cũ 3 năm tự làm mới theo ngày Việt Nam; khi nguồn gặp sự cố, bản 3 năm cũ vẫn có thể được phục vụ và ghi chú nến đầu nói đúng điều đó.
+- **Tỉ lệ nền tín hiệu đổi một lần.** Bài đếm theo mã vốn xin 4 năm nhưng nguồn chỉ cho 3 năm; nay nguồn cho nhiều hơn nên bài đếm có đủ 4 năm, và tỉ lệ nền VN30 được giới hạn đúng 4 năm gần nhất (cùng khoảng với bài đếm theo mã). Dòng đếm đổi thành "trong tối đa 4 năm".
+- Chỉ báo trên trang Dòng thời gian tính từ chuỗi 60 tháng (trước là 36), nên có thể lệch rất nhỏ so với trang Phân tích thị trường và công cụ MCP (vẫn 36 tháng): ảnh hưởng của điểm bắt đầu với EMA200 chỉ còn khoảng 0,4%.
+
+---
+
 ## [v2.153.0] — 2026-12-06 · Hướng dẫn trang và bài học cho "So với VN-Index"
 
 ### Thêm mới

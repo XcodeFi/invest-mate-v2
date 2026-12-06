@@ -25,6 +25,6 @@ public class GetTechnicalAnalysisQueryHandler : IRequestHandler<GetTechnicalAnal
 
     public async Task<TechnicalAnalysisResult> Handle(GetTechnicalAnalysisQuery request, CancellationToken ct)
     {
-        return await _technicalService.AnalyzeAsync(request.Symbol.ToUpperInvariant().Trim(), Math.Clamp(request.Months, 3, 36), ct);
+        return await _technicalService.AnalyzeAsync(request.Symbol.ToUpperInvariant().Trim(), Math.Clamp(request.Months, 3, 60), ct);
     }
 }
