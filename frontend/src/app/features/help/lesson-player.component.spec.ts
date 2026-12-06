@@ -379,6 +379,15 @@ describe('startTourWhenReady', () => {
       }, 700);
     });
 
+    it('điểm lắng tính từ lần số mỏ neo hiện tăng cuối, không phải từ lúc bắt đầu chờ', (done) => {
+      const tours = fakeTours();
+      const offs = [showAnchor('trade-plan', 0)];
+      setTimeout(() => offs.push(showAnchor('trade-plan', 1)), 150);
+      startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 2000, settleMs: 200 });
+      setTimeout(() => expect(tours.start).not.toHaveBeenCalled(), 300);
+      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); offs.forEach(o => o()); done(); }, 650);
+    });
+
     it('rời trang trong lúc đang chờ mỏ neo còn lại: không start', (done) => {
       const tours = fakeTours();
       let onPage = true;
