@@ -37,13 +37,13 @@
 - Create `Application/InvestmentTree/` : `InvestmentTreeDto.cs`, `TreeCalendar.cs`, `TreeFruit.cs`, `VnIndexMonth.cs`, `TreeSuggestionPicker.cs`, `GetInvestmentTreeQuery.cs`.
 - Create `Api/Controllers/InvestmentTreeController.cs`, `Api/Mcp/InvestmentTreeTools.cs`; register nothing new in DI (MediatR + tool scan are automatic).
 - Tests under `tests/InvestmentApp.{Application,Infrastructure,Api}.Tests/`.
-- Docs: `docs/adr/0031-position-builder-realized-events.md`, `docs/business-domain.md`, `docs/features.md`, `docs/architecture.md`, `AI-Agent` doc only if drift test demands, `frontend/src/assets/CHANGELOG.md`.
+- Docs: `docs/adr/0032-position-builder-realized-events.md`, `docs/business-domain.md`, `docs/features.md`, `docs/architecture.md`, `AI-Agent` doc only if drift test demands, `frontend/src/assets/CHANGELOG.md`.
 
 ---
 
 ### Task 1: Realized events from `PositionBuilder`
 
-**Files:** Modify `src/InvestmentApp.Application/Common/PositionBuilder.cs`; Test `tests/InvestmentApp.Application.Tests/Common/PositionBuilderRealizedEventsTests.cs`; Create ADR 0031.
+**Files:** Modify `src/InvestmentApp.Application/Common/PositionBuilder.cs`; Test `tests/InvestmentApp.Application.Tests/Common/PositionBuilderRealizedEventsTests.cs`; Create ADR 0032.
 
 **Interfaces:**
 - Produces: `public sealed record RealizedEvent(string TradeId, string PortfolioId, string Symbol, DateTime Date, decimal RealizedPnL);`
@@ -55,7 +55,7 @@
 - [ ] **Step 2:** `dotnet test tests/InvestmentApp.Application.Tests --filter PositionBuilderRealizedEventsTests` → compile FAIL (types missing).
 - [ ] **Step 3:** Implement: move the body into `BuildWithEvents`, append `new RealizedEvent(trade.Id, trade.PortfolioId, trade.Symbol upper? (keep trade.Symbol as the state key does), e.Date, delta)` where `delta` is the exact value added to `s.RealizedPnL` in the sell branch (compute once, add to both).
 - [ ] **Step 4:** Run the new tests plus all `PositionBuilder*` and `PnL*` tests in Application + Infrastructure → PASS.
-- [ ] **Step 5:** Write ADR 0031 (short: contract gains events, `Build` unchanged, one cost-basis code path). Commit `feat(cây đầu tư): PositionBuilder phát sự kiện lãi/lỗ đã chốt theo từng lệnh bán`.
+- [ ] **Step 5:** Write ADR 0032 (short: contract gains events, `Build` unchanged, one cost-basis code path). Commit `feat(cây đầu tư): PositionBuilder phát sự kiện lãi/lỗ đã chốt theo từng lệnh bán`.
 
 ### Task 2: Windowed household TWR
 

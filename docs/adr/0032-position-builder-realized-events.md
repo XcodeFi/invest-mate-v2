@@ -1,4 +1,4 @@
-# ADR-0031 — PositionBuilder phát thêm sự kiện lãi/lỗ đã chốt theo từng lệnh bán
+# ADR-0032 — PositionBuilder phát thêm sự kiện lãi/lỗ đã chốt theo từng lệnh bán
 
 - **Status:** Accepted
 - **Date:** 2026-12-06

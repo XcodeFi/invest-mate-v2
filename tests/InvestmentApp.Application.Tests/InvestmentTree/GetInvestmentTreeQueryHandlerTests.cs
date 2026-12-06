@@ -329,6 +329,20 @@ public class GetInvestmentTreeQueryHandlerTests
     }
 
     [Fact]
+    public async Task Branches_IgnoreAnotherUsersTradeLinkedById_EvenWhenItExistsInTheRepository()
+    {
+        var foreign = new Trade("p-other", "HPG", TradeType.BUY, 100, 10, tradeDate: new DateTime(2026, 3, 1));
+        _trades.Setup(r => r.GetByPortfolioIdAsync("p-other", It.IsAny<CancellationToken>())).ReturnsAsync(new List<Trade> { foreign });
+        _trades.Setup(r => r.GetByIdAsync(foreign.Id, It.IsAny<CancellationToken>())).ReturnsAsync(foreign);
+        var plan = Plan("HPG", TradePlanStatus.Executed, tradeId: foreign.Id);
+        foreign.LinkTradePlan(plan.Id);
+        _planList = new List<TradePlan> { plan };
+
+        (await Run()).Branches.Should().Be(0);
+        _trades.Verify(r => r.GetByPortfolioIdAsync("p-other", It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Branches_CountPlanLinkedByTradePlanId()
     {
         var t = AddTrade("HPG", TradeType.BUY, 100, 10, new DateTime(2026, 3, 1));

@@ -1933,7 +1933,7 @@ Chỉ giao diện, dựa trên hai endpoint đã có ở PR-A (`GET /market/inde
 - **Ô VN-Index ở đầu `/market-data` (`VnIndexPanelComponent`):** nhãn trạng thái (thuận / nghịch / đi ngang) kèm quy tắc cố định và dòng "số liệu tới phiên dd/mm" của bối cảnh thị trường, đường mini giá đóng cửa 60 phiên (SVG, `sparklinePoints`), và các số: đóng cửa, MA20, MA50, 20 phiên, cách đỉnh 50 phiên; số nào vắng in "—", không in 0. Thiếu dữ liệu thì đóng: nêu lý do, không số, không đường, không màu trạng thái. Đường dẫn "Xem chi tiết VN-Index" sang `/symbol-timeline/VNINDEX`.
 - Không có route, bảng hay công cụ MCP mới (đã có `get_vnindex_overview` từ PR-A).
 
-## Cây đầu tư, phần backend (FIFO #31 PR-1, 2026-12-06, ADR-0031)
+## Cây đầu tư, phần backend (FIFO #31 PR-1, 2026-12-06, ADR-0032)
 
 Chỉ backend; tranh cây, trang `/investment-tree`, thẻ trên trang chủ, hướng dẫn và tour là PR-2. Thiết kế: `docs/superpowers/specs/2026-12-06-investment-tree-design.md`. Không có dữ liệu mới, không ghi DB, không job mới, không khuyên mua bán.
 
@@ -1941,5 +1941,5 @@ Chỉ backend; tranh cây, trang `/investment-tree`, thẻ trên trang chủ, h�
 - **Lá, rễ, cành, trái:** điểm kỷ luật 90 ngày, số ngày thói quen hoàn thành trong 14 ngày (tối đa 14); rễ = bài học đã học + review kế hoạch + review lỗ; cành = kế hoạch Executed/Reviewed có lệnh MUA đầu tiên trong 12 tháng (theo ngày lệnh, không theo `ExecutedAt`); trái ngọt/trái rụng = lệnh bán lãi/lỗ đã chốt (đã gồm phí, thuế, không gồm cổ tức) theo tháng/quý/năm lịch VN; trái xanh = vị thế đang lãi.
 - **Cắt lỗ bị bỏ qua:** mục `StopLossHit` mức Critical của hàng đợi quyết định → `BreachedSymbols`, dòng chữ thời tiết bị ẩn (bầu trời vẫn theo thị trường), gợi ý đầu tiên là xử lý cắt lỗ.
 - **Một gợi ý duy nhất** theo thứ tự cố định: cắt lỗ → nhận xét lệnh đã đóng → review kế hoạch quá hạn → thói quen hôm nay → bài học tiếp theo → "Cây đang ổn".
-- **Phần nền:** `PositionBuilder.BuildWithEvents` (sự kiện bán, ADR-0031) và `ICashFlowAdjustedReturnService.GetHouseholdReturnForWindowAsync` (TWR theo cửa sổ, dùng chung vòng lặp với TWR hộ gia đình toàn kỳ).
+- **Phần nền:** `PositionBuilder.BuildWithEvents` (sự kiện bán, ADR-0032) và `ICashFlowAdjustedReturnService.GetHouseholdReturnForWindowAsync` (TWR theo cửa sổ, dùng chung vòng lặp với TWR hộ gia đình toàn kỳ).
 - Phần trăm theo đơn vị phần trăm (−8,0 = −8%). Một nguồn lỗi thì kênh đó null/0 và phần còn lại vẫn trả (không 500).
