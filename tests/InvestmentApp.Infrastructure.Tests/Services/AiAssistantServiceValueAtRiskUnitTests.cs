@@ -27,7 +27,7 @@ public class AiAssistantServiceValueAtRiskUnitTests
             new Mock<IAiSettingsRepository>().Object,
             new Mock<IAiKeyEncryptionService>().Object,
             new Mock<IAiChatServiceFactory>().Object,
-            new Mock<ITradeJournalRepository>().Object,
+            new Mock<IJournalEntryRepository>().Object,
             new Mock<ITradeRepository>().Object,
             portfolios.Object,
             new Mock<IPnLService>().Object,

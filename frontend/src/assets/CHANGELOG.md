@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.158.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
+## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
 
 ### Thay đổi
 
@@ -14,6 +14,20 @@
 ### Sửa lỗi
 
 - Bán từ vị thế có kế hoạch không còn bị "thả" khỏi kế hoạch một cách im lặng.
+---
+
+## [v2.158.0] — 2026-12-06 · Nhật ký chỉ còn một nguồn, cảm xúc dùng một danh sách
+
+### Thay đổi
+
+- Trang **Nhật ký** là danh sách xuyên mã: lọc theo mã, loại, danh mục; tạo mục ngay trên trang (mã, loại, tiêu đề, nội dung, cảm xúc, tự tin, danh mục, tag). Nhật ký ghi theo từng lệnh ở phiên bản trước hiện ở khối **Nhật ký cũ** cuối trang, chỉ để xem, sẽ được chuyển sang danh sách mới.
+- **Cảm xúc** chỉ nhận bảy giá trị: Tự tin, Bình tĩnh, Hào hứng, Lo lắng, Sợ hãi, Tham lam, FOMO. Giá trị tiếng Anh cũ (Fearful, Confident...) được đổi sang giá trị tiếng Việt khi lưu; giá trị khác bị từ chối. Nhờ vậy phát hiện mẫu hành vi (vào lệnh vì FOMO, bán vội vì sợ hãi) đếm đủ.
+- **Wizard Giao dịch, bước 5:** không còn tự ghi nhật ký mặc định "Bình tĩnh / 5". Chỉ tạo nhật ký (loại Trước giao dịch) khi bạn điền ít nhất một ô rồi bấm Lưu; để trống thì không có nhật ký.
+- **AI Phân tích nhật ký** đọc nhật ký mới (20 mục gần nhất); trung bình tự tin và đánh giá chỉ tính các mục có ghi.
+
+### Dành cho agent (MCP)
+
+- Thêm tool `list_journal_entries` (xuyên mã, from/to tuỳ chọn). `create_journal` và `update_journal` được đánh dấu DEPRECATED, dùng `create_journal_entry` / `update_journal_entry`. Tham số `emotionalState` liệt kê bảy giá trị hợp lệ.
 
 ---
 

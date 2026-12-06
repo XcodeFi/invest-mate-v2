@@ -1,6 +1,7 @@
 using InvestmentApp.Application.JournalEntries.Commands.CreateJournalEntry;
 using InvestmentApp.Application.JournalEntries.Commands.UpdateJournalEntry;
 using InvestmentApp.Application.JournalEntries.Commands.DeleteJournalEntry;
+using InvestmentApp.Application.JournalEntries.Queries.GetAllJournalEntries;
 using InvestmentApp.Application.JournalEntries.Queries.GetJournalEntriesBySymbol;
 using InvestmentApp.Application.Journals.Queries.GetTradesPendingReview;
 using MediatR;
@@ -68,6 +69,15 @@ public class JournalEntriesController : ControllerBase
             PortfolioId = portfolioId
         };
         var result = await _mediator.Send(query);
+        return Ok(result);
+    }
+
+    /// <summary>Nhật ký xuyên mã của người dùng (trang Nhật ký). Theo mã: <c>GET ?symbol=</c>.</summary>
+    [HttpGet("all")]
+    [ProducesResponseType(typeof(List<JournalEntryDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAllJournalEntries([FromQuery] DateTime? from, [FromQuery] DateTime? to)
+    {
+        var result = await _mediator.Send(new GetAllJournalEntriesQuery { UserId = GetUserId(), From = from, To = to });
         return Ok(result);
     }
 

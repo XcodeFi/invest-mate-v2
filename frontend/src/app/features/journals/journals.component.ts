@@ -2,211 +2,212 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { JournalService, TradeJournal, CreateJournalRequest, UpdateJournalRequest } from '../../core/services/journal.service';
-import { PortfolioService, PortfolioSummary, TradeResponseItem } from '../../core/services/portfolio.service';
-import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
+import { JournalEntryService, JournalEntry, CreateJournalEntryRequest } from '../../core/services/journal-entry.service';
+import { JournalService, TradeJournal } from '../../core/services/journal.service';
+import { PortfolioService, PortfolioSummary } from '../../core/services/portfolio.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
+import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directive';
+import { UppercaseDirective } from '../../shared/directives/uppercase.directive';
+import { JOURNAL_EMOTIONS, journalEmotionLabel, normalizeJournalEmotion } from '../../shared/constants/journal-emotions';
 
+const ENTRY_TYPES: { value: string; label: string }[] = [
+  { value: 'Observation', label: 'Quan sát' },
+  { value: 'PreTrade', label: 'Trước giao dịch' },
+  { value: 'DuringTrade', label: 'Đang nắm giữ' },
+  { value: 'PostTrade', label: 'Sau giao dịch' },
+  { value: 'Review', label: 'Tổng kết' }
+];
+
+interface JournalForm {
+  symbol: string;
+  entryType: string;
+  title: string;
+  content: string;
+  emotionalState: string;
+  confidenceLevel: number | null;
+  portfolioId: string;
+  tagsInput: string;
+}
+
+const emptyForm = (): JournalForm => ({
+  symbol: '', entryType: 'Observation', title: '', content: '',
+  emotionalState: '', confidenceLevel: null, portfolioId: '', tagsInput: ''
+});
+
+/**
+ * Trang Nhật ký: danh sách XUYÊN MÃ trên JournalEntry (nguồn nhật ký duy nhất, ADR-0031).
+ * Nhật ký TradeJournal cũ chỉ hiện chỉ-đọc ở cuối trang cho tới khi được chuyển sang nguồn mới.
+ */
 @Component({
   selector: 'app-journals',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, AiChatPanelComponent, VndCurrencyPipe],
+  imports: [CommonModule, FormsModule, RouterModule, AiChatPanelComponent, SymbolLinkDirective, UppercaseDirective],
   template: `
     <div class="container mx-auto px-4 py-6">
-      <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Nhật ký Giao dịch</h1>
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">Nhật ký</h1>
         <div class="flex items-center gap-2">
-        <button (click)="showAiPanel = true"
-          class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg px-3 py-1.5 transition-colors flex items-center gap-1">
-          🤖 AI Phân tích
-        </button>
-        <button (click)="showCreateForm = !showCreateForm"
-          class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
-          {{ showCreateForm ? 'Đóng' : '+ Tạo nhật ký' }}
-        </button>
+          <button (click)="showAiPanel = true"
+            class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg px-3 py-1.5 transition-colors flex items-center gap-1">
+            🤖 AI Phân tích
+          </button>
+          <button (click)="showCreateForm = !showCreateForm"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+            {{ showCreateForm ? 'Đóng' : '+ Tạo nhật ký' }}
+          </button>
         </div>
       </div>
 
-      <!-- Portfolio Filter -->
+      <!-- Bộ lọc -->
       <div class="bg-white rounded-lg shadow p-4 mb-6">
         <div class="flex flex-wrap items-center gap-4">
-          <label class="text-sm font-medium text-gray-700">Lọc theo danh mục:</label>
-          <select [(ngModel)]="selectedPortfolioId" (ngModelChange)="loadJournals()"
-            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 min-w-[200px]">
-            <option value="">Tất cả danh mục</option>
-            <option *ngFor="let p of portfolios" [value]="p.id">{{ p.name }}</option>
-          </select>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Mã</label>
+            <input [(ngModel)]="filterSymbol" appUppercase type="text" placeholder="Tất cả mã"
+              class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 w-32" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Loại</label>
+            <select [(ngModel)]="filterType"
+              class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+              <option value="">Tất cả loại</option>
+              <option *ngFor="let t of entryTypes" [value]="t.value">{{ t.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Danh mục</label>
+            <select [(ngModel)]="selectedPortfolioId" (ngModelChange)="loadLegacy()"
+              class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 min-w-[180px]">
+              <option value="">Tất cả danh mục</option>
+              <option *ngFor="let p of portfolios" [value]="p.id">{{ p.name }}</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <!-- Create Form -->
+      <!-- Form tạo -->
       <div *ngIf="showCreateForm" class="bg-white rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold mb-4">Tạo nhật ký mới</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Danh mục *</label>
-            <select [(ngModel)]="newJournal.portfolioId" (ngModelChange)="onPortfolioChangeForTrades()"
+            <label class="block text-sm font-medium text-gray-700 mb-1">Mã chứng khoán *</label>
+            <input [(ngModel)]="form.symbol" name="symbol" appUppercase type="text" placeholder="VD: FPT"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Loại</label>
+            <select [(ngModel)]="form.entryType" name="entryType"
               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-              <option value="">-- Chọn danh mục --</option>
+              <option *ngFor="let t of entryTypes" [value]="t.value">{{ t.label }}</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tiêu đề *</label>
+            <input [(ngModel)]="form.title" name="title" type="text" placeholder="Ghi chú ngắn gọn"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nội dung</label>
+            <textarea [(ngModel)]="form.content" name="content" rows="4"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              placeholder="Lý do, thiết lập kỹ thuật, bài học..."></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Trạng thái cảm xúc</label>
+            <select [(ngModel)]="form.emotionalState" name="emotion"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+              <option value="">-- Không ghi --</option>
+              <option *ngFor="let e of emotions" [value]="e.value">{{ e.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Mức tự tin (1-10)</label>
+            <input [(ngModel)]="form.confidenceLevel" name="confidence" type="number" min="1" max="10" placeholder="Để trống nếu không ghi"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Danh mục (tuỳ chọn)</label>
+            <select [(ngModel)]="form.portfolioId" name="portfolioId"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+              <option value="">-- Không gắn danh mục --</option>
               <option *ngFor="let p of portfolios" [value]="p.id">{{ p.name }}</option>
             </select>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Giao dịch *</label>
-            <select [(ngModel)]="newJournal.tradeId"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              [disabled]="!newJournal.portfolioId">
-              <option value="">{{ !newJournal.portfolioId ? '-- Chọn danh mục trước --' : (tradesLoading ? 'Đang tải...' : '-- Chọn giao dịch --') }}</option>
-              <option *ngFor="let t of portfolioTrades" [value]="t.id">{{ t.symbol }} · {{ t.tradeType === 'Buy' ? 'MUA' : 'BÁN' }} · {{ t.quantity }} CP · {{ t.price | vndCurrency }} · {{ t.tradeDate | date:'dd/MM/yy' }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Lý do vào lệnh</label>
-            <textarea [(ngModel)]="newJournal.entryReason" rows="2"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="Tại sao quyết định vào lệnh?"></textarea>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Bối cảnh thị trường</label>
-            <textarea [(ngModel)]="newJournal.marketContext" rows="2"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="Tình hình thị trường lúc vào lệnh?"></textarea>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Setup kỹ thuật <sup class="text-violet-400 font-bold">1</sup></label>
-            <textarea [(ngModel)]="newJournal.technicalSetup" rows="2"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="RSI, MACD, support/resistance..."></textarea>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Trạng thái cảm xúc <sup class="text-pink-400 font-bold">2</sup></label>
-            <select [(ngModel)]="newJournal.emotionalState"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-              <option value="">-- Chọn --</option>
-              <option value="Confident">Tự tin</option>
-              <option value="Fearful">Sợ hãi</option>
-              <option value="Greedy">Tham lam</option>
-              <option value="FOMO">FOMO</option>
-              <option value="Calm">Bình tĩnh</option>
-              <option value="Anxious">Lo lắng</option>
-              <option value="Excited">Hào hứng</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Mức tự tin (1-10) <sup class="text-amber-400 font-bold">3</sup></label>
-            <input [(ngModel)]="newJournal.confidenceLevel" type="number" min="1" max="10"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Đánh giá (0-5)</label>
-            <input [(ngModel)]="newJournal.rating" type="number" min="0" max="5"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Đánh giá sau giao dịch <sup class="text-blue-400 font-bold">4</sup></label>
-            <textarea [(ngModel)]="newJournal.postTradeReview" rows="2"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="Kết quả giao dịch..."></textarea>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Bài học rút ra</label>
-            <textarea [(ngModel)]="newJournal.lessonsLearned" rows="2"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="Bài học gì từ giao dịch này?"></textarea>
-          </div>
-          <div class="md:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-            <input [(ngModel)]="tagsInput" type="text"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="Nhập tags phân cách bằng dấu phẩy (VD: breakout, trending, high-risk)">
+            <input [(ngModel)]="form.tagsInput" name="tags" type="text" placeholder="Phân cách bằng dấu phẩy (VD: breakout, rủi ro cao)"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>
-        <!-- Glossary -->
-        <div class="mt-4 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-500 space-y-1">
-          <div><sup class="text-violet-400 font-bold">1</sup> <strong>Setup kỹ thuật (Technical Setup):</strong> Các tín hiệu phân tích kỹ thuật đã nhận diện trước khi vào lệnh: mô hình nến, đường MA, RSI, MACD, vùng hỗ trợ/kháng cự, Bollinger Bands…</div>
-          <div><sup class="text-pink-400 font-bold">2</sup> <strong>Trạng thái cảm xúc:</strong> Ghi nhận tâm lý lúc vào lệnh để phân tích sau. <strong>FOMO</strong> (Fear Of Missing Out) = sợ bỏ lỡ cơ hội, vào lệnh khi giá đã chạy xa mà không theo kế hoạch.</div>
-          <div><sup class="text-amber-400 font-bold">3</sup> <strong>Mức tự tin (Confidence):</strong> Thang điểm 1–10 đánh giá độ chắc chắn của tín hiệu. Điểm thấp (&lt;5) = tín hiệu yếu, nên giảm size hoặc bỏ qua lệnh.</div>
-          <div><sup class="text-blue-400 font-bold">4</sup> <strong>Đánh giá sau giao dịch (Post-trade Review):</strong> Ghi lại kết quả thực tế so với kế hoạch: lệnh đúng/sai chiến lược, cảm xúc có ảnh hưởng không, rút kinh nghiệm gì.</div>
-        </div>
-
+        <p class="mt-3 text-xs text-gray-500">
+          Gắn nhật ký với một lệnh hoặc kế hoạch cụ thể: tạo từ trang Giao dịch / Kế hoạch / Wizard. Ở đây là ghi chú theo mã.
+        </p>
         <div class="mt-4 flex justify-end gap-2">
           <button (click)="showCreateForm = false"
             class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Hủy</button>
-          <button (click)="createJournal()"
-            [disabled]="!newJournal.tradeId || !newJournal.portfolioId"
+          <button (click)="createEntry()" [disabled]="!canCreate"
             class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50">
             Tạo nhật ký
           </button>
         </div>
       </div>
 
-      <!-- Journal List -->
+      <!-- Danh sách -->
       <div class="bg-white rounded-lg shadow">
         <div class="p-4">
           <div *ngIf="loading" class="text-center py-8 text-gray-500">Đang tải...</div>
-          <div *ngIf="!loading && journals.length === 0" class="text-center py-8 text-gray-500">
-            Chưa có nhật ký giao dịch nào.
+          <div *ngIf="!loading && visibleEntries.length === 0" class="text-center py-8 text-gray-500">
+            {{ entries.length === 0 ? 'Chưa có nhật ký nào.' : 'Không có nhật ký khớp bộ lọc.' }}
           </div>
           <div class="space-y-4">
-            <div *ngFor="let j of journals" class="border rounded-lg p-4 hover:shadow-md transition">
-              <div class="flex justify-between items-start">
-                <div class="flex-1">
-                  <div class="flex items-center gap-3 mb-2">
-                    <span class="text-sm font-mono bg-gray-100 px-2 py-0.5 rounded">Trade: {{ j.tradeId | slice:0:8 }}...</span>
+            <div *ngFor="let j of visibleEntries" class="border rounded-lg p-4 hover:shadow-md transition" data-test="journal-entry">
+              <div class="flex justify-between items-start gap-3">
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span [appSymbolLink]="j.symbol" class="text-sm font-bold text-blue-600">{{ j.symbol }}</span>
+                    <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-700">{{ typeLabel(j.entryType) }}</span>
+                    <span *ngIf="j.emotionalState" class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700">{{ emotionLabel(j.emotionalState) }}</span>
+                    <span *ngIf="j.confidenceLevel" class="px-2 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-700">Tự tin: {{ j.confidenceLevel }}/10</span>
                     <a *ngIf="j.tradePlanId" [routerLink]="['/trade-plan']" [queryParams]="{ loadPlan: j.tradePlanId }"
-                      class="px-2 py-0.5 text-xs rounded-full bg-violet-100 text-violet-700 hover:bg-violet-200 transition-colors">
-                      KH
-                    </a>
-                    <div class="flex">
-                      <span *ngFor="let star of [1,2,3,4,5]"
-                        class="text-lg" [class.text-yellow-400]="star <= j.rating" [class.text-gray-300]="star > j.rating">★</span>
-                    </div>
-                    <span *ngIf="j.confidenceLevel"
-                      class="px-2 py-0.5 text-xs rounded-full"
-                      [class.bg-green-100]="j.confidenceLevel >= 7" [class.text-green-700]="j.confidenceLevel >= 7"
-                      [class.bg-yellow-100]="j.confidenceLevel >= 4 && j.confidenceLevel < 7" [class.text-yellow-700]="j.confidenceLevel >= 4 && j.confidenceLevel < 7"
-                      [class.bg-red-100]="j.confidenceLevel < 4" [class.text-red-700]="j.confidenceLevel < 4">
-                      Tin cậy: {{ j.confidenceLevel }}/10
-                    </span>
-                    <span *ngIf="j.emotionalState"
-                      class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700">
-                      {{ getEmotionLabel(j.emotionalState) }}
-                    </span>
+                      class="px-2 py-0.5 text-xs rounded-full bg-violet-100 text-violet-700 hover:bg-violet-200 transition-colors">KH</a>
                   </div>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                    <div *ngIf="j.entryReason">
-                      <span class="font-medium text-gray-700">Lý do vào lệnh:</span>
-                      <p class="text-gray-600">{{ j.entryReason }}</p>
-                    </div>
-                    <div *ngIf="j.marketContext">
-                      <span class="font-medium text-gray-700">Bối cảnh thị trường:</span>
-                      <p class="text-gray-600">{{ j.marketContext }}</p>
-                    </div>
-                    <div *ngIf="j.technicalSetup">
-                      <span class="font-medium text-gray-700">Setup kỹ thuật:</span>
-                      <p class="text-gray-600">{{ j.technicalSetup }}</p>
-                    </div>
-                    <div *ngIf="j.postTradeReview">
-                      <span class="font-medium text-gray-700">Đánh giá sau GD:</span>
-                      <p class="text-gray-600">{{ j.postTradeReview }}</p>
-                    </div>
-                    <div *ngIf="j.lessonsLearned" class="md:col-span-2">
-                      <span class="font-medium text-gray-700">Bài học:</span>
-                      <p class="text-gray-600">{{ j.lessonsLearned }}</p>
-                    </div>
-                  </div>
+                  <div class="font-medium text-gray-800 break-words">{{ j.title }}</div>
+                  <p *ngIf="j.content" class="text-sm text-gray-600 mt-1 whitespace-pre-line break-words">{{ j.content }}</p>
+                  <p *ngIf="j.marketContext" class="text-sm text-gray-500 mt-1 break-words"><span class="font-medium">Bối cảnh:</span> {{ j.marketContext }}</p>
                   <div *ngIf="j.tags && j.tags.length > 0" class="mt-2 flex flex-wrap gap-1">
-                    <span *ngFor="let tag of j.tags"
-                      class="px-2 py-0.5 text-xs bg-indigo-100 text-indigo-700 rounded-full">#{{ tag }}</span>
+                    <span *ngFor="let tag of j.tags" class="px-2 py-0.5 text-xs bg-indigo-100 text-indigo-700 rounded-full">#{{ tag }}</span>
                   </div>
-                  <div class="text-xs text-gray-400 mt-2">{{ j.createdAt | date:'dd/MM/yyyy HH:mm' }}</div>
+                  <div class="text-xs text-gray-400 mt-2">{{ j.timestamp | date:'dd/MM/yyyy HH:mm' }}</div>
                 </div>
-                <div class="flex gap-2 ml-4">
-                  <button (click)="deleteJournal(j)"
-                    class="px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 transition">Xóa</button>
-                </div>
+                <button *ngIf="j.entryType !== 'Decision'" (click)="deleteEntry(j)"
+                  class="px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 transition shrink-0">Xóa</button>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nhật ký cũ (TradeJournal): chỉ đọc -->
+      <div *ngIf="legacy.length > 0" class="bg-white rounded-lg shadow mt-6" data-test="legacy-journals">
+        <div class="p-4">
+          <h2 class="text-lg font-semibold text-gray-800">Nhật ký cũ ({{ legacy.length }})</h2>
+          <p class="text-sm text-gray-500 mb-3">
+            Ghi theo từng lệnh ở phiên bản trước. Chỉ xem, sẽ được chuyển sang nhật ký mới; từ nay nhật ký mới nằm ở danh sách phía trên.
+          </p>
+          <div class="space-y-3">
+            <div *ngFor="let l of legacy" class="border rounded-lg p-3 text-sm bg-gray-50">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 text-xs rounded-full bg-gray-200 text-gray-700">Nhật ký cũ</span>
+                <span *ngIf="l.emotionalState" class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700">{{ emotionLabel(l.emotionalState) }}</span>
+                <span *ngIf="l.confidenceLevel" class="text-xs text-gray-500">Tự tin: {{ l.confidenceLevel }}/10</span>
+                <span *ngIf="l.rating" class="text-xs text-gray-500">Đánh giá: {{ l.rating }}/5</span>
+                <span class="text-xs text-gray-400">{{ l.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+              <p *ngIf="l.entryReason" class="text-gray-700 break-words"><span class="font-medium">Lý do vào lệnh:</span> {{ l.entryReason }}</p>
+              <p *ngIf="l.technicalSetup" class="text-gray-700 break-words"><span class="font-medium">Thiết lập kỹ thuật:</span> {{ l.technicalSetup }}</p>
+              <p *ngIf="l.postTradeReview" class="text-gray-700 break-words"><span class="font-medium">Nhìn lại sau lệnh:</span> {{ l.postTradeReview }}</p>
+              <p *ngIf="l.lessonsLearned" class="text-gray-700 break-words"><span class="font-medium">Bài học:</span> {{ l.lessonsLearned }}</p>
             </div>
           </div>
         </div>
@@ -216,55 +217,55 @@ import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-c
   `
 })
 export class JournalsComponent implements OnInit {
-  journals: TradeJournal[] = [];
+  entries: JournalEntry[] = [];
+  legacy: TradeJournal[] = [];
   portfolios: PortfolioSummary[] = [];
-  portfolioTrades: TradeResponseItem[] = [];
-  tradesLoading = false;
+
+  filterSymbol = '';
+  filterType = '';
   selectedPortfolioId = '';
+
   loading = false;
   showCreateForm = false;
   showAiPanel = false;
-  tagsInput = '';
+  form: JournalForm = emptyForm();
 
-  newJournal: CreateJournalRequest = {
-    tradeId: '',
-    portfolioId: '',
-    entryReason: '',
-    marketContext: '',
-    technicalSetup: '',
-    emotionalState: '',
-    confidenceLevel: 5,
-    postTradeReview: '',
-    lessonsLearned: '',
-    rating: 3,
-    tags: []
-  };
+  readonly entryTypes = ENTRY_TYPES;
+  readonly emotions = JOURNAL_EMOTIONS;
 
   constructor(
-    private journalService: JournalService,
+    private journalEntryService: JournalEntryService,
+    private legacyJournalService: JournalService,
     private portfolioService: PortfolioService,
     private notification: NotificationService
   ) {}
 
   ngOnInit(): void {
-    this.loadPortfolios();
-    this.loadJournals();
-  }
-
-  loadPortfolios(): void {
     this.portfolioService.getAll().subscribe({
       next: (data) => this.portfolios = data,
       error: () => this.notification.error('Lỗi', 'Không thể tải danh mục')
     });
+    this.loadEntries();
+    this.loadLegacy();
   }
 
-  loadJournals(): void {
+  /** Danh sách đang hiện: lọc phía client theo mã, loại, danh mục. */
+  get visibleEntries(): JournalEntry[] {
+    const sym = this.filterSymbol.trim().toUpperCase();
+    return this.entries.filter(e =>
+      (!sym || e.symbol.toUpperCase().includes(sym)) &&
+      (!this.filterType || e.entryType === this.filterType) &&
+      (!this.selectedPortfolioId || e.portfolioId === this.selectedPortfolioId));
+  }
+
+  get canCreate(): boolean {
+    return !!this.form.symbol.trim() && !!this.form.title.trim();
+  }
+
+  loadEntries(): void {
     this.loading = true;
-    this.journalService.getAll(this.selectedPortfolioId || undefined).subscribe({
-      next: (data) => {
-        this.journals = data;
-        this.loading = false;
-      },
+    this.journalEntryService.getAll().subscribe({
+      next: (data) => { this.entries = data; this.loading = false; },
       error: () => {
         this.notification.error('Lỗi', 'Không thể tải nhật ký');
         this.loading = false;
@@ -272,59 +273,55 @@ export class JournalsComponent implements OnInit {
     });
   }
 
-  createJournal(): void {
-    if (!this.newJournal.tradeId || !this.newJournal.portfolioId) return;
-    this.newJournal.tags = this.tagsInput ? this.tagsInput.split(',').map(t => t.trim()).filter(t => t) : [];
-    this.journalService.create(this.newJournal).subscribe({
+  loadLegacy(): void {
+    this.legacyJournalService.getAll(this.selectedPortfolioId || undefined).subscribe({
+      next: (data) => this.legacy = data,
+      error: () => this.legacy = []   // khối chỉ-đọc phụ: lỗi thì ẩn, không chặn trang
+    });
+  }
+
+  createEntry(): void {
+    if (!this.canCreate) return;
+    const f = this.form;
+    const tags = f.tagsInput.split(',').map(t => t.trim()).filter(t => t);
+    const request: CreateJournalEntryRequest = {
+      symbol: f.symbol.trim().toUpperCase(),
+      entryType: f.entryType,
+      title: f.title.trim(),
+      content: f.content,
+      portfolioId: f.portfolioId || undefined,
+      emotionalState: normalizeJournalEmotion(f.emotionalState) || undefined,
+      confidenceLevel: f.confidenceLevel && f.confidenceLevel > 0 ? f.confidenceLevel : undefined,
+      tags
+    };
+    this.journalEntryService.create(request).subscribe({
       next: () => {
         this.notification.success('Thành công', 'Đã tạo nhật ký');
         this.showCreateForm = false;
-        this.resetForm();
-        this.loadJournals();
+        this.form = emptyForm();
+        this.loadEntries();
       },
       error: () => this.notification.error('Lỗi', 'Không thể tạo nhật ký')
     });
   }
 
-  deleteJournal(j: TradeJournal): void {
+  deleteEntry(j: JournalEntry): void {
     if (!confirm('Xóa nhật ký này?')) return;
-    this.journalService.delete(j.id).subscribe({
+    this.journalEntryService.delete(j.id).subscribe({
       next: () => {
         this.notification.success('Thành công', 'Đã xóa nhật ký');
-        this.loadJournals();
+        this.loadEntries();
       },
       error: () => this.notification.error('Lỗi', 'Không thể xóa nhật ký')
     });
   }
 
-  getEmotionLabel(emotion: string): string {
-    const labels: Record<string, string> = {
-      'Confident': '😎 Tự tin', 'Fearful': '😰 Sợ hãi', 'Greedy': '🤑 Tham lam',
-      'FOMO': '😱 FOMO', 'Calm': '😌 Bình tĩnh', 'Anxious': '😟 Lo lắng', 'Excited': '🤩 Hào hứng'
-    };
-    return labels[emotion] || emotion;
+  typeLabel(type: string): string {
+    if (type === 'Decision') return 'Quyết định';   // hệ thống tạo (giữ vị thế), người dùng không chọn được nên không nằm trong ENTRY_TYPES
+    return ENTRY_TYPES.find(t => t.value === type)?.label ?? type;
   }
 
-  onPortfolioChangeForTrades(): void {
-    this.newJournal.tradeId = '';
-    this.portfolioTrades = [];
-    if (!this.newJournal.portfolioId) return;
-    this.tradesLoading = true;
-    this.portfolioService.getTrades(this.newJournal.portfolioId, { pageSize: 100 }).subscribe({
-      next: (res) => {
-        this.portfolioTrades = res.items.sort((a, b) => new Date(b.tradeDate).getTime() - new Date(a.tradeDate).getTime());
-        this.tradesLoading = false;
-      },
-      error: () => { this.tradesLoading = false; }
-    });
-  }
-
-  private resetForm(): void {
-    this.newJournal = {
-      tradeId: '', portfolioId: '', entryReason: '', marketContext: '',
-      technicalSetup: '', emotionalState: '', confidenceLevel: 5,
-      postTradeReview: '', lessonsLearned: '', rating: 3, tags: []
-    };
-    this.tagsInput = '';
+  emotionLabel(value: string): string {
+    return journalEmotionLabel(value);
   }
 }

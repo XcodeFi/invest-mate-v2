@@ -70,6 +70,7 @@ public class McpParityTests
         ["JournalEntriesController.DeleteJournalEntry"] = new[] { "delete_journal_entry" },
         ["JournalEntriesController.GetPendingReview"] = new[] { "list_trades_pending_review" },
         ["JournalEntriesController.GetJournalEntries"] = new[] { "list_journal_entries_by_symbol" },
+        ["JournalEntriesController.GetAllJournalEntries"] = new[] { "list_journal_entries" },
         ["JournalsController.GetJournals"] = new[] { "list_journals" },
         ["JournalsController.GetJournalByTrade"] = new[] { "get_journal_by_trade" },
         ["JournalsController.CreateJournal"] = new[] { "create_journal" },

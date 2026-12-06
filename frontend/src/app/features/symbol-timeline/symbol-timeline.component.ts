@@ -44,6 +44,7 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
 import { TOUR_ANCHORS } from '../../shared/tour/tour-anchors';
 import { VsMarketService, SymbolVsMarket } from '../../core/services/vs-market.service';
 import { IndicatorChartCompareLine } from '../../shared/components/indicator-chart/indicator-chart.types';
+import { JOURNAL_EMOTIONS } from '../../shared/constants/journal-emotions';
 
 /**
  * Cửa sổ lịch sử cố định (tháng) để tính chỉ báo, KHÔNG phụ thuộc khoảng đang xem: EMA 200 và các chỉ báo đệ quy khác phụ thuộc điểm
@@ -82,7 +83,7 @@ const ENTRY_TYPE_LABELS: { [key: string]: string } = {
   'Review': 'Tổng kết'
 };
 
-const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ hãi', 'Tham lam', 'FOMO'];
+const EMOTIONS = JOURNAL_EMOTIONS.map(e => e.value);
 
 @Component({
   selector: 'app-symbol-timeline',

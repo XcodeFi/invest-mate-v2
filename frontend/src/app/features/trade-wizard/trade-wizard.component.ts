@@ -6,7 +6,9 @@ import { StrategyService, Strategy } from '../../core/services/strategy.service'
 import { PortfolioService, PortfolioSummary } from '../../core/services/portfolio.service';
 import { RiskService, RiskProfile } from '../../core/services/risk.service';
 import { TradeService, CreateTradeRequest } from '../../core/services/trade.service';
-import { JournalService, CreateJournalRequest } from '../../core/services/journal.service';
+import { JournalEntryService } from '../../core/services/journal-entry.service';
+import { JOURNAL_EMOTIONS } from '../../shared/constants/journal-emotions';
+import { buildWizardJournalEntry } from './wizard-journal';
 import { TradePlanService } from '../../core/services/trade-plan.service';
 import { MarketDataService } from '../../core/services/market-data.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -400,7 +402,7 @@ interface PositionCalc {
         <!-- ===== STEP 5: Nhật ký ===== -->
         <div *ngIf="currentStep === 4">
           <h2 class="text-xl font-semibold text-gray-800 mb-1">Nhật ký Giao dịch</h2>
-          <p class="text-gray-500 text-sm mb-4">Ghi lại suy nghĩ và lý do vào lệnh để rút kinh nghiệm sau này</p>
+          <p class="text-gray-500 text-sm mb-4">Ghi lại suy nghĩ và lý do vào lệnh để rút kinh nghiệm sau này. Để trống nếu chưa muốn ghi: nhật ký chỉ được tạo khi bạn điền ít nhất một ô.</p>
 
           <div class="max-w-2xl mx-auto space-y-4">
             <!-- Entry Reason -->
@@ -434,12 +436,7 @@ interface PositionCalc {
                 <select [(ngModel)]="journal.emotionalState"
                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                   <option value="">-- Chọn --</option>
-                  <option value="Bình tĩnh">Bình tĩnh</option>
-                  <option value="Tự tin">Tự tin</option>
-                  <option value="Lo lắng">Lo lắng</option>
-                  <option value="Hưng phấn">Hưng phấn</option>
-                  <option value="Sợ hãi">Sợ hãi</option>
-                  <option value="FOMO">FOMO</option>
+                  <option *ngFor="let e of emotions" [value]="e.value">{{ e.label }}</option>
                 </select>
               </div>
               <div>
@@ -462,7 +459,7 @@ interface PositionCalc {
 
             <div class="flex justify-center gap-4 mt-6">
               <button *ngIf="!journalSaved" (click)="saveJournal()"
-                [disabled]="isSavingJournal || !createdTradeId"
+                [disabled]="isSavingJournal || !hasJournalContent"
                 class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white px-6 py-2.5 rounded-lg font-medium transition-colors">
                 <span *ngIf="!isSavingJournal">Lưu Nhật ký</span>
                 <span *ngIf="isSavingJournal" class="flex items-center gap-2">
@@ -501,7 +498,8 @@ export class TradeWizardComponent implements OnInit {
   private portfolioService = inject(PortfolioService);
   private riskService = inject(RiskService);
   private tradeService = inject(TradeService);
-  private journalService = inject(JournalService);
+  private journalEntryService = inject(JournalEntryService);
+  readonly emotions = JOURNAL_EMOTIONS;
   private marketDataService = inject(MarketDataService);
   private tradePlanService = inject(TradePlanService);
   private notificationService = inject(NotificationService);
@@ -561,7 +559,7 @@ export class TradeWizardComponent implements OnInit {
     marketContext: '',
     technicalSetup: '',
     emotionalState: '',
-    confidenceLevel: 5
+    confidenceLevel: null as number | null
   };
   journalSaved = false;
   isSavingJournal = false;
@@ -788,12 +786,6 @@ export class TradeWizardComponent implements OnInit {
         this.isRecording = false;
         this.notificationService.success('Thành công', `Giao dịch ${this.plan.symbol.toUpperCase()} đã được ghi nhận`);
 
-        // Pre-fill journal
-        this.journal.entryReason = `${getTradeTypeDisplay(this.plan.direction)} ${this.plan.symbol.toUpperCase()} tại giá ${this.plan.entryPrice}`;
-        if (this.selectedStrategy) {
-          this.journal.technicalSetup = `Chiến lược: ${this.selectedStrategy.name}`;
-        }
-
         // Link strategy if selected
         if (this.selectedStrategy && this.createdTradeId) {
           this.strategyService.linkTrade(this.selectedStrategy.id, this.createdTradeId).subscribe();
@@ -833,23 +825,6 @@ export class TradeWizardComponent implements OnInit {
           }).subscribe();
         }
 
-        // Auto-create journal entry with pre-filled data
-        if (this.createdTradeId) {
-          this.journalService.create({
-            tradeId: this.createdTradeId,
-            portfolioId: this.plan.portfolioId,
-            entryReason: this.journal.entryReason || `${getTradeTypeDisplay(this.plan.direction)} ${this.plan.symbol.toUpperCase()} tại giá ${this.plan.entryPrice}`,
-            technicalSetup: this.journal.technicalSetup || undefined,
-            marketContext: this.journal.marketContext || undefined,
-            emotionalState: this.journal.emotionalState || 'Calm',
-            confidenceLevel: this.journal.confidenceLevel || 5,
-          }).subscribe({
-            next: () => {
-              this.journalSaved = true;
-            },
-            error: () => {} // Non-blocking, user can still manually save in step 5
-          });
-        }
       },
       error: (err) => {
         this.isRecording = false;
@@ -860,82 +835,51 @@ export class TradeWizardComponent implements OnInit {
 
   // --- Step 5: Journal ---
 
-  saveJournal(): void {
-    if (!this.createdTradeId) return;
+  /** Người dùng đã điền gì ở bước 5 chưa (nút Lưu chỉ bật khi có). */
+  get hasJournalContent(): boolean {
+    return this.buildJournal() !== null;
+  }
+
+  private buildJournal() {
+    if (!this.createdTradeId) return null;
+    return buildWizardJournalEntry({
+      symbol: this.plan.symbol,
+      portfolioId: this.plan.portfolioId,
+      tradeId: this.createdTradeId,
+      tradePlanId: this.planId,
+      entryReason: this.journal.entryReason,
+      marketContext: this.journal.marketContext,
+      technicalSetup: this.journal.technicalSetup,
+      emotionalState: this.journal.emotionalState,
+      confidenceLevel: this.journal.confidenceLevel,
+      now: new Date()
+    });
+  }
+
+  saveJournal(onDone?: () => void): void {
+    const request = this.buildJournal();
+    if (!request) return;
     this.isSavingJournal = true;
-
-    const updateData = {
-      entryReason: this.journal.entryReason || undefined,
-      marketContext: this.journal.marketContext || undefined,
-      technicalSetup: this.journal.technicalSetup || undefined,
-      emotionalState: this.journal.emotionalState || undefined,
-      confidenceLevel: this.journal.confidenceLevel || undefined,
-    };
-
-    // If journal was auto-created, update it; otherwise create new
-    if (this.journalSaved) {
-      this.journalService.getByTrade(this.createdTradeId).subscribe({
-        next: (existing) => {
-          this.journalService.update(existing.id, updateData).subscribe({
-            next: () => {
-              this.isSavingJournal = false;
-              this.notificationService.success('Thành công', 'Nhật ký giao dịch đã được cập nhật');
-            },
-            error: () => {
-              this.isSavingJournal = false;
-              this.notificationService.error('Lỗi', 'Không thể cập nhật nhật ký');
-            }
-          });
-        },
-        error: () => {
-          this.isSavingJournal = false;
-        }
-      });
-    } else {
-      this.journalService.create({
-        tradeId: this.createdTradeId,
-        portfolioId: this.plan.portfolioId,
-        ...updateData
-      }).subscribe({
-        next: () => {
-          this.journalSaved = true;
-          this.isSavingJournal = false;
-          this.notificationService.success('Thành công', 'Nhật ký giao dịch đã được lưu');
-        },
-        error: () => {
-          this.isSavingJournal = false;
-          this.notificationService.error('Lỗi', 'Không thể lưu nhật ký. Vui lòng thử lại.');
-        }
-      });
-    }
+    this.journalEntryService.create(request).subscribe({
+      next: () => {
+        this.journalSaved = true;
+        this.isSavingJournal = false;
+        this.notificationService.success('Thành công', 'Nhật ký đã được lưu');
+        onDone?.();
+      },
+      error: () => {
+        this.isSavingJournal = false;
+        this.notificationService.error('Lỗi', 'Không thể lưu nhật ký. Vui lòng thử lại.');
+      }
+    });
   }
 
   goToDashboard(): void {
-    if (this.createdTradeId && !this.journalSaved) {
+    // Chỉ hỏi khi người dùng ĐÃ điền gì đó mà chưa lưu; bỏ trống = không có nhật ký, không hỏi.
+    if (this.createdTradeId && !this.journalSaved && this.hasJournalContent) {
       const save = confirm('Bạn chưa lưu nhật ký giao dịch. Bạn có muốn lưu trước khi rời không?');
       if (save) {
-        this.isSavingJournal = true;
-        const request: CreateJournalRequest = {
-          tradeId: this.createdTradeId,
-          portfolioId: this.plan.portfolioId,
-          entryReason: this.journal.entryReason || undefined,
-          marketContext: this.journal.marketContext || undefined,
-          technicalSetup: this.journal.technicalSetup || undefined,
-          emotionalState: this.journal.emotionalState || undefined,
-          confidenceLevel: this.journal.confidenceLevel || undefined,
-        };
-        this.journalService.create(request).subscribe({
-          next: () => {
-            this.isSavingJournal = false;
-            this.notificationService.success('Thành công', 'Nhật ký đã được lưu');
-            this.router.navigate(['/dashboard']);
-          },
-          error: () => {
-            this.isSavingJournal = false;
-            this.notificationService.error('Lỗi', 'Không thể lưu nhật ký');
-            this.router.navigate(['/dashboard']);
-          }
-        });
+        this.saveJournal(() => this.router.navigate(['/dashboard']));
         return;
       }
     }

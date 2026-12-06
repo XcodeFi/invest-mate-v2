@@ -17,29 +17,33 @@ Theo dõi cổ phiếu quan tâm trước khi giao dịch:
 
 ---
 
-## Nhật ký giao dịch (`/journals`)
+## Nhật ký (`/journals`)
 
-Ghi chép suy nghĩ và cảm xúc mỗi giao dịch:
+Một danh sách nhật ký duy nhất cho mọi mã: lọc theo mã, loại, danh mục; tạo mục mới ngay trên trang. Nhật ký gắn với lệnh hoặc kế hoạch cụ thể thì tạo từ trang Giao dịch, Kế hoạch hoặc Wizard; cùng nhật ký đó cũng hiện ở trang Dòng thời gian của mã.
 
 ### 5 loại nhật ký
 
-1. **Pre-trade**: Phân tích trước khi vào lệnh
-2. **Post-trade**: Đánh giá sau khi đóng lệnh
-3. **Daily Review**: Tổng kết ngày giao dịch
-4. **Market Observation**: Quan sát thị trường
-5. **Lesson Learned**: Bài học rút ra
+1. **Quan sát**: theo dõi, ghi nhận thị trường hoặc một mã
+2. **Trước giao dịch**: phân tích trước khi vào lệnh
+3. **Đang nắm giữ**: ghi chú trong khi giữ vị thế
+4. **Sau giao dịch**: đánh giá sau khi đóng lệnh, bài học rút ra
+5. **Tổng kết**: tổng kết một giai đoạn
 
 ### Thông tin ghi nhận
 
-- **Cảm xúc**: Bình tĩnh / Lo lắng / Hưng phấn / FOMO / Sợ hãi
-- **Mức tự tin**: 1–10
-- **Setup kỹ thuật**: Mô tả điều kiện kỹ thuật
-- **Liên kết giao dịch**: Gắn vào trade cụ thể (tùy chọn)
-- **Snapshot giá**: Tự lưu giá CP tại thời điểm ghi
+- **Cảm xúc** (đúng 7 giá trị, bỏ trống nếu không muốn ghi): Tự tin / Bình tĩnh / Hào hứng / Lo lắng / Sợ hãi / Tham lam / FOMO. Hệ thống dùng các giá trị này để nhận diện mẫu hành vi (vào lệnh vì FOMO, bán vội vì sợ hãi) nên không nhận giá trị khác.
+- **Mức tự tin**: 1–10 (bỏ trống nếu không ghi, không có giá trị mặc định)
+- **Nội dung**: lý do, thiết lập kỹ thuật, bài học, viết tự do
+- **Liên kết**: danh mục, lệnh, kế hoạch (tùy chọn)
+- **Snapshot giá**: tự lưu giá cổ phiếu tại thời điểm ghi
+
+### Nhật ký cũ
+
+Các nhật ký ghi theo từng lệnh ở phiên bản trước hiện ở khối **Nhật ký cũ** cuối trang, chỉ để xem. Chúng sẽ được chuyển sang danh sách mới; trong lúc chờ, AI phân tích chưa đọc các mục này.
 
 ### AI phân tích nhật ký
 
-Nút **"AI Phân tích"** → AI đọc 20 nhật ký gần nhất → phân tích:
+Nút **"AI Phân tích"** → AI đọc 20 nhật ký gần nhất (theo danh mục đang lọc; chọn một danh mục thì chỉ đọc mục gắn danh mục đó, mục không gắn danh mục chỉ vào lượt phân tích toàn bộ danh mục) → phân tích:
 - Xu hướng cảm xúc
 - Pattern hành vi (FOMO, revenge trading?)
 - Gợi ý cải thiện tâm lý giao dịch
