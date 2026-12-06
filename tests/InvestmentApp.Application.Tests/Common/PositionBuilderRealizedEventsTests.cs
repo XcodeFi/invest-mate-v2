@@ -29,6 +29,7 @@ public class PositionBuilderRealizedEventsTests
         ev.PortfolioId.Should().Be("p1");
         ev.Symbol.Should().Be("HPG");
         ev.Date.Should().Be(new DateTime(2026, 3, 2));
+        ev.TradeDate.Should().Be(sell.TradeDate);
     }
 
     [Fact]

@@ -24,13 +24,6 @@ public class TreeCalendarTests
         from.Should().Be(new DateTime(2025, 12, 31));
     }
 
-    [Fact]
-    public void VnToday_RollsOverAt1700Utc()
-    {
-        TreeCalendar.VnToday(new DateTime(2026, 11, 30, 16, 59, 0, DateTimeKind.Utc)).Should().Be(new DateTime(2026, 11, 30));
-        TreeCalendar.VnToday(new DateTime(2026, 11, 30, 17, 30, 0, DateTimeKind.Utc)).Should().Be(new DateTime(2026, 12, 1));
-    }
-
     [Theory]
     [InlineData(2026, 11, 15, 2026, 10, 1)]
     [InlineData(2026, 1, 1, 2026, 1, 1)]
@@ -49,7 +42,7 @@ public class TreeCalendarTests
 
 public class TreeFruitTests
 {
-    private static RealizedEvent Ev(DateTime date, decimal pnl) => new("t", "p", "HPG", date, pnl);
+    private static RealizedEvent Ev(DateTime date, decimal pnl) => new("t", "p", "HPG", date, pnl, date);
 
     [Fact]
     public void SplitsByMonthQuarterYear_WithExactSums()
@@ -78,6 +71,16 @@ public class TreeFruitTests
 
         r.Month.SweetCount.Should().Be(0);
         r.Quarter.SweetCount.Should().Be(1);
+    }
+
+    [Fact]
+    public void TradeStoredAsVnMidnight_1700ZPreviousDay_CountsOnTheVnDay()
+    {
+        var ev = new RealizedEvent("t", "p", "HPG", new DateTime(2026, 11, 30), 100, new DateTime(2026, 11, 30, 17, 0, 0, DateTimeKind.Utc));
+
+        var r = TreeFruit.Summarize(new[] { ev }, new DateTime(2026, 12, 1));
+
+        r.Month.SweetCount.Should().Be(1, "17:00Z on 30/11 is 00:00 on 01/12 in Vietnam");
     }
 
     [Fact]

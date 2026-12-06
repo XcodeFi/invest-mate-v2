@@ -23,7 +23,7 @@ Cây đầu tư cần đếm "trái ngọt / trái rụng" theo tháng, quý, n�
 
 ## Decision
 
-**We choose Option A.** `Build` giờ gọi `BuildWithEvents(...).Positions`. Sự kiện gồm `TradeId, PortfolioId, Symbol, Date, RealizedPnL`; `RealizedPnL` đã trừ phí và thuế, không gồm cổ tức, dùng số lượng bán được sau khi chặn bán vượt (lệnh bán hoàn toàn vượt không phát sự kiện).
+**We choose Option A.** `Build` giờ gọi `BuildWithEvents(...).Positions`. Sự kiện gồm `TradeId, PortfolioId, Symbol, Date, RealizedPnL, TradeDate` (`TradeDate` là mốc gốc của lệnh để đổi sang ngày lịch VN); `RealizedPnL` đã trừ phí và thuế, không gồm cổ tức, dùng số lượng bán được sau khi chặn bán vượt (lệnh bán hoàn toàn vượt không phát sự kiện).
 
 ## Consequences
 

@@ -21,9 +21,10 @@ public sealed record AdjustedPosition(
 
 /// <summary>
 /// Một lần bán đã chốt lãi/lỗ. <c>RealizedPnL</c> đã trừ phí và thuế, không gồm cổ tức, tính trên số lượng bán được (đã chặn bán vượt).
+/// <c>Date</c> là ngày theo dòng thời gian của bộ dựng (phần ngày trần); <c>TradeDate</c> là mốc gốc của lệnh, để nơi cần ngày lịch VN đổi bằng <see cref="VietnamDate.DayOf"/>.
 /// Tổng theo mã luôn bằng <see cref="AdjustedPosition.RealizedPnL"/>.
 /// </summary>
-public sealed record RealizedEvent(string TradeId, string PortfolioId, string Symbol, DateTime Date, decimal RealizedPnL);
+public sealed record RealizedEvent(string TradeId, string PortfolioId, string Symbol, DateTime Date, decimal RealizedPnL, DateTime TradeDate);
 
 public sealed record PositionBuildResult(IReadOnlyList<AdjustedPosition> Positions, IReadOnlyList<RealizedEvent> Events);
 
@@ -99,7 +100,7 @@ public static class PositionBuilder
                     var avg = s.AvgCost;
                     var realized = sellable * (trade.Price - avg) - trade.Fee - trade.Tax;
                     s.RealizedPnL += realized;
-                    events.Add(new RealizedEvent(trade.Id, trade.PortfolioId, trade.Symbol, e.Date, realized));
+                    events.Add(new RealizedEvent(trade.Id, trade.PortfolioId, trade.Symbol, e.Date, realized, trade.TradeDate));
                     s.TotalCost -= sellable * avg;
                     s.Settled -= sellable;
                 }
