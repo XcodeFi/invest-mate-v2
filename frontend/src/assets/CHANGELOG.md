@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.149.0] — 2026-12-06 · Bài học: giao diện học trong trang Hướng dẫn
+## [v2.150.0] — 2026-12-06 · Bài học: giao diện học trong trang Hướng dẫn
 
 ### Thêm mới
 
@@ -12,7 +12,20 @@
 
 ### Lưu ý
 
+- **Làm thử** đợi trang tải xong (đủ mỏ neo của tour, hoặc 0,5 giây không có mỏ neo mới, tối đa 3 giây) rồi mới mở tour, nên tour không bị cụt ở trang tải dữ liệu chậm.
 - Lỗi khi lưu tiến độ thì báo và cho lưu lại, không báo "Đã xong" giả. Không có lời nhắc học.
+
+---
+
+## [v2.149.0] — 2026-12-06 · VN-Index: so sánh mã với thị trường (backend)
+
+### Thêm mới
+
+- Hai công cụ MCP chỉ đọc và hai endpoint: **`get_symbol_vs_market`** (`GET /market/{symbol}/vs-market`: lợi suất 20 và 60 phiên của mã so với VN-Index, beta của nguồn, tương quan, sức mạnh tương đối 20 phiên, hành vi những ngày VN-Index giảm mạnh, một câu bối cảnh; mỗi số kèm quy tắc, thiếu dữ liệu thì ẩn kèm số phiên) và **`get_vnindex_overview`** (`GET /market/index-overview`: trạng thái thị trường và sự kiện gần đây ghi cho chỉ số). Không phải khuyến nghị.
+
+### Sửa lỗi
+
+- Nến VN-Index từ nguồn là điểm nhân 1000: lịch sử giá và chuỗi chỉ báo của VNINDEX trả 1.653.900 thay vì 1653,9. Nay mọi đường dùng chung một quy tắc chia; lệch hệ số thì không có dữ liệu thay vì in mức sai.
 
 ---
 

@@ -1,4 +1,5 @@
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.MarketData.Index;
 using InvestmentApp.Application.MarketData.Screener;
 using Microsoft.Extensions.Logging;
 
@@ -26,6 +27,9 @@ public class MarketContextService : IMarketContextService
     }
 
     public async Task<MarketContext> GetAsync(CancellationToken ct = default)
+        => (await GetSnapshotAsync(ct)).Context;
+
+    public async Task<MarketSnapshot> GetSnapshotAsync(CancellationToken ct = default)
     {
         var now = _time.GetUtcNow().UtcDateTime;
         List<StockPriceData> bars;
@@ -40,7 +44,7 @@ public class MarketContextService : IMarketContextService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "VN-Index: không đọc được nến ngày, biểu ngữ bối cảnh báo chưa có dữ liệu");
-            return MarketContext.Unavailable("error");
+            return new MarketSnapshot(MarketContext.Unavailable("error"), Array.Empty<StockPriceData>());
         }
 
         var context = MarketContextEvaluator.Evaluate(bars, now);
@@ -55,6 +59,8 @@ public class MarketContextService : IMarketContextService
         {
             _logger.LogInformation("VN-Index: bối cảnh không dùng được ({Code})", context.UnavailableCode);
         }
-        return context;
+        var points = context.Available ? IndexBarScaling.ToPoints(bars) : null;
+        var ordered = points?.GroupBy(b => b.Date.Date).Select(g => g.Last()).Where(b => b.Close > 0).OrderBy(b => b.Date).ToList();
+        return new MarketSnapshot(context, (IReadOnlyList<StockPriceData>?)ordered ?? Array.Empty<StockPriceData>());
     }
 }

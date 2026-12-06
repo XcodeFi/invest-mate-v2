@@ -1,5 +1,6 @@
 using MediatR;
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.MarketData.Index;
 
 namespace InvestmentApp.Application.MarketData.Queries.GetStockPriceHistory;
 
@@ -47,6 +48,15 @@ public class GetStockPriceHistoryQueryHandler : IRequestHandler<GetStockPriceHis
     {
         // 1) Nguồn ưu tiên: nến thật ĐÃ điều chỉnh theo sự kiện quyền (provider tự dự phòng nội bộ).
         var provided = await _marketDataProvider.GetHistoricalPricesAsync(request.Symbol, request.From, request.To, cancellationToken);
+
+        // VN-Index: nguồn trả điểm ×1000. Chia bằng quy tắc chung (IndexBarScaling); lệch hệ số thì không có dữ liệu thay vì một mức chỉ số sai. Chỉ số không có kho nến riêng để lùi về.
+        if (IndexBarScaling.IsIndexSymbol(request.Symbol))
+        {
+            var points = IndexBarScaling.ToPoints(provided);
+            return points == null
+                ? new List<StockPriceHistoryDto>()
+                : points.Select(p => ToDto(p.Symbol, p.Date, p.Open, p.High, p.Low, p.Close, p.Volume, p.IsAdjusted, p.AdjustedAsOf)).ToList();
+        }
         if (provided.Count > 0 && provided.All(p => p.IsAdjusted))
             return provided.Select(p => ToDto(p.Symbol, p.Date, p.Open, p.High, p.Low, p.Close, p.Volume, true, p.AdjustedAsOf)).ToList();
 

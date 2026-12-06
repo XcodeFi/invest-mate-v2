@@ -117,6 +117,51 @@ public class MarketContextServiceTests
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    // ---- GetSnapshotAsync: cùng MỘT lần đọc nến cho bối cảnh và cho phép so sánh mã với thị trường (không đọc nguồn lần hai)
+
+    [Fact]
+    public async Task the_snapshot_carries_the_context_and_the_same_bars_in_points_from_one_provider_read()
+    {
+        Returns(Bars(60, 1_653_900m));
+
+        var snap = await Sut().GetSnapshotAsync();
+
+        snap.Context.Available.Should().BeTrue();
+        snap.Context.Close.Should().Be(1653.9m);
+        snap.Bars.Should().HaveCount(60);
+        snap.Bars[^1].Close.Should().Be(1653.9m, "cùng quy tắc chia hệ số với bối cảnh");
+        snap.Bars[0].Close.Should().Be(1000m);
+        _provider.Verify(p => p.GetHistoricalPricesAsync("VNINDEX", It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task an_unavailable_context_has_no_bars_so_a_comparison_fails_closed_too()
+    {
+        Returns(Bars(30, 1_650_000m));   // short-history
+        var snap = await Sut().GetSnapshotAsync();
+        snap.Context.UnavailableCode.Should().Be("short-history");
+        snap.Bars.Should().BeEmpty();
+
+        Returns(Bars(60, 1_653m));       // sai hệ số
+        (await Sut().GetSnapshotAsync()).Bars.Should().BeEmpty();
+
+        _provider.Setup(p => p.GetHistoricalPricesAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("down"));
+        var failed = await Sut().GetSnapshotAsync();
+        failed.Context.UnavailableCode.Should().Be("error");
+        failed.Bars.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task get_async_is_the_snapshot_context()
+    {
+        Returns(Bars(60, 1_653_900m));
+
+        var c = await Sut().GetAsync();
+
+        c.Close.Should().Be(1653.9m);
+    }
+
     [Fact]
     public void the_live_probe_and_the_service_use_the_same_symbol()
     {

@@ -84,6 +84,8 @@ public class McpParityTests
         ["MarketDataController.GetPriceHistory"] = new[] { "get_price_history" },
         ["MarketDataController.GetFundamentals"] = new[] { "get_company_fundamentals" },
         ["MarketDataController.GetMarketOverview"] = new[] { "get_market_overview" },
+        ["MarketDataController.GetVnIndexOverview"] = new[] { "get_vnindex_overview" },
+        ["MarketDataController.GetSymbolVsMarket"] = new[] { "get_symbol_vs_market" },
         ["MarketDataController.SearchStocks"] = new[] { "search_stocks" },
         ["MarketDataController.GetTechnicalAnalysis"] = new[] { "get_technical_analysis" },
         ["MarketDataController.GetTechnicalSeries"] = new[] { "get_technical_series" },
