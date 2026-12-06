@@ -1,0 +1,492 @@
+[
+  {
+    "id": "r-va-1r",
+    "topicId": "ke-hoach-giao-dich",
+    "kind": "concept",
+    "order": 1,
+    "title": "R và 1R: đo lãi lỗ bằng mức rủi ro ban đầu",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Với **lệnh mua** (cắt lỗ thấp hơn giá vào), **1R** là số tiền bạn chấp nhận mất ở một kế hoạch: **|giá vào − cắt lỗ| × số lượng**. Ứng dụng không tính 1R cho **lệnh bán**.\n\nVí dụ mua 1.000 cổ phiếu ở 30.000 đ, cắt lỗ 28.000 đ thì 1R = 2.000 × 1.000 = 2.000.000 đ.\n\nLãi lỗ của lệnh được đo bằng **R**: R = lãi/lỗ ròng ÷ 1R. Lãi ròng 3.000.000 đ trên 1R = 2.000.000 đ là **+1,5R**."
+      },
+      {
+        "type": "quiz",
+        "question": "Mua 1.000 cổ phiếu ở 30.000 đ, cắt lỗ 28.000 đ. 1R là bao nhiêu?",
+        "options": [
+          "1.000.000 đ",
+          "2.000.000 đ",
+          "28.000.000 đ"
+        ],
+        "answerIndex": 1,
+        "explain": "1R = |30.000 − 28.000| × 1.000 = 2.000.000 đ. Không phải cả số tiền bỏ ra mua, chỉ là phần bạn chấp nhận mất."
+      },
+      {
+        "type": "quiz",
+        "question": "Lệnh ở trên lãi ròng 3.000.000 đ. Kết quả theo R là bao nhiêu?",
+        "options": [
+          "+3R",
+          "+1,5R",
+          "+0,5R"
+        ],
+        "answerIndex": 1,
+        "explain": "3.000.000 ÷ 2.000.000 = +1,5R. R cho phép so các lệnh lớn nhỏ khác nhau trên cùng một thước."
+      },
+      {
+        "type": "read",
+        "markdown": "Ứng dụng phân loại kết quả theo R: **thắng** khi R lớn hơn +0,1; **thua** khi R nhỏ hơn −0,1; còn lại là **hoà**. Vùng ±0,1R tránh coi lệnh hoà vốn trừ phí là thắng hay thua.\n\nNgoài ra 1R được **khoá ở lần khớp đầu tiên**: dời cắt lỗ sau đó không làm đổi 1R, để kết quả luôn đo bằng mức rủi ro ban đầu."
+      },
+      {
+        "type": "quiz",
+        "question": "Một lệnh có R = +0,05. Ứng dụng xếp nó vào loại nào?",
+        "options": [
+          "Hoà",
+          "Thắng",
+          "Thua"
+        ],
+        "answerIndex": 0,
+        "explain": "|R| không vượt 0,1 thì là hoà."
+      },
+      {
+        "type": "quiz",
+        "question": "Sau khi khớp lệnh, bạn dời cắt lỗ lên gần giá hơn. 1R của kế hoạch có đổi không?",
+        "options": [
+          "Có, tính lại theo cắt lỗ mới",
+          "Không, 1R khoá ở lần khớp đầu tiên"
+        ],
+        "answerIndex": 1,
+        "explain": "Khoá 1R để không thể làm đẹp kết quả bằng cách đổi mẫu số sau khi đã biết giá chạy thế nào."
+      }
+    ]
+  },
+  {
+    "id": "cat-lo-dat-o-dau",
+    "topicId": "ke-hoach-giao-dich",
+    "kind": "concept",
+    "order": 2,
+    "title": "Cắt lỗ đặt ở đâu: mức sai luận điểm, rồi mới tính cỡ vị thế",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Quy trình đúng thứ tự: **chọn mức cắt lỗ trước**, rồi mới tính được bạn mua bao nhiêu cổ phiếu.\n\nỨng dụng tính: **số cổ phiếu = rủi ro cho phép ÷ (giá vào − cắt lỗ)**. Cắt lỗ xa giá vào thì mua ít hơn, gần thì mua nhiều hơn, với cùng một số tiền rủi ro.\n\nĐặt cắt lỗ ở mức mà **nếu giá chạm thì luận điểm của bạn sai**, không đặt ở con số \"vừa đủ chịu được\" rồi mua thật nhiều."
+      },
+      {
+        "type": "quiz",
+        "question": "Rủi ro cho phép 2.000.000 đ, giá vào 50.000 đ. Cắt lỗ ở 48.000 đ thì mua tối đa bao nhiêu cổ phiếu (làm tròn xuống bội số 100)?",
+        "options": [
+          "400",
+          "1.000",
+          "2.000"
+        ],
+        "answerIndex": 1,
+        "explain": "2.000.000 ÷ 2.000 = 1.000 cổ phiếu."
+      },
+      {
+        "type": "quiz",
+        "question": "Cùng rủi ro 2.000.000 đ và giá vào 50.000 đ, bạn nới cắt lỗ xuống 45.000 đ. Số cổ phiếu tối đa là bao nhiêu?",
+        "options": [
+          "400",
+          "1.000",
+          "2.500"
+        ],
+        "answerIndex": 0,
+        "explain": "2.000.000 ÷ 5.000 = 400. Nới cắt lỗ thì phải mua ít đi, không phải giữ nguyên cỡ vị thế."
+      },
+      {
+        "type": "quiz",
+        "question": "Trang chủ có thẻ \"Thiếu stop-loss\". Vị thế đang mở không có stop-loss nghĩa là gì?",
+        "options": [
+          "Không có gì đáng lo",
+          "Mức lỗ không có giới hạn"
+        ],
+        "answerIndex": 1,
+        "explain": "Không có điểm cắt lỗ thì không có 1R, và không có giới hạn cho khoản lỗ. Thẻ này ở mức **Lưu ý**, nằm dưới các thẻ **Khẩn cấp** (như stop-loss đã bị thủng); mức lỗ không giới hạn vẫn là lý do đừng bỏ qua nó."
+      }
+    ]
+  },
+  {
+    "id": "co-vi-the-theo-rui-ro",
+    "topicId": "quan-ly-rui-ro",
+    "kind": "concept",
+    "order": 3,
+    "title": "Cỡ vị thế theo rủi ro",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Mô hình mặc định của ứng dụng là **cố định % rủi ro**:\n\n**số cổ phiếu = vốn × %rủi ro ÷ (giá vào − cắt lỗ)**, làm tròn **xuống** bội số 100, tối thiểu 100.\n\nTỷ lệ rủi ro cho mỗi lệnh và giới hạn một vị thế lấy từ **Hồ sơ rủi ro** của danh mục khi hồ sơ được tải; hồ sơ mới có giới hạn một vị thế mặc định 20% vốn. Mô hình nào cho vị thế vượt giới hạn % vốn sẽ hiện huy hiệu đỏ ở cột %DM."
+      },
+      {
+        "type": "quiz",
+        "question": "Vốn 150 triệu, rủi ro 1% mỗi lệnh, giá vào 40.000 đ, cắt lỗ 38.000 đ. Số cổ phiếu theo mô hình cố định % rủi ro?",
+        "options": [
+          "700",
+          "750",
+          "1.500"
+        ],
+        "answerIndex": 0,
+        "explain": "Rủi ro = 1.500.000 đ; 1.500.000 ÷ 2.000 = 750, làm tròn xuống bội số 100 là 700."
+      },
+      {
+        "type": "quiz",
+        "question": "Vốn 100 triệu, rủi ro 2%, giá vào 25.000 đ, cắt lỗ 24.000 đ. Cỡ vị thế ra 2.000 cổ phiếu = 50 triệu đ. So với giới hạn 20% vốn cho một vị thế (mức mặc định của hồ sơ mới) thì sao?",
+        "options": [
+          "Trong giới hạn",
+          "Vượt giới hạn, cột %DM hiện huy hiệu đỏ"
+        ],
+        "answerIndex": 1,
+        "explain": "50 triệu là 50% vốn, vượt xa 20%. Cắt lỗ quá gần làm cỡ vị thế phình ra; giới hạn % vốn là lớp chặn thứ hai."
+      },
+      {
+        "type": "quiz",
+        "question": "Mô hình cố định % rủi ro cho kết quả 80 cổ phiếu. Ứng dụng hiển thị bao nhiêu?",
+        "options": [
+          "80",
+          "100"
+        ],
+        "answerIndex": 1,
+        "explain": "Làm tròn xuống bội 100 rồi lấy tối thiểu 100, nên kết quả luôn từ 100 trở lên. Nếu 100 cổ phiếu đã vượt rủi ro bạn muốn, hãy tự giảm hoặc bỏ lệnh."
+      }
+    ]
+  },
+  {
+    "id": "ev-ky-vong",
+    "topicId": "ke-hoach-giao-dich",
+    "kind": "concept",
+    "order": 4,
+    "title": "Kỳ vọng (EV) theo R",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "**EV = Σ (xác suất kịch bản × R ròng của kịch bản)**. Nếu lặp lại lệnh này nhiều lần với đúng các xác suất bạn nhập, đây là R trung bình mỗi lệnh.\n\nỨng dụng chỉ tính EV khi **tổng xác suất đúng 100%** (sai số cho phép ±0,5), mọi giá thoát lớn hơn 0 và có 1R. Thiếu điều kiện nào thì **không ra con số**, thay vì ra một con số trông như thật từ dữ liệu sai."
+      },
+      {
+        "type": "quiz",
+        "question": "Ba kịch bản: 30% đạt +2R, 50% cắt lỗ −1R, 20% hoà 0R. EV là bao nhiêu?",
+        "options": [
+          "+0,1R",
+          "+0,6R",
+          "−0,5R"
+        ],
+        "answerIndex": 0,
+        "explain": "0,3 × 2 + 0,5 × (−1) + 0,2 × 0 = 0,6 − 0,5 = +0,1R."
+      },
+      {
+        "type": "quiz",
+        "question": "Bạn nhập xác suất 50%, 30%, 10% (tổng 90%). Ứng dụng làm gì?",
+        "options": [
+          "Tự quy về 100%",
+          "Không tính EV vì tổng xác suất khác 100%"
+        ],
+        "answerIndex": 1,
+        "explain": "Số liệu thiếu thì ứng dụng không đoán. Bạn phải sửa cho tổng bằng 100%."
+      },
+      {
+        "type": "read",
+        "markdown": "Khi review lệnh đã đóng, **kỳ vọng R là trung bình R của mọi lệnh, kể cả lệnh hoà**. Còn **% thắng = thắng ÷ (thắng + thua)**, lệnh hoà không vào mẫu số và được hiện riêng."
+      },
+      {
+        "type": "quiz",
+        "question": "Sổ lệnh có 6 lệnh thắng, 4 lệnh thua, 5 lệnh hoà. % thắng theo ứng dụng?",
+        "options": [
+          "40%",
+          "60%",
+          "50%"
+        ],
+        "answerIndex": 1,
+        "explain": "6 ÷ (6 + 4) = 60%. Lệnh hoà không nằm trong mẫu số."
+      }
+    ]
+  },
+  {
+    "id": "kelly-mot-phan",
+    "topicId": "quan-ly-rui-ro",
+    "kind": "concept",
+    "order": 5,
+    "title": "Kelly, và vì sao dùng một phần Kelly",
+    "minutes": 4,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "**Kelly** cho tỷ lệ vốn tối ưu về mặt toán học khi biết lợi thế của mình:\n\n**f\\* = (b·p − q) ÷ b**, với p = xác suất thắng, q = 1 − p, b = lãi trung bình ÷ lỗ trung bình.\n\nỨng dụng dùng **Half-Kelly** (một nửa f\\*) và **chặn trần 25% vốn**. Không có lợi thế (f\\* ≤ 0) thì **không đưa ra gợi ý**. Một nửa vì p và b đều ước lượng từ số lệnh ít ỏi, ước lượng lạc quan quá thì Kelly đầy đủ đẩy vốn vào rủi ro quá lớn."
+      },
+      {
+        "type": "quiz",
+        "question": "p = 50%, b = 2. Kelly đầy đủ f\\* là bao nhiêu và Half-Kelly là bao nhiêu?",
+        "options": [
+          "f\\* = 25%, Half-Kelly = 12,5%",
+          "f\\* = 50%, Half-Kelly = 25%",
+          "f\\* = 12,5%, Half-Kelly = 6,25%"
+        ],
+        "answerIndex": 0,
+        "explain": "f\\* = (2 × 0,5 − 0,5) ÷ 2 = 0,25. Một nửa là 12,5%."
+      },
+      {
+        "type": "quiz",
+        "question": "p = 40%, b = 1. Ứng dụng gợi ý gì?",
+        "options": [
+          "Half-Kelly 10%",
+          "Không gợi ý vì không có lợi thế"
+        ],
+        "answerIndex": 1,
+        "explain": "f\\* = (1 × 0,4 − 0,6) ÷ 1 = −0,2, âm nghĩa là không có lợi thế theo số liệu này."
+      },
+      {
+        "type": "quiz",
+        "question": "p = 70%, b = 3. f\\* = 60% nên Half-Kelly = 30%. Ứng dụng đề xuất bao nhiêu?",
+        "options": [
+          "30%",
+          "25%",
+          "60%"
+        ],
+        "answerIndex": 1,
+        "explain": "Trần 25% vốn áp dụng cho Half-Kelly."
+      },
+      {
+        "type": "read",
+        "markdown": "Khi tính Kelly **từ lịch sử lệnh của chính bạn**, ứng dụng dùng **cận dưới khoảng tin cậy Wilson 95%** của tỉ lệ thắng (không dùng tỉ lệ thô) và **chỉ tính khi có ít nhất 20 lệnh thắng hoặc thua**."
+      },
+      {
+        "type": "quiz",
+        "question": "Bạn có 12 lệnh thắng/thua đã đóng. Gợi ý Kelly từ lịch sử?",
+        "options": [
+          "Có, dùng tỉ lệ thắng thô",
+          "Chưa có: cần tối thiểu 20 lệnh thắng/thua"
+        ],
+        "answerIndex": 1,
+        "explain": "Mẫu nhỏ thì tỉ lệ thắng thô dễ lạc quan, nên ứng dụng chờ đủ 20 lệnh."
+      }
+    ]
+  },
+  {
+    "id": "kich-ban-ket-qua",
+    "topicId": "ke-hoach-giao-dich",
+    "kind": "concept",
+    "order": 6,
+    "title": "Kịch bản kết quả: viết trước khi vào lệnh",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Bảng **kịch bản kết quả** liệt kê các cách lệnh có thể kết thúc, kèm xác suất và giá thoát. Ứng dụng dựng sẵn ba dòng: **Đạt kế hoạch**, **Cắt lỗ**, **Thoát sớm / hoà**.\n\nXác suất để **0** chứ không điền sẵn từ tỉ lệ nền, vì con số điền sẵn sẽ neo bạn vào nó.\n\nƯớc lượng (EV, % thắng ngầm định) được chụp lại khi bạn chốt kế hoạch và **khoá ở lần khớp đầu tiên**; không bao giờ tính lại theo hậu kiến. Khi review, ứng dụng đối chiếu ước lượng với kết quả thật."
+      },
+      {
+        "type": "quiz",
+        "question": "Vì sao ứng dụng để sẵn xác suất 0 ở mọi kịch bản?",
+        "options": [
+          "Để tránh bạn bị neo vào một con số điền sẵn",
+          "Vì chưa có dữ liệu để tính"
+        ],
+        "answerIndex": 0,
+        "explain": "Bạn tự đánh giá xác suất; con số điền sẵn sẽ kéo ước lượng về phía nó."
+      },
+      {
+        "type": "quiz",
+        "question": "Lệnh đã khớp, giá chạy khác dự kiến. Ước lượng đã khoá lúc khớp lệnh đầu có đổi theo không?",
+        "options": [
+          "Có, cập nhật theo giá mới",
+          "Không, giữ nguyên để đối chiếu với thực tế"
+        ],
+        "answerIndex": 1,
+        "explain": "Ước lượng viết lại sau khi biết kết quả thì không còn đo được bạn dự đoán đúng đến đâu."
+      }
+    ]
+  },
+  {
+    "id": "tao-ke-hoach-giao-dich",
+    "topicId": "ke-hoach-giao-dich",
+    "kind": "app",
+    "order": 7,
+    "title": "Tạo kế hoạch giao dịch",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Trang **Kế hoạch GD** (`/trade-plan`) giúp lập kế hoạch trước khi vào lệnh: mã, hướng, giá vào, cắt lỗ, chốt lời.\n\nCác con số tự tính: **số cổ phiếu** = rủi ro/lệnh ÷ (giá vào − cắt lỗ); **R:R** = (chốt lời − giá vào) ÷ (giá vào − cắt lỗ).\n\nKhi chọn danh mục, ô thông báo **ngành** ghi tỷ trọng đang giữ; nếu chưa tính được vì tổng giá trị danh mục chưa dương thì ghi **n/a**, không phải 0%: *chưa tính được* khác *chưa giữ gì*. Mã chưa biết ngành thì ô thông báo không hiện.\n\nÔ **Mục đích** chọn **Core** (lệnh theo hệ thống của bạn) hoặc **Experiment** (thử một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự)."
+      },
+      {
+        "type": "quiz",
+        "question": "Giá vào 30.000 đ, cắt lỗ 28.000 đ, chốt lời 36.000 đ. R:R là bao nhiêu?",
+        "options": [
+          "1:2",
+          "1:3",
+          "1:6"
+        ],
+        "answerIndex": 1,
+        "explain": "Lời dự kiến 6.000, lỗ dự kiến 2.000: R:R = 6.000 ÷ 2.000 = 3."
+      },
+      {
+        "type": "quiz",
+        "question": "Bạn chọn mục đích Experiment. Điều gì bắt buộc?",
+        "options": [
+          "Một giả thuyết, tối thiểu 10 ký tự",
+          "Phải có ít nhất 20 lệnh trước đó"
+        ],
+        "answerIndex": 0,
+        "explain": "Giả thuyết giúp review sau này biết bạn đang kiểm chứng điều gì. Mục đích khoá cùng lúc với 1R ở lần khớp đầu tiên; lệnh Experiment đã khoá không tính vào gợi ý Half-Kelly."
+      },
+      {
+        "type": "quiz",
+        "question": "Ô thông báo ngành ở trang Kế hoạch ghi \"Đang giữ n/a\". Nghĩa là gì?",
+        "options": [
+          "Bạn chưa giữ gì ở ngành đó",
+          "Chưa tính được tỷ trọng vì tổng giá trị danh mục chưa dương"
+        ],
+        "answerIndex": 1,
+        "explain": "\"n/a\" là chưa tính được; \"0%\" mới là chưa giữ gì. Hai câu này khác nhau. Mã chưa biết ngành thì ô thông báo không hiện."
+      },
+      {
+        "type": "try",
+        "tourId": "trade-plan",
+        "route": "/trade-plan"
+      }
+    ]
+  },
+  {
+    "id": "doc-trang-rui-ro",
+    "topicId": "quan-ly-rui-ro",
+    "kind": "app",
+    "order": 8,
+    "title": "Đọc trang rủi ro",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "**Risk Profile** (`/risk`) đặt giới hạn của riêng bạn. Một hồ sơ mới bắt đầu với: một vị thế tối đa **20%** danh mục, một ngành tối đa **40%**, R:R mặc định **2,0**. Các mức khác, như mức cảnh báo sụt giảm (drawdown) và rủi ro danh mục tối đa, do chính bạn đặt trong Hồ sơ rủi ro.\n\n**Risk Dashboard** (`/risk-dashboard`) tổng hợp cảnh báo. Mục tập trung vị thế: vị thế lớn nhất trên **20%** là \"Tập trung vừa\" (cảnh báo vàng), trên **30%** là \"Tập trung cao\" (đỏ).\n\nThẻ sức khoẻ có ba dòng cho drawdown hiện tại với ngưỡng cố định: tới 8% là **Drawdown thấp**, trên 8% là **Drawdown trung bình** (vàng), trên 15% là **Drawdown cao** (đỏ)."
+      },
+      {
+        "type": "quiz",
+        "question": "Một vị thế chiếm 25% danh mục. Risk Dashboard xếp mục tập trung vị thế vào mức nào?",
+        "options": [
+          "Đa dạng hoá tốt",
+          "Tập trung vừa (cảnh báo vàng)",
+          "Tập trung cao (đỏ)"
+        ],
+        "answerIndex": 1,
+        "explain": "Trên 20% là vừa, trên 30% mới là cao."
+      },
+      {
+        "type": "quiz",
+        "question": "Drawdown hiện tại của danh mục là 12%. Thẻ sức khoẻ trên Risk Dashboard hiện dòng nào?",
+        "options": [
+          "Drawdown thấp",
+          "Drawdown trung bình (vàng)",
+          "Drawdown cao (đỏ)"
+        ],
+        "answerIndex": 1,
+        "explain": "Trên 8% là trung bình, phải trên 15% mới là cao."
+      },
+      {
+        "type": "try",
+        "tourId": "risk-dashboard",
+        "route": "/risk-dashboard"
+      }
+    ]
+  },
+  {
+    "id": "sang-loc-co-phieu",
+    "topicId": "sang-loc-co-phieu",
+    "kind": "app",
+    "order": 9,
+    "title": "Sàng lọc cổ phiếu: danh sách lọc, không phải khuyến nghị",
+    "minutes": 4,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Trang **Sàng lọc cổ phiếu** (`/screener`) quét toàn thị trường và cho ra các mã **thoả tiêu chí**. Đây là **danh sách lọc theo tiêu chí, không phải khuyến nghị mua**: không có điểm số, không có thứ hạng, xếp theo bảng chữ cái.\n\nBa tầng: **loại trừ** (mặc định thanh khoản từ 5 tỷ đồng/phiên, giá từ 5.000 đ, vốn hoá từ 1.000 tỷ đồng, loại mã thuộc diện đặc biệt của HOSE), **chất lượng** (lãi ròng dương, ROE từ 12%), và **xu hướng**."
+      },
+      {
+        "type": "quiz",
+        "question": "Mã đứng đầu danh sách sàng lọc có nghĩa là gì?",
+        "options": [
+          "Mã tiềm năng nhất",
+          "Chỉ là đứng đầu theo bảng chữ cái, không có thứ hạng"
+        ],
+        "answerIndex": 1,
+        "explain": "Danh sách không xếp hạng; bạn có thể bấm tiêu đề cột để tự sắp theo thanh khoản, vốn hoá, ROE, P/E hay sức mạnh 3 tháng."
+      },
+      {
+        "type": "quiz",
+        "question": "Theo mặc định, mã có giá trị giao dịch bình quân 10 phiên là 3 tỷ đồng thì sao?",
+        "options": [
+          "Bị loại ở tầng loại trừ (ngưỡng mặc định 5 tỷ)",
+          "Vẫn qua"
+        ],
+        "answerIndex": 0,
+        "explain": "Ngưỡng thanh khoản mặc định là 5 tỷ đồng/phiên; mã mỏng khó vào ra nên bị loại, kèm lý do."
+      },
+      {
+        "type": "read",
+        "markdown": "Nút **Thị trường giảm** đổi sang một bộ tiêu chí khác, **chỉ khi bạn bấm**: giữ tầng loại trừ và chất lượng, **bỏ tầng xu hướng**, và thêm điều kiện **P/E thấp hơn trung vị ngành**. Ngành có ít hơn 15 mã có P/E dương thì không so được; P/E bằng đúng trung vị là **không đạt**.\n\nMã rẻ có thể rẻ hơn nữa: đây là danh sách theo dõi, vẫn cần kế hoạch và mức cắt lỗ."
+      },
+      {
+        "type": "quiz",
+        "question": "Ở chế độ Thị trường giảm, tầng nào bị bỏ?",
+        "options": [
+          "Tầng loại trừ",
+          "Tầng chất lượng",
+          "Tầng xu hướng"
+        ],
+        "answerIndex": 2,
+        "explain": "Khi thị trường giảm, tầng xu hướng gần như loại hết mã rẻ, nên chế độ này bỏ nó và thay bằng điều kiện P/E so với trung vị ngành."
+      },
+      {
+        "type": "try",
+        "tourId": "screener",
+        "route": "/screener"
+      }
+    ]
+  },
+  {
+    "id": "thoi-quen-hang-ngay",
+    "topicId": "cong-cu-ho-tro",
+    "kind": "app",
+    "order": 10,
+    "title": "Thói quen hằng ngày: nhiệm vụ ngày",
+    "minutes": 3,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Trang **Nhiệm vụ ngày** (`/daily-routine`) có **7 mẫu** (giao dịch viên ngày, giao dịch viên văn phòng, nhà đầu tư tuần, cuối tuần review, DCA, Onboarding, Crisis) và tự gợi ý một mẫu theo ngữ cảnh: **lần đầu dùng thì gợi ý Onboarding**; nếu **VN-Index giảm từ 3% trở lên** trong ngày thì gợi ý **Crisis**; còn lại thứ Hai gợi ý mẫu nhà đầu tư tuần, thứ Ba đến thứ Sáu gợi ý giao dịch viên ngày, cuối tuần gợi ý mẫu review.\n\n**Ngày không có lệnh vẫn là một ngày đủ**: chỉ các bước bắt buộc (dấu *) được tính vào tiến độ và chuỗi ngày. Ở mẫu **Giao dịch viên — ngày**, các bước \"Trong phiên\" đều là tuỳ chọn; không phải mẫu nào cũng vậy (mẫu **DCA** có hai bước Trong phiên bắt buộc).\n\nMẫu **Cuối tuần review** đọc kết quả theo R và chốt **MỘT** điều chỉnh cho tuần tới."
+      },
+      {
+        "type": "quiz",
+        "question": "Hôm nay bạn dùng mẫu Giao dịch viên — ngày, không đặt lệnh nào nhưng đã làm hết các bước bắt buộc. Tính vào chuỗi ngày thế nào?",
+        "options": [
+          "Vẫn là một ngày đủ",
+          "Không tính vì không có lệnh"
+        ],
+        "answerIndex": 0,
+        "explain": "Chỉ bước bắt buộc được tính; ở mẫu này các bước Trong phiên đều là tuỳ chọn."
+      },
+      {
+        "type": "quiz",
+        "question": "Bạn đã dùng Nhiệm vụ ngày nhiều lần. Sáng nay VN-Index giảm 3,5%. Mẫu nào được gợi ý?",
+        "options": [
+          "Giao dịch viên — ngày",
+          "Crisis"
+        ],
+        "answerIndex": 1,
+        "explain": "VN-Index giảm từ 3% trở lên thì gợi ý Crisis, bất kể hôm nay là thứ mấy. Chỉ lần đầu dùng mới ưu tiên Onboarding hơn."
+      },
+      {
+        "type": "quiz",
+        "question": "Mẫu Cuối tuần review yêu cầu chốt bao nhiêu điều chỉnh cho tuần tới?",
+        "options": [
+          "Một điều chỉnh",
+          "Tối đa càng nhiều càng tốt"
+        ],
+        "answerIndex": 0,
+        "explain": "Chốt MỘT điều chỉnh để biết chính xác điều gì làm kết quả đổi."
+      },
+      {
+        "type": "try",
+        "tourId": "daily-routine",
+        "route": "/daily-routine"
+      }
+    ]
+  }
+]

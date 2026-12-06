@@ -2,6 +2,20 @@
 
 ---
 
+## [v2.145.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
+
+### Thêm mới
+
+- **10 bài học** về khái niệm đầu tư (R và 1R, cắt lỗ đặt ở đâu, cỡ vị thế theo rủi ro, kỳ vọng EV, Kelly và một phần Kelly, kịch bản kết quả) và cách dùng ứng dụng (kế hoạch giao dịch, trang rủi ro, sàng lọc cổ phiếu, nhiệm vụ ngày), mỗi bài có câu hỏi kèm lời giải. Mọi con số và công thức khớp với cách ứng dụng tính.
+- **Tiến độ lưu theo tài khoản** (`GET /api/v1/lessons`, `POST /api/v1/lessons/{id}/complete`) và **chuỗi ngày học** (ngày lịch Việt Nam liên tiếp có ít nhất một bài xong). Không có lời nhắc.
+- **MCP `get_learning_progress`** (chỉ đọc): đã xong/tổng theo chủ đề, chuỗi ngày, bài tiếp theo.
+
+### Lưu ý
+
+- Chưa có giao diện học trong ứng dụng: mục "Bài học" ở trang Trợ giúp là bản sau.
+
+---
+
 ## [v2.144.1] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
 
 ### Sửa lỗi
