@@ -7,6 +7,7 @@
 ### Sửa lỗi
 
 - Hàng đợi quyết định và số liệu rủi ro: kế hoạch **Bán** (SL nằm trên giá vào) không còn bị lấy làm stop-loss của vị thế mua, nên không còn thẻ "thủng SL" giả. Vị thế chỉ có kế hoạch Bán thì báo "chưa đặt stop-loss" đúng như thực tế; kế hoạch Mua vẫn cấp SL như trước dù kế hoạch Bán được sửa gần đây hơn.
+
 ---
 
 ## [v2.160.1] — 2026-12-06 · Chỉnh nhãn bảng vị thế ở trang chi tiết danh mục
