@@ -44,8 +44,9 @@ public class ExecuteLotCommandHandler : IRequestHandler<ExecuteLotCommand, Unit>
         // Kiểm quyền trade TRƯỚC khi đổi plan: bị từ chối thì plan không giữ liên kết nào
         var trade = await TradeOwnership.LoadOwnedAsync(request.TradeId, request.UserId, _tradeRepository, _portfolioRepository, cancellationToken);
 
-        if (_capture != null) await _capture.BeforeFillAsync(plan, cancellationToken);   // không làm gì khi đã khoá (các lô sau)
-        plan.ExecuteLot(request.LotNumber, request.TradeId, request.ActualPrice);
+        if (trade != null)
+            PlanFillChain.EnsureMatches(plan, trade.PortfolioId, trade.Symbol, trade.TradeType, request.LotNumber);
+        await new PlanFillChain(_capture).ApplyAsync(plan, request.TradeId, request.LotNumber, request.ActualPrice, cancellationToken);   // chụp bối cảnh không làm gì khi đã khoá (các lô sau)
 
         // Link trade back to plan
         if (trade != null)

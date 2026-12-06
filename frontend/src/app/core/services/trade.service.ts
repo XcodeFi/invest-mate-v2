@@ -28,9 +28,14 @@ export interface CreateTradeRequest {
   tradeType: string;
   quantity: number;
   price: number;
-  fee: number;
-  tax: number;
+  /** Bỏ trống = server tự tính (phí môi giới không gồm thuế). Gửi 0 = giữ 0. */
+  fee?: number;
+  tax?: number;
   tradeDate?: string;
+  /** Ghi lệnh VÀ chuyển kế hoạch trong một lời gọi (server kiểm sở hữu/danh mục/mã/hướng). Lệnh bán + kế hoạch Mua = lần thoát. */
+  planId?: string;
+  lotNumber?: number;
+  exitLevel?: number;
 }
 
 export interface LastTradeActivity {
