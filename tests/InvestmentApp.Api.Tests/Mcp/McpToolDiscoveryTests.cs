@@ -25,7 +25,7 @@ public class McpToolDiscoveryTests
         "list_journals", "get_journal_by_trade", "list_trades_pending_review",
         "list_journal_entries_by_symbol",
         // P0 — Decision & Risk Intelligence
-        "get_decision_queue", "get_discipline_score", "get_discipline_streak",
+        "get_decision_queue", "get_discipline_score", "get_discipline_streak", "get_investment_tree",
         "get_pending_thesis_reviews", "get_portfolio_risk", "get_stop_loss_targets",
         "get_trailing_stop_alerts", "get_scenario_advisories", "get_volatility_sizing",
         // Phase B — daily digest
@@ -145,7 +145,7 @@ public class McpToolDiscoveryTests
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(128);
+        (ReadTools.Length + WriteTools.Length).Should().Be(129);
     }
 
     [Fact]
@@ -351,6 +351,7 @@ public class McpToolDiscoveryTests
         Required(schema["list_journals"]).Should().BeEmpty();
         Required(schema["list_trades_pending_review"]).Should().BeEmpty();
         Required(schema["get_discipline_score"]).Should().BeEmpty();
+        Required(schema["get_investment_tree"]).Should().BeEmpty();
         Required(schema["get_symbol_timeline"]).Should().BeEquivalentTo(new[] { "symbol" });
 
         // Kịch bản kết quả: tham số tuỳ chọn, không được đẩy vào required (agent bỏ trống vẫn gọi được).
