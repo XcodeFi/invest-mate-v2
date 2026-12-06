@@ -192,9 +192,12 @@ import { SymbolLinkDirective } from '../../../shared/directives/symbol-link.dire
                 <select *ngIf="exitPlans.length > 0" id="exitPlan" name="exitPlan" [ngModel]="exitPlanId" (ngModelChange)="selectExitPlan($event)"
                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
                   <option [ngValue]="null">Không gắn kế hoạch</option>
-                  <option *ngFor="let p of exitPlans" [ngValue]="p.planId">
-                    Kế hoạch {{ p.createdAt | date:'dd/MM/yy' }} · mua {{ p.entryPrice | number:'1.0-0' }}đ · còn {{ p.openQuantity | number:'1.0-0' }} CP
-                  </option>
+                  <!-- Phần phân biệt các kế hoạch (còn N CP) đứng đầu: ô chọn đóng ở 400px bị cắt đuôi; đủ chuỗi nằm trong title -->
+                  <ng-container *ngFor="let p of exitPlans">
+                    <ng-container *ngIf="'còn ' + (p.openQuantity | number:'1.0-0') + ' CP · mua ' + (p.entryPrice | number:'1.0-0') + 'đ · ' + (p.createdAt | date:'dd/MM/yy') as label">
+                      <option [ngValue]="p.planId" [title]="label">{{ label }}</option>
+                    </ng-container>
+                  </ng-container>
                 </select>
                 <div *ngIf="availableExitTargets.length > 0">
                   <label for="exitLevel" class="block text-sm font-medium text-gray-700 mb-1">Mốc chốt lời</label>
@@ -452,9 +455,12 @@ export class TradeCreateComponent implements OnInit, OnDestroy {
     // Trigger auto-suggest and mismatch check when user types symbol directly
     setTimeout(() => {
       if (this.form.symbol) {
+        const portfolioBefore = this.form.portfolioId;
         this.updateMatchingPortfolioIds();
         this.autoSuggestPortfolio();
         this.checkSellMismatch();
+        // Gõ tay đổi mã: tải lại thông tin vị thế và danh sách kế hoạch của mã mới (nếu danh mục vừa được gợi ý thì đã tải rồi).
+        if (this.form.portfolioId === portfolioBefore) this.loadPositionInfo();
       }
     }, 250);
   }

@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.161.3] — 2026-12-06 · Ô chọn kế hoạch của lệnh bán đọc được ở màn hẹp; tải lại khi gõ tay đổi mã
+
+### Sửa lỗi
+
+- Ô chọn kế hoạch khi ghi lệnh bán: nhãn đổi thành "còn N CP · mua Xđ · ngày" (phần phân biệt các kế hoạch đứng đầu, không còn bị cắt ở 400px); đủ chuỗi nằm trong chú thích khi rê chuột.
+- Gõ tay đổi mã rồi rời ô: danh sách kế hoạch và thông tin vị thế được tải lại cho mã mới; trước đây danh sách và lựa chọn của mã cũ còn nằm lại.
+
+---
+
 ## [v2.161.1] — 2026-12-06 · Cây đầu tư: bổ sung test, không đổi hành vi
 
 ### Thay đổi

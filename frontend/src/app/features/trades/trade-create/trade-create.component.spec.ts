@@ -703,6 +703,64 @@ describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
       expect(component.exitPlans.map(p => p.planId)).toEqual(['new']);
     });
 
+    it('nhãn lựa chọn kế hoạch: phần phân biệt các kế hoạch (còn N CP) đứng đầu, đủ chuỗi nằm trong title', () => {
+      sell();
+      planService.getOpenForExit.and.returnValue(of([{ ...plan('a'), openQuantity: 300, entryPrice: 70000 }, plan('b')]));
+      component.loadExitPlans();
+      fixture.detectChanges();
+      const options = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="exit-plan-picker"] select#exitPlan option')) as HTMLOptionElement[];
+      const label = options[1].textContent!.replace(/\s+/g, ' ').trim();
+      expect(label).toMatch(/^còn 300 CP · mua .+đ · \d{2}\/\d{2}\/\d{2}$/);
+      expect(options[1].getAttribute('title')).toBe(label);
+      expect(label).not.toContain('Kế hoạch');
+    });
+
+    it('đổi mã (gõ tay rồi rời ô) tải lại danh sách kế hoạch của mã mới, bỏ danh sách và lựa chọn của mã cũ', (done) => {
+      sell();
+      planService.getOpenForExit.and.returnValue(of([plan('vnm-plan')]));
+      component.loadExitPlans();
+      expect(component.exitPlanId).toBe('vnm-plan');
+      planService.getOpenForExit.calls.reset();
+      planService.getOpenForExit.and.returnValue(of([plan('fpt-plan')]));
+
+      component.form.symbol = 'FPT';
+      component.onSymbolBlur();
+      setTimeout(() => {
+        expect(planService.getOpenForExit).toHaveBeenCalledWith('p1', 'FPT');
+        expect(component.exitPlans.map(p => p.planId)).toEqual(['fpt-plan']);
+        expect(component.exitPlanId).toBe('fpt-plan');
+        done();
+      }, 400);
+    });
+
+    it('đổi danh mục tải lại danh sách theo danh mục mới', () => {
+      sell();
+      planService.getOpenForExit.and.returnValue(of([plan('a')]));
+      component.loadExitPlans();
+      planService.getOpenForExit.calls.reset();
+      component.form.portfolioId = 'p2';
+      component.loadPositionInfo();
+      expect(planService.getOpenForExit).toHaveBeenCalledWith('p2', 'VNM');
+    });
+
+    it('tải lại: xoá ngay danh sách, lựa chọn và mốc cũ trước khi có phản hồi mới', () => {
+      sell();
+      const t = (level: number) => ({ level, price: 90000, label: null, isTriggered: false });
+      planService.getOpenForExit.and.returnValue(of([plan('a', [t(1)])]));
+      component.loadExitPlans();
+      component.exitLevel = 1;
+      expect(component.exitPlanId).toBe('a');
+
+      const pending = new Subject<any[]>();
+      planService.getOpenForExit.and.returnValue(pending);
+      component.loadExitPlans();
+
+      expect(component.exitPlans).toEqual([]);
+      expect(component.exitPlanId).toBeNull();
+      expect(component.exitLevel).toBeNull();
+      expect(component.exitPlansLoading).toBeTrue();
+    });
+
     it('lệnh bán đi qua bộ chọn kế hoạch thì KHÔNG gửi lotNumber, kể cả khi URL mang lô', () => {
       sell({ lotNumber: '2' });
       planService.getOpenForExit.and.returnValue(of([plan('a')]));

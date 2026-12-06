@@ -129,6 +129,29 @@ public class GetOpenExitPlansQueryHandlerTests
     }
 
     [Fact]
+    public async Task Result_is_ordered_by_CreatedAt_ascending_whatever_the_repository_order()
+    {
+        var first = Add(); var second = Add(); var third = Add();
+        typeof(TradePlan).GetProperty(nameof(TradePlan.CreatedAt))!.SetValue(first, new DateTime(2026, 1, 1));
+        typeof(TradePlan).GetProperty(nameof(TradePlan.CreatedAt))!.SetValue(second, new DateTime(2026, 6, 1));
+        typeof(TradePlan).GetProperty(nameof(TradePlan.CreatedAt))!.SetValue(third, new DateTime(2026, 11, 1));
+        _plans.Clear(); _plans.AddRange(new[] { third, first, second });   // kho trả lộn xộn
+
+        (await Run()).Select(x => x.PlanId).Should().Equal(first.Id, second.Id, third.Id);
+    }
+
+    [Theory]
+    [InlineData(" vnm ")]
+    [InlineData("VNM")]
+    [InlineData("vNm")]
+    public async Task Symbol_is_trimmed_and_upper_cased_before_matching(string typed)
+    {
+        var plan = Add(symbol: "VNM");
+
+        (await Run(symbol: typed)).Select(x => x.PlanId).Should().Equal(plan.Id);
+    }
+
+    [Fact]
     public async Task Foreign_users_plan_in_the_list_is_not_returned()
     {
         Add(userId: "user2");
