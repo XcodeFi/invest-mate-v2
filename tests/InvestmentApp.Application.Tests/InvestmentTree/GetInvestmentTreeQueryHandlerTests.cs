@@ -553,6 +553,42 @@ public class GetInvestmentTreeQueryHandlerTests
         (await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None)).GreenCount.Should().Be(1);
     }
 
+    [Fact]
+    public async Task TwelveMonthReturnSourceFails_ResultIsNotCached_NextCallRecomputes()
+    {
+        Window(twr12: 12.5m, mtd: 1m);
+        _returns.SetupSequence(r => r.GetHouseholdReturnForWindowAsync(UserId, new DateTime(2025, 11, 30), new DateTime(2026, 11, 30), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("transient"))
+            .ReturnsAsync(new WindowedReturn(12.5m, null, null));
+        var sut = Sut();
+
+        var first = await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None);
+
+        first.Twr12m.Should().BeNull();
+        _cache.TryGetValue($"investment-tree:{UserId}", out _).Should().BeFalse("a result missing the 12-month source must not be cached");
+        var second = await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None);
+        second.Twr12m.Should().Be(12.5m);
+        _cache.TryGetValue($"investment-tree:{UserId}", out _).Should().BeTrue("a complete result is cached");
+    }
+
+    [Fact]
+    public async Task MonthToDateReturnSourceFails_ResultIsNotCached_NextCallRecomputes()
+    {
+        Window(twr12: 12.5m, mtd: 1m);
+        _returns.SetupSequence(r => r.GetHouseholdReturnForWindowAsync(UserId, new DateTime(2026, 11, 30), Today, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("transient"))
+            .ReturnsAsync(new WindowedReturn(-3m, null, null));
+        var sut = Sut();
+
+        var first = await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None);
+
+        first.MtdReturn.Should().BeNull();
+        _cache.TryGetValue($"investment-tree:{UserId}", out _).Should().BeFalse("a result missing the month-to-date source must not be cached");
+        var second = await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None);
+        second.MtdReturn.Should().Be(-3m);
+        _cache.TryGetValue($"investment-tree:{UserId}", out _).Should().BeTrue("a complete result is cached");
+    }
+
     // ─── Thời tiết ───
 
     [Theory]

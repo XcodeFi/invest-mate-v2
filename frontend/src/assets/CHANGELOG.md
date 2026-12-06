@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.161.1] — 2026-12-06 · Cây đầu tư: bổ sung test, không đổi hành vi
+
+### Thay đổi
+
+- Thêm test: lỗi nguồn lợi suất 12 tháng hoặc tháng này đều không cho cache kết quả; khi chỉ một cờ "bất thường" bật thì ghi chú, kích thước và độ rủ chỉ đổi ở đúng kênh bị cờ.
+- Chuyển chú thích mã nguồn về đúng hàm. Không đổi hành vi.
+
+---
+
 ## [v2.160.2] — 2026-12-06 · Hết báo "thủng SL" giả do kế hoạch Bán
 
 ### Sửa lỗi

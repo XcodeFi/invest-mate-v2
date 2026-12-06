@@ -65,6 +65,20 @@ describe('treeGeometry', () => {
     });
   });
 
+  describe('chỉ MỘT cờ bất thường: chỉ kênh bị cờ quay về cơ sở', () => {
+    it('cờ 12 tháng bật, tháng này thường: kích thước cơ sở nhưng cành vẫn rủ theo tháng này', () => {
+      const m = treeGeometry(makeTreeDto({ twr12m: -150, twr12mSuspect: true, mtdReturn: -4, mtdSuspect: false }), opts);
+      expect(m.scale).toBe(1);
+      expect(m.droopDeg).toBeGreaterThan(0);
+    });
+
+    it('cờ tháng này bật, 12 tháng thường: cành không rủ nhưng kích thước vẫn theo 12 tháng', () => {
+      const m = treeGeometry(makeTreeDto({ twr12m: 20, twr12mSuspect: false, mtdReturn: -324.7, mtdSuspect: true }), opts);
+      expect(m.droopDeg).toBe(0);
+      expect(m.scale).toBeCloseTo(1.2, 5);
+    });
+  });
+
   describe('lá', () => {
     it('màu theo điểm kỷ luật: ≥70 xanh, 40–69 vàng-xanh, <40 vàng, null trung tính', () => {
       expect(treeGeometry(makeTreeDto({ discipline: 70 }), opts).leafTone).toBe('green');
