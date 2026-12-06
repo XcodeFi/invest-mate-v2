@@ -93,7 +93,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
               <div class="border rounded-lg p-3">
                 <div class="text-xs text-gray-500">Lợi suất tích luỹ</div>
                 <div class="text-lg font-bold" [ngClass]="(latestSnapshot?.cumulativeReturn || 0) >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ ((latestSnapshot?.cumulativeReturn || 0) * 100).toFixed(2) }}%
+                  {{ (latestSnapshot?.cumulativeReturn || 0).toFixed(2) }}%
                 </div>
               </div>
             </div>
@@ -123,10 +123,10 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                       {{ snap.unrealizedPnL | vndCurrency }}
                     </td>
                     <td class="px-4 py-3 text-sm text-right" [ngClass]="snap.dailyReturn >= 0 ? 'text-green-600' : 'text-red-600'">
-                      {{ (snap.dailyReturn * 100).toFixed(2) }}%
+                      {{ snap.dailyReturn.toFixed(2) }}%
                     </td>
                     <td class="px-4 py-3 text-sm text-right font-medium" [ngClass]="snap.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'">
-                      {{ (snap.cumulativeReturn * 100).toFixed(2) }}%
+                      {{ snap.cumulativeReturn.toFixed(2) }}%
                     </td>
                     <td class="px-4 py-3 text-sm text-center">{{ snap.positions?.length || 0 }}</td>
                   </tr>
@@ -143,7 +143,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                 <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   <div><span class="text-gray-500">Tiền mặt:</span> <span class="font-medium">{{ snap.cashBalance | vndCurrency }}</span></div>
                   <div><span class="text-gray-500">Đầu tư:</span> <span class="font-medium">{{ snap.investedValue | vndCurrency }}</span></div>
-                  <div><span class="text-gray-500">Lợi suất:</span> <span class="font-medium" [ngClass]="snap.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'">{{ (snap.cumulativeReturn * 100).toFixed(2) }}%</span></div>
+                  <div><span class="text-gray-500">Lợi suất:</span> <span class="font-medium" [ngClass]="snap.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'">{{ snap.cumulativeReturn.toFixed(2) }}%</span></div>
                   <div><span class="text-gray-500">Vị thế:</span> <span class="font-medium">{{ snap.positions?.length || 0 }}</span></div>
                 </div>
               </div>
@@ -217,7 +217,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                       <td class="px-4 py-3 text-sm text-right font-medium" [ngClass]="pos.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
                         {{ pos.unrealizedPnL | vndCurrency }}
                       </td>
-                      <td class="px-4 py-3 text-sm text-right">{{ (pos.weight * 100).toFixed(1) }}%</td>
+                      <td class="px-4 py-3 text-sm text-right">{{ pos.weight.toFixed(1) }}%</td>
                     </tr>
                   </tbody>
                 </table>
@@ -233,7 +233,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                     <div><span class="text-gray-500">SL:</span> <span class="font-medium">{{ pos.quantity | number }}</span></div>
                     <div><span class="text-gray-500">Giá TB:</span> <span class="font-medium">{{ pos.averageCost | vndCurrency }}</span></div>
                     <div><span class="text-gray-500">GT thị trường:</span> <span class="font-medium">{{ pos.marketValue | vndCurrency }}</span></div>
-                    <div><span class="text-gray-500">Tỷ trọng:</span> <span class="font-medium">{{ (pos.weight * 100).toFixed(1) }}%</span></div>
+                    <div><span class="text-gray-500">Tỷ trọng:</span> <span class="font-medium">{{ pos.weight.toFixed(1) }}%</span></div>
                   </div>
                 </div>
               </div>
@@ -284,13 +284,13 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
               <div class="border-2 rounded-lg p-4" [ngClass]="comparison.valueChangePercent >= 0 ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'">
                 <div class="text-sm text-gray-600">Thay đổi %</div>
                 <div class="text-2xl font-bold" [ngClass]="comparison.valueChangePercent >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ comparison.valueChangePercent >= 0 ? '+' : '' }}{{ (comparison.valueChangePercent * 100).toFixed(2) }}%
+                  {{ comparison.valueChangePercent >= 0 ? '+' : '' }}{{ comparison.valueChangePercent.toFixed(2) }}%
                 </div>
               </div>
               <div class="border-2 rounded-lg p-4" [ngClass]="comparison.returnDifference >= 0 ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'">
                 <div class="text-sm text-gray-600">Chênh lệch lợi suất</div>
                 <div class="text-2xl font-bold" [ngClass]="comparison.returnDifference >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ comparison.returnDifference >= 0 ? '+' : '' }}{{ (comparison.returnDifference * 100).toFixed(2) }}%
+                  {{ comparison.returnDifference >= 0 ? '+' : '' }}{{ comparison.returnDifference.toFixed(2) }}%
                 </div>
               </div>
             </div>
@@ -313,7 +313,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                   </div>
                   <div class="flex justify-between"><span class="text-gray-500">Lợi suất:</span>
                     <span [ngClass]="comparison.snapshot1.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'" class="font-semibold">
-                      {{ (comparison.snapshot1.cumulativeReturn * 100).toFixed(2) }}%
+                      {{ comparison.snapshot1.cumulativeReturn.toFixed(2) }}%
                     </span>
                   </div>
                   <div class="text-xs text-gray-400">{{ comparison.snapshot1.positions?.length || 0 }} vị thế</div>
@@ -337,7 +337,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                   </div>
                   <div class="flex justify-between"><span class="text-gray-500">Lợi suất:</span>
                     <span [ngClass]="comparison.snapshot2.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'" class="font-semibold">
-                      {{ (comparison.snapshot2.cumulativeReturn * 100).toFixed(2) }}%
+                      {{ comparison.snapshot2.cumulativeReturn.toFixed(2) }}%
                     </span>
                   </div>
                   <div class="text-xs text-gray-400">{{ comparison.snapshot2.positions?.length || 0 }} vị thế</div>
@@ -378,7 +378,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
               <div class="border rounded p-3">
                 <div class="text-xs text-gray-500">Lợi suất</div>
                 <div class="font-bold" [ngClass]="selectedSnapshot.cumulativeReturn >= 0 ? 'text-green-600' : 'text-red-600'">
-                  {{ (selectedSnapshot.cumulativeReturn * 100).toFixed(2) }}%
+                  {{ selectedSnapshot.cumulativeReturn.toFixed(2) }}%
                 </div>
               </div>
             </div>
@@ -407,7 +407,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                       <td class="px-3 py-2 text-sm text-right" [ngClass]="pos.unrealizedPnL >= 0 ? 'text-green-600' : 'text-red-600'">
                         {{ pos.unrealizedPnL | vndCurrency }}
                       </td>
-                      <td class="px-3 py-2 text-sm text-right">{{ (pos.weight * 100).toFixed(1) }}%</td>
+                      <td class="px-3 py-2 text-sm text-right">{{ pos.weight.toFixed(1) }}%</td>
                     </tr>
                   </tbody>
                 </table>
@@ -423,7 +423,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                     <div><span class="text-gray-500">SL:</span> <span class="font-medium">{{ pos.quantity | number }}</span></div>
                     <div><span class="text-gray-500">Giá TB:</span> <span class="font-medium">{{ pos.averageCost | vndCurrency }}</span></div>
                     <div><span class="text-gray-500">GT TT:</span> <span class="font-medium">{{ pos.marketValue | vndCurrency }}</span></div>
-                    <div><span class="text-gray-500">Tỷ trọng:</span> <span class="font-medium">{{ (pos.weight * 100).toFixed(1) }}%</span></div>
+                    <div><span class="text-gray-500">Tỷ trọng:</span> <span class="font-medium">{{ pos.weight.toFixed(1) }}%</span></div>
                   </div>
                 </div>
               </div>

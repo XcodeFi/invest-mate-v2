@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.155.1] — 2026-12-06 · Sửa % hiện lớn gấp 100 lần ở trang Lịch sử snapshot
+
+### Sửa lỗi
+
+- Trang **Lịch sử & Time Travel**: lợi suất ngày, lợi suất tích luỹ, tỷ trọng vị thế, % thay đổi giá trị và chênh lệch lợi suất bị nhân thêm 100 (ngày giảm 0,24% hiện thành -24,24%). Nay hiện đúng số backend đã lưu. Số liệu lưu trữ không đổi, chỉ cách hiển thị.
+
+---
+
 ## [v2.155.0] — 2026-12-06 · Biểu đồ kỹ thuật toàn màn hình kèm khung Cách đọc
 
 ### Thêm mới
