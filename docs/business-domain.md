@@ -527,8 +527,8 @@ Chỉ hành động **ký** (`Confirm()`, qua `POST /company-dossiers/{symbol}/c
 | `/strategies` | Chiến lược | CRUD chiến lược giao dịch |
 | `/journals` | Nhật ký | Nhật ký giao dịch |
 | `/analytics` | Phân tích | Hiệu suất, Sharpe, Sortino, etc. |
-| `/risk` | Rủi ro | Profile, SL targets, correlation |
-| `/risk-dashboard` | Dashboard RR | Tổng quan sức khỏe rủi ro |
+| `/risk` | (chuyển hướng) | → `/risk-dashboard` (tab Hồ sơ & mô phỏng / Vị thế / Danh mục) |
+| `/risk-dashboard` | Rủi ro (4 tab) | Tổng quan sức khỏe rủi ro; tab Vị thế & SL/TP, Danh mục (drawdown, tương quan), Hồ sơ & mô phỏng |
 | `/alerts` | Cảnh báo | Rules & lịch sử cảnh báo |
 | `/capital-flows` | Dòng tiền | Nạp/rút/cổ tức |
 | `/corporate-actions` | Sự kiện quyền | Cổ tức tiền mặt, cổ tức cổ phiếu, chia tách |

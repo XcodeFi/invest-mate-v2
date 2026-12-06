@@ -2,6 +2,18 @@
 
 ---
 
+## [v2.159.1] — 2026-12-06 · Trang Rủi ro gộp /risk vào /risk-dashboard thành 4 tab
+
+### Thay đổi
+
+- Trang **Rủi ro** (`/risk-dashboard`) có 4 tab: Tổng quan, Vị thế & SL/TP, Danh mục (drawdown, tương quan), Hồ sơ & mô phỏng. Tab nằm trong địa chỉ (`?tab=`), tải lại vẫn ở đúng tab.
+- `/risk` thành địa chỉ chuyển hướng sang `/risk-dashboard`; mục "Rủi ro chi tiết" ở menu và thanh dưới điện thoại gộp vào "Rủi ro".
+- Hướng dẫn trang (tour) tự mở đúng tab cho từng bước.
+- Tương quan hiện **một** bảng với ngưỡng ghi rõ (|r| > 0,7 cao, > 0,5 trung bình), thay cho hai khối ngưỡng khác nhau.
+- Đổi danh mục hoặc tải lỗi: dữ liệu của danh mục trước bị xoá, ô hồ sơ không điền sẵn theo danh mục cũ.
+- Không đổi API.
+---
+
 ## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
 
 ### Thay đổi

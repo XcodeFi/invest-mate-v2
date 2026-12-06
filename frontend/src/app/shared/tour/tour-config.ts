@@ -5,6 +5,8 @@ export interface TourStep {
   anchor: string;
   title: string;
   body: string;
+  /** Trang nhiều tab: tab chứa mỏ neo này (tour hiện tab trước khi chỉ vào). Không có = luôn hiện. */
+  tab?: string;
 }
 
 export interface TourDef {
@@ -83,26 +85,31 @@ export const TOURS: Record<string, TourDef> = {
       },
       {
         anchor: A.riskDashboard.health,
+        tab: 'overview',
         title: 'Sức khỏe rủi ro',
         body: 'Điểm và các mục tính theo ngưỡng cố định của ứng dụng: sụt giảm từ đỉnh (8% và 15%), tỷ trọng một mã (20% và 30%), tương quan giữa các mã và việc vị thế đã có cắt lỗ hay chưa. Không phải giới hạn bạn đặt ở hồ sơ rủi ro. Mục nào báo nặng thì xử lý trước khi mở thêm vị thế.'
       },
       {
         anchor: A.riskDashboard.stopLoss,
+        tab: 'overview',
         title: 'Trạng thái cắt lỗ',
         body: 'Số mức cắt lỗ đang hoạt động, số đã kích hoạt, và các vị thế gần mức cắt lỗ nhất. Vị thế gần mức cắt lỗ là chỗ cần xem trước.'
       },
       {
         anchor: A.riskDashboard.budget,
+        tab: 'overview',
         title: 'Ngân sách rủi ro hôm nay',
         body: 'Số lệnh hôm nay so với số tối đa, lãi lỗ hôm nay so với giới hạn lỗ ngày, và trạng thái Bình thường hoặc Tạm khóa. Dừng mở lệnh mới chỉ khi trạng thái là Tạm khóa.'
       },
       {
         anchor: A.riskDashboard.stress,
+        tab: 'profile',
         title: 'Mô phỏng stress test',
         body: 'Ước tính danh mục mất bao nhiêu nếu VN-Index giảm mạnh, dựa trên beta ước tính. Đây là mô phỏng để chuẩn bị tinh thần, không phải dự báo.'
       },
       {
         anchor: A.riskDashboard.profileSetup,
+        tab: 'profile',
         title: 'Thiết lập hồ sơ rủi ro',
         body: 'Đặt các quy tắc cứng: rủi ro tối đa mỗi lệnh, tỷ trọng, số lệnh mỗi ngày. Kế hoạch giao dịch sẽ cảnh báo khi bạn vi phạm. Sửa xong bấm Lưu.'
       }
