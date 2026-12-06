@@ -31,6 +31,29 @@ public class JournalEntryDto
     public int? Rating { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    public static JournalEntryDto From(InvestmentApp.Domain.Entities.JournalEntry e) => new()
+    {
+        Id = e.Id,
+        UserId = e.UserId,
+        Symbol = e.Symbol,
+        PortfolioId = e.PortfolioId,
+        TradeId = e.TradeId,
+        TradePlanId = e.TradePlanId,
+        EntryType = e.EntryType.ToString(),
+        Title = e.Title,
+        Content = e.Content,
+        MarketContext = e.MarketContext,
+        EmotionalState = e.EmotionalState,
+        ConfidenceLevel = e.ConfidenceLevel,
+        PriceAtTime = e.PriceAtTime,
+        VnIndexAtTime = e.VnIndexAtTime,
+        Timestamp = e.Timestamp,
+        Tags = e.Tags,
+        Rating = e.Rating,
+        CreatedAt = e.CreatedAt,
+        UpdatedAt = e.UpdatedAt
+    };
 }
 
 public class GetJournalEntriesBySymbolQueryHandler
@@ -49,27 +72,6 @@ public class GetJournalEntriesBySymbolQueryHandler
         var entries = await _repository.GetByUserIdAndSymbolAsync(
             request.UserId, request.Symbol, request.From, request.To, cancellationToken);
 
-        return entries.Select(e => new JournalEntryDto
-        {
-            Id = e.Id,
-            UserId = e.UserId,
-            Symbol = e.Symbol,
-            PortfolioId = e.PortfolioId,
-            TradeId = e.TradeId,
-            TradePlanId = e.TradePlanId,
-            EntryType = e.EntryType.ToString(),
-            Title = e.Title,
-            Content = e.Content,
-            MarketContext = e.MarketContext,
-            EmotionalState = e.EmotionalState,
-            ConfidenceLevel = e.ConfidenceLevel,
-            PriceAtTime = e.PriceAtTime,
-            VnIndexAtTime = e.VnIndexAtTime,
-            Timestamp = e.Timestamp,
-            Tags = e.Tags,
-            Rating = e.Rating,
-            CreatedAt = e.CreatedAt,
-            UpdatedAt = e.UpdatedAt
-        }).ToList();
+        return entries.Select(JournalEntryDto.From).ToList();
     }
 }

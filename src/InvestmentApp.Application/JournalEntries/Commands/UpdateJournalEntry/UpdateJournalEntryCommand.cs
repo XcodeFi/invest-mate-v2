@@ -30,5 +30,10 @@ public class UpdateJournalEntryCommandValidator : AbstractValidator<UpdateJourna
             .Must(JournalEntryTypeRule.IsAllowed)
             .When(x => x.EntryType != null)
             .WithMessage(JournalEntryTypeRule.Message);
+
+        RuleFor(x => x.EmotionalState)
+            .Must(JournalEmotion.IsAllowed)
+            .When(x => x.EmotionalState != null)
+            .WithMessage(JournalEmotion.Message);
     }
 }

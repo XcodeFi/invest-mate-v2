@@ -55,7 +55,7 @@ Có 2 cách ghi giao dịch:
 - Bước 2: Lập kế hoạch (Entry, SL, TP, Position Size)
 - Bước 3: Hoàn thành checklist GO/NO-GO
 - Bước 4: Xác nhận & ghi giao dịch
-- Bước 5: Viết nhật ký
+- Bước 5: Viết nhật ký (tuỳ chọn, để trống thì không tạo)
 
 ---
 
@@ -161,7 +161,7 @@ Bấm **Ctrl+K** (hoặc **Cmd+K** trên Mac, hoặc nút **🔍** ở thanh tr�
 | Phân tích | Equity curve, win rate, monthly returns |
 | Risk Dashboard | Drawdown, VaR, cảnh báo rủi ro |
 | Watchlist | Theo dõi cổ phiếu quan tâm |
-| Nhật ký | Ghi chép suy nghĩ, cảm xúc mỗi giao dịch |
+| Nhật ký | Danh sách nhật ký mọi mã: suy nghĩ, cảm xúc, bài học |
 | AI Assistant | Trợ lý thông minh phân tích danh mục |
 
 ---

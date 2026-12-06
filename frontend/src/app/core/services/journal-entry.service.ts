@@ -170,6 +170,15 @@ export class JournalEntryService {
       .pipe(catchError(this.handleError));
   }
 
+  /** Nhật ký xuyên mã của người dùng (mới nhất trước). Theo một mã: getBySymbol. */
+  getAll(from?: string, to?: string): Observable<JournalEntry[]> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<JournalEntry[]>(`${this.API_URL}/all`, { headers: this.getHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
   getBySymbol(symbol: string, from?: string, to?: string): Observable<JournalEntry[]> {
     let params = new HttpParams().set('symbol', symbol);
     if (from) params = params.set('from', from);

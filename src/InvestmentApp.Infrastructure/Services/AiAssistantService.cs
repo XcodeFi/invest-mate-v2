@@ -20,7 +20,7 @@ public class AiAssistantService : IAiAssistantService
     private readonly IAiSettingsRepository _settingsRepo;
     private readonly IAiKeyEncryptionService _encryption;
     private readonly IAiChatServiceFactory _chatServiceFactory;
-    private readonly ITradeJournalRepository _journalRepo;
+    private readonly IJournalEntryRepository _journalRepo;
     private readonly ITradeRepository _tradeRepo;
     private readonly IPortfolioRepository _portfolioRepo;
     private readonly IPnLService _pnlService;
@@ -410,7 +410,7 @@ Quy tắc bắt buộc:
         IAiSettingsRepository settingsRepo,
         IAiKeyEncryptionService encryption,
         IAiChatServiceFactory chatServiceFactory,
-        ITradeJournalRepository journalRepo,
+        IJournalEntryRepository journalRepo,
         ITradeRepository tradeRepo,
         IPortfolioRepository portfolioRepo,
         IPnLService pnlService,
@@ -717,27 +717,34 @@ Quy tắc bắt buộc:
     private async Task<AiContextResult> BuildJournalReviewContext(
         string userId, string? portfolioId, string? question, CancellationToken ct)
     {
-        IEnumerable<TradeJournal> journals;
+        // Nhật ký chỉ còn một nguồn: JournalEntry (journal_entries). Repo đã lọc theo userId; lọc lại ở đây
+        // để ownership không phụ thuộc vào hợp đồng của repo. Có portfolioId thì giữ mục gắn danh mục đó
+        // (mục độc lập không gắn danh mục chỉ xuất hiện khi xem toàn bộ).
+        var all = (await _journalRepo.GetByUserIdAsync(userId, ct)).Where(j => j.UserId == userId);
         if (!string.IsNullOrEmpty(portfolioId))
-            journals = (await _journalRepo.GetByPortfolioIdAsync(portfolioId, ct)).Where(j => j.UserId == userId);
-        else
-            journals = await _journalRepo.GetByUserIdAsync(userId, ct);
+            all = all.Where(j => j.PortfolioId == portfolioId);
 
-        var journalList = journals.OrderByDescending(j => j.CreatedAt).Take(20).ToList();
+        var journalList = all.OrderByDescending(j => j.Timestamp).Take(20).ToList();
         if (journalList.Count == 0)
             return new AiContextResult { ErrorMessage = "Chưa có nhật ký giao dịch nào để phân tích." };
 
         var sb = new StringBuilder();
 
-        // Journal statistics
-        var avgConfidence = journalList.Average(j => j.ConfidenceLevel);
-        var avgRating = journalList.Average(j => j.Rating);
-        var emotionGroups = journalList.GroupBy(j => j.EmotionalState).OrderByDescending(g => g.Count()).ToList();
+        // Thống kê: tự tin/đánh giá là trường tuỳ chọn nên chỉ tính các mục có giá trị (null không kéo trung bình xuống).
+        var confidences = journalList.Where(j => j.ConfidenceLevel.HasValue).Select(j => j.ConfidenceLevel!.Value).ToList();
+        var ratings = journalList.Where(j => j.Rating is > 0).Select(j => j.Rating!.Value).ToList();
+        var emotionGroups = journalList
+            .GroupBy(j => string.IsNullOrWhiteSpace(j.EmotionalState) ? "Không ghi" : j.EmotionalState!)
+            .OrderByDescending(g => g.Count()).ToList();
 
         sb.AppendLine("<journal_statistics>");
         sb.AppendLine($"  <count>{journalList.Count}</count>");
-        sb.AppendLine($"  <avg_confidence>{avgConfidence:F1}/10</avg_confidence>");
-        sb.AppendLine($"  <avg_rating>{avgRating:F1}/5</avg_rating>");
+        sb.AppendLine(confidences.Count > 0
+            ? $"  <avg_confidence>{confidences.Average():F1}/10</avg_confidence>"
+            : "  <avg_confidence>chưa ghi</avg_confidence>");
+        sb.AppendLine(ratings.Count > 0
+            ? $"  <avg_rating>{ratings.Average():F1}/5</avg_rating>"
+            : "  <avg_rating>chưa chấm</avg_rating>");
         sb.AppendLine($"  <emotions>");
         foreach (var g in emotionGroups)
             sb.AppendLine($"    {g.Key}: {g.Count()} lần ({g.Count() * 100 / journalList.Count}%)");
@@ -751,13 +758,15 @@ Quy tắc bắt buộc:
 
         sb.AppendLine();
         sb.AppendLine("<trade_journals>");
-        sb.AppendLine("| Ngày | Lý do vào lệnh | Cảm xúc | Tự tin | Đánh giá | Bài học |");
-        sb.AppendLine("|------|----------------|---------|--------|----------|--------|");
+        sb.AppendLine("| Ngày | Mã | Loại | Tiêu đề | Cảm xúc | Tự tin | Đánh giá | Nội dung |");
+        sb.AppendLine("|------|----|------|---------|---------|--------|----------|----------|");
         foreach (var j in journalList)
         {
-            var lessons = !string.IsNullOrEmpty(j.LessonsLearned) ? j.LessonsLearned.Replace("|", "/") : "—";
-            var reason = (j.EntryReason ?? "—").Replace("|", "/");
-            sb.AppendLine($"| {j.CreatedAt:dd/MM/yyyy} | {reason} | {j.EmotionalState} | {j.ConfidenceLevel}/10 | {j.Rating}/5 | {lessons} |");
+            var title = (j.Title ?? "—").Replace("|", "/");
+            var content = string.IsNullOrWhiteSpace(j.Content) ? "—" : j.Content.Replace("|", "/").Replace("\r", " ").Replace("\n", " ");
+            var conf = j.ConfidenceLevel.HasValue ? $"{j.ConfidenceLevel}/10" : "—";
+            var rate = j.Rating is > 0 ? $"{j.Rating}/5" : "—";
+            sb.AppendLine($"| {j.Timestamp:dd/MM/yyyy} | {j.Symbol} | {j.EntryType} | {title} | {j.EmotionalState ?? "—"} | {conf} | {rate} | {content} |");
         }
         sb.AppendLine("</trade_journals>");
 
@@ -765,10 +774,8 @@ Quy tắc bắt buộc:
         sb.AppendLine("<journal_details>");
         foreach (var j in journalList.Take(10))
         {
-            sb.AppendLine($"--- Ngày: {j.CreatedAt:dd/MM/yyyy} ---");
+            sb.AppendLine($"--- Ngày: {j.Timestamp:dd/MM/yyyy} · {j.Symbol} · {j.EntryType} ---");
             if (!string.IsNullOrEmpty(j.MarketContext)) sb.AppendLine($"Bối cảnh thị trường: {j.MarketContext}");
-            if (!string.IsNullOrEmpty(j.TechnicalSetup)) sb.AppendLine($"Setup kỹ thuật: {j.TechnicalSetup}");
-            if (!string.IsNullOrEmpty(j.PostTradeReview)) sb.AppendLine($"Đánh giá sau GD: {j.PostTradeReview}");
             if (j.Tags?.Count > 0) sb.AppendLine($"Tags: {string.Join(", ", j.Tags)}");
         }
         sb.AppendLine("</journal_details>");

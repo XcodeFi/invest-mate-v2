@@ -1,4 +1,5 @@
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.JournalEntries.Commands;
 using InvestmentApp.Domain.Entities;
 using MediatR;
 
@@ -26,7 +27,7 @@ public class UpdateJournalEntryCommandHandler : IRequestHandler<UpdateJournalEnt
         entry.Update(
             title: request.Title,
             content: request.Content,
-            emotionalState: request.EmotionalState,
+            emotionalState: JournalEmotion.Normalize(request.EmotionalState),
             confidenceLevel: request.ConfidenceLevel,
             marketContext: request.MarketContext,
             tags: request.Tags,
