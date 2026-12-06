@@ -78,17 +78,17 @@ export const TOURS: Record<string, TourDef> = {
       {
         anchor: A.riskDashboard.health,
         title: 'Sức khỏe rủi ro',
-        body: 'Tóm tắt xem danh mục có đang vượt giới hạn bạn đặt hay không. Có mục nào báo vượt thì xử lý mục đó trước khi mở thêm vị thế.'
+        body: 'Điểm và các mục tính theo ngưỡng cố định của ứng dụng: sụt giảm từ đỉnh (8% và 15%), tỷ trọng một mã (20% và 30%), tương quan giữa các mã và việc vị thế đã có cắt lỗ hay chưa. Không phải giới hạn bạn đặt ở hồ sơ rủi ro. Mục nào báo nặng thì xử lý trước khi mở thêm vị thế.'
       },
       {
         anchor: A.riskDashboard.stopLoss,
         title: 'Trạng thái cắt lỗ',
-        body: 'Cho biết bao nhiêu vị thế đã có mức cắt lỗ và vị thế nào đang sát mức đó. Vị thế chưa có cắt lỗ là việc cần làm tiếp theo: vào kế hoạch giao dịch để đặt.'
+        body: 'Số mức cắt lỗ đang hoạt động, số đã kích hoạt, và các vị thế gần mức cắt lỗ nhất. Vị thế gần mức cắt lỗ là chỗ cần xem trước.'
       },
       {
         anchor: A.riskDashboard.budget,
         title: 'Ngân sách rủi ro hôm nay',
-        body: 'Mức lỗ tối đa bạn cho phép trong ngày và phần đã dùng. Khi hết ngân sách, nên dừng mở lệnh mới đến hôm sau.'
+        body: 'Số lệnh hôm nay so với số tối đa, lãi lỗ hôm nay so với giới hạn lỗ ngày, và trạng thái Bình thường hoặc Tạm khóa. Dừng mở lệnh mới chỉ khi trạng thái là Tạm khóa.'
       },
       {
         anchor: A.riskDashboard.stress,
@@ -110,7 +110,7 @@ export const TOURS: Record<string, TourDef> = {
       {
         anchor: A.screener.criteria,
         title: 'Tiêu chí',
-        body: 'Ngưỡng thanh khoản, giá, vốn hoá, ROE và xếp hạng sức mạnh. Mặc định đã hợp lý; chỉnh rồi bấm Sàng lọc. Kết quả là danh sách theo tiêu chí, không phải khuyến nghị mua.'
+        body: 'Ngưỡng thanh khoản, giá, vốn hoá, ROE và xếp hạng sức mạnh. Mặc định đã hợp lý; chỉnh rồi bấm Lọc. Kết quả là danh sách theo tiêu chí, không phải khuyến nghị mua.'
       },
       {
         anchor: A.screener.preset,
@@ -125,7 +125,7 @@ export const TOURS: Record<string, TourDef> = {
       {
         anchor: A.screener.results,
         title: 'Mã đạt tiêu chí',
-        body: 'Xếp theo bảng chữ cái, không có điểm số hay thứ hạng. Bấm một mã để xem so sánh với ngành. Muốn theo dõi mã nào thì thêm vào watchlist hoặc lập kế hoạch.'
+        body: 'Xếp theo bảng chữ cái, không có điểm số hay thứ hạng. Bấm So sánh dưới mã để xem định giá so với ngành; chọn mã rồi thêm vào watchlist hoặc gửi sang Bảng giá nhanh.'
       },
       {
         anchor: A.screener.excluded,

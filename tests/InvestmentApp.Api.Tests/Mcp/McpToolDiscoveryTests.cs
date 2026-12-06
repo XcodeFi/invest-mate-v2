@@ -19,6 +19,8 @@ public class McpToolDiscoveryTests
     private static readonly string[] ReadTools =
     {
         "list_trade_plans", "get_trade_plan", "list_portfolios", "list_positions",
+        // Đọc sổ lệnh và danh mục (FIFO #27 R1): sao chép truy vấn REST, chủ khóa lấy từ khóa API
+        "get_portfolio", "list_trades", "get_last_trade_activity",
         "calculate_fees", "get_symbol_timeline", "list_watchlists", "get_watchlist",
         "list_journals", "get_journal_by_trade", "list_trades_pending_review",
         "list_journal_entries_by_symbol",
@@ -51,6 +53,10 @@ public class McpToolDiscoveryTests
         "get_estimate_calibration",
         // Định cỡ vị thế (dùng chung query với REST) và sự kiện quyền
         "calculate_position_size", "list_corporate_actions",
+        // Ảnh chụp danh mục, chiến lược, back-test (FIFO #27 R2)
+        "get_snapshot_at_date", "get_snapshot_range", "compare_snapshots",
+        "list_strategies", "get_strategy", "get_strategy_performance", "compare_strategies",
+        "list_backtests", "get_backtest", "get_backtest_equity_curve", "get_backtest_trades",
         // Lịch sử setup Pullback trên một mã (S1)
         "get_signal_setups",
         // Sàng lọc cổ phiếu toàn thị trường (ADR-0020)
@@ -123,12 +129,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_91_Tools()
+    public void Registers_All_105_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(91);
+        (ReadTools.Length + WriteTools.Length).Should().Be(105);
     }
 
     [Fact]
@@ -276,6 +282,16 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
+    public void List_Trades_Description_Pins_The_Paged_Response_Shape()
+    {
+        // Agent đọc mô tả để biết hình dạng trả về; đổi tên trường trả về mà quên mô tả thì agent đọc sai.
+        var tool = Tools().Single(t => t.ProtocolTool.Name == "list_trades");
+
+        tool.ProtocolTool.Description.Should()
+            .Contain("có phân trang (items, totalCount, page, pageSize, totalPages)");
+    }
+
+    [Fact]
     public void Optional_Params_Are_Not_Required_In_Schema()
     {
         // Params with C# defaults must drop out of the schema's "required" array —
@@ -316,6 +332,10 @@ public class McpToolDiscoveryTests
 
         // Tool đọc có bộ lọc tùy chọn: agent bỏ trống thì phải gọi được.
         Required(schema["list_positions"]).Should().BeEmpty();
+        Required(schema["get_portfolio"]).Should().BeEquivalentTo(new[] { "id" });
+        Required(schema["list_trades"]).Should().BeEquivalentTo(new[] { "portfolioId" }, "symbol, tradeType, page, pageSize đều tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");
+        schema["list_trades"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should().Contain(new[] { "portfolioId", "symbol", "tradeType", "page", "pageSize" });
+        Required(schema["get_last_trade_activity"]).Should().BeEmpty();
         Required(schema["list_trade_plans"]).Should().BeEmpty();
         Required(schema["list_journals"]).Should().BeEmpty();
         Required(schema["list_trades_pending_review"]).Should().BeEmpty();
@@ -343,6 +363,19 @@ public class McpToolDiscoveryTests
         schema["calculate_position_size"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should()
             .Contain(new[] { "useHistory", "strategyId", "riskPercent", "maxPositionPercent", "atr", "winRate" });
         Required(schema["list_corporate_actions"]).Should().BeEmpty("symbol và portfolioId đều tuỳ chọn");
+        // FIFO #27 R2: ảnh chụp / chiến lược / back-test; from, to, lastN, limit là tuỳ chọn (thiếu "= null" thì vào required)
+        Required(schema["get_snapshot_at_date"]).Should().BeEquivalentTo(new[] { "portfolioId", "date" });
+        Required(schema["get_snapshot_range"]).Should().BeEquivalentTo(new[] { "portfolioId" });
+        Required(schema["compare_snapshots"]).Should().BeEquivalentTo(new[] { "portfolioId", "date1", "date2" });
+        Required(schema["list_strategies"]).Should().BeEmpty();
+        Required(schema["get_strategy"]).Should().BeEquivalentTo(new[] { "strategyId" });
+        Required(schema["get_strategy_performance"]).Should().BeEquivalentTo(new[] { "strategyId" });
+        Required(schema["compare_strategies"]).Should().BeEquivalentTo(new[] { "strategyIds" });
+        Required(schema["list_backtests"]).Should().BeEmpty();
+        Required(schema["get_backtest"]).Should().BeEquivalentTo(new[] { "backtestId" });
+        Required(schema["get_backtest_equity_curve"]).Should().BeEquivalentTo(new[] { "backtestId" });
+        Required(schema["get_backtest_trades"]).Should().BeEquivalentTo(new[] { "backtestId" });
+
         Required(schema["recompute_plan_review"]).Should().BeEquivalentTo(new[] { "planId" });
         Required(schema["get_signal_setups"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["get_mood_history"]).Should().BeEmpty("from và to đều tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");

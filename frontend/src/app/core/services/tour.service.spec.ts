@@ -91,6 +91,7 @@ describe('TourService', () => {
     expect(drives).toBe(0);
     expect(notifications.info).toHaveBeenCalledTimes(1);
     expect(notifications.info.calls.mostRecent().args[1]).toContain('Trang chưa sẵn sàng');
+    expect(notifications.info.calls.mostRecent().args[1]).toContain('bấm Hướng dẫn trang này lại');
   });
 
   it('returns focus to the opener when the tour is destroyed (Esc or close)', () => {

@@ -41,9 +41,9 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
   imports: [TourButtonComponent, SymbolLinkDirective, CommonModule, FormsModule, RouterModule, VndCurrencyPipe, AiChatPanelComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
-      <div class="flex justify-between items-center mb-6">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Quản lý Rủi ro</h1>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           <app-tour-button tourId="risk-dashboard"></app-tour-button>
           <button *ngIf="selectedPortfolioId" (click)="showAiPanel = true"
             class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg px-3 py-2 transition-colors flex items-center gap-1">

@@ -37,7 +37,9 @@ Bảng điều khiển rủi ro tổng quan:
 Dashboard hiển thị cảnh báo khi:
 
 - **Stop-loss gần ngưỡng**: ≤ 5% → warning (vàng), ≤ 2% → danger (đỏ)
-- **Drawdown vượt mức**: > 10% → warning, > 20% → danger
+- **Drawdown**: có hai loại, đừng nhầm.
+  - **Drawdown hiện tại** = hôm nay danh mục đang thấp hơn đỉnh gần nhất bao nhiêu %. Thẻ sức khoẻ trên Risk Dashboard hiện một trong ba dòng theo ngưỡng **cố định**: **Drawdown thấp** (tới 8%), **Drawdown trung bình** (trên 8%, vàng) hoặc **Drawdown cao** (trên 15%, đỏ). Ô giới hạn **Drawdown hiện tại** (phần tuân thủ hồ sơ) là chuyện khác: so với **ngưỡng cảnh báo sụt giảm bạn tự đặt** trong Hồ sơ rủi ro (`/risk`).
+  - **Drawdown tối đa** = lần sụt sâu nhất từ đỉnh xuống đáy trong lịch sử danh mục (số này không tự hồi lại khi giá phục hồi). Trang Rủi ro chi tiết (`/risk`) tô đỏ khi trên 10% (còn lại màu vàng); điểm sức khoẻ ở thanh trên cùng bị trừ 15 điểm khi trên 10% và 30 điểm khi trên 20%; việc trừ tính cho từng danh mục: **mỗi danh mục vượt ngưỡng trừ một lần** và các lần cộng dồn.
 - **Tập trung danh mục**: Một vị thế chiếm quá nhiều % → cảnh báo
 - **Tập trung ngành**: Một ngành vượt hạn mức trong Risk Profile (mặc định 40%) → cảnh báo
 
