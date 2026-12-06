@@ -362,6 +362,7 @@ export class DecisionQueueComponent implements OnInit {
       .pipe(catchError(() => of(null)))
       .subscribe((plan) => {
         if (plan?.quantity) queryParams['quantity'] = plan.quantity;
+        if (plan?.direction) queryParams['planDirection'] = plan.direction;   // màn hình bán chỉ gắn kế hoạch BÁN
         this.router.navigate(['/trades/create'], { queryParams });
       });
   }

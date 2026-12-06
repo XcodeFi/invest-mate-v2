@@ -686,6 +686,8 @@ public class TradePlan : AggregateRoot
     {
         var target = ExitTargets?.FirstOrDefault(t => t.Level == level)
             ?? throw new ArgumentException($"Exit target level {level} not found");
+        if (target.IsTriggered)
+            throw new InvalidOperationException($"Mốc chốt lời {level} đã được kích hoạt bởi lệnh {target.TradeId}.");
         target.IsTriggered = true;
         target.TriggeredAt = DateTime.UtcNow;
         target.TradeId = tradeId;
@@ -693,6 +695,20 @@ public class TradePlan : AggregateRoot
         TradeIds ??= new List<string>();
         TradeIds.Add(tradeId);
 
+        UpdatedAt = DateTime.UtcNow;
+        IncrementVersion();
+    }
+
+    /// <summary>
+    /// Ghi nhận một lệnh BÁN là lần thoát của kế hoạch (kế hoạch Mua đang giữ vị thế): thêm vào TradeIds, KHÔNG đổi trạng thái.
+    /// Chỉ InProgress hoặc Executed (còn vị thế); khớp lại cùng lệnh không nhân đôi.
+    /// </summary>
+    public void RecordExit(string tradeId)
+    {
+        if (Status != TradePlanStatus.InProgress && Status != TradePlanStatus.Executed)
+            throw new InvalidOperationException($"Không thể ghi nhận lệnh thoát cho kế hoạch ở trạng thái {Status}.");
+        TradeIds ??= new List<string>();
+        if (!TradeIds.Contains(tradeId)) TradeIds.Add(tradeId);
         UpdatedAt = DateTime.UtcNow;
         IncrementVersion();
     }

@@ -4128,7 +4128,7 @@ export class TradePlanComponent implements OnInit, OnDestroy {
     const params: Record<string, string> = {};
     if (this.selectedPlanId) params['planId'] = this.selectedPlanId;
     if (this.plan.symbol) params['symbol'] = this.plan.symbol;
-    if (this.plan.direction) params['direction'] = this.plan.direction;
+    if (this.plan.direction) { params['direction'] = this.plan.direction; params['planDirection'] = this.plan.direction; }
     if (this.plan.portfolioId) params['portfolioId'] = this.plan.portfolioId;
     if (this.plan.stopLoss) params['stopLoss'] = String(this.plan.stopLoss);
     if (this.plan.target) params['takeProfit'] = String(this.plan.target);

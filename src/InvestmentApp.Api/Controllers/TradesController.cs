@@ -1,3 +1,4 @@
+using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.Trades.Commands.CreateTrade;
 using InvestmentApp.Application.Trades.Commands.DeleteTrade;
 using InvestmentApp.Application.Trades.Commands.LinkTradeToPlan;
@@ -17,10 +18,12 @@ namespace InvestmentApp.Api.Controllers;
 public class TradesController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IFeeCalculationService _feeService;
 
-    public TradesController(IMediator mediator)
+    public TradesController(IMediator mediator, IFeeCalculationService feeService)
     {
         _mediator = mediator;
+        _feeService = feeService;
     }
 
     private string GetUserId() =>
@@ -35,6 +38,13 @@ public class TradesController : ControllerBase
     public async Task<IActionResult> CreateTrade([FromBody] CreateTradeCommand command)
     {
         command.UserId = GetUserId();
+        // Bỏ trống phí/thuế → tự tính như MCP/agent (fee = phí giao dịch + VAT, KHÔNG gồm thuế TNCN; thuế lưu riêng, ADR-0006). Gửi 0 giữ nguyên 0.
+        if (command.Fee is null || command.Tax is null)
+        {
+            var calc = AgentTradeFeeCalculator.Calculate(_feeService, command.TradeType, command.Quantity, command.Price);
+            command.Fee ??= calc.TransactionFee + calc.Vat;
+            command.Tax ??= calc.Breakdown.Tax;
+        }
         var tradeId = await _mediator.Send(command);
         return CreatedAtAction(nameof(GetTrade), new { id = tradeId }, new { id = tradeId });
     }

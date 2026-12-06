@@ -77,6 +77,7 @@ Trả về: `201 { "id": "<planId>" }`.
 Trả về `201 { "id": "<tradeId>" }`. Portfolio phải thuộc bạn.
 - `portfolioId` **bỏ trống được**: nếu bạn chỉ có 1 danh mục → tự chọn; có >1 → `400` kèm danh sách `{id,name}` để chọn (dùng [Portfolios](#portfolios)); có 0 → `400`.
 - `fee`/`tax` **bỏ trống được**: server tự tính (phí giao dịch + VAT + thuế TNCN, đúng chiều BUY/SELL) — khớp cách app tính khi nhập tay. Gửi giá trị (kể cả `0`) → giữ nguyên, không tự tính. Muốn xem trước con số → gọi [Fees](#fees).
+- **Gắn kế hoạch (tool MCP `create_trade`)**: thêm `planId?`, `lotNumber?`, `exitLevel?` để ghi lệnh VÀ chuyển kế hoạch trong MỘT lời gọi (thay cho bước 3 của [Full-execute](#full-execute)). Lệnh phải cùng danh mục và cùng mã với kế hoạch; sai → `400`, kế hoạch không có/của người khác → `404`, không ghi gì. `lotNumber` cho kế hoạch nhiều lô (lệnh BUY). Lệnh **SELL** với `planId` của kế hoạch **Mua** là lần *thoát* của kế hoạch đó: kế hoạch phải đang giữ vị thế (InProgress/Executed), số bán không vượt số đang giữ, trạng thái kế hoạch giữ nguyên; `exitLevel?` = mốc chốt lời lệnh này kích hoạt (mỗi mốc chỉ một lần).
 
 ## <a id="full-execute"></a>Full-execute (thực hiện)
 1. `POST trade-plans` → planId. 2. `POST trades` → tradeId. 3. `PATCH trade-plans/{planId}/status {status:"executed", tradeId}`.

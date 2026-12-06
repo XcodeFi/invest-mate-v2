@@ -53,7 +53,7 @@ public static class TradeTools
         => await mediator.Send(new GetLastTradeActivityQuery { UserId = http.GetUserId() }, ct);
 
     [McpServerTool(Name = "create_trade", Destructive = true)]
-    [Description("Ghi một lệnh thật. Bỏ trống portfolioId để tự chọn (khi chỉ có 1 danh mục); bỏ trống fee/tax để tự tính (fee KHÔNG gồm thuế).")]
+    [Description("Ghi một lệnh thật. Bỏ trống portfolioId để tự chọn (khi chỉ có 1 danh mục); bỏ trống fee/tax để tự tính (fee KHÔNG gồm thuế). Truyền planId (và lotNumber cho kế hoạch nhiều lô) để ghi lệnh VÀ chuyển kế hoạch trong một lời gọi — lệnh phải cùng danh mục và cùng mã với kế hoạch; sai thì không ghi gì. Lệnh SELL với planId của kế hoạch Mua là lần THOÁT của kế hoạch đó (kế hoạch phải đang giữ vị thế, số bán không vượt số đang giữ, trạng thái kế hoạch giữ nguyên).")]
     public static async Task<string> CreateTrade(
         [Description("Mã chứng khoán.")] string symbol,
         [Description("Loại lệnh: BUY hoặc SELL.")] string tradeType,
@@ -63,7 +63,10 @@ public static class TradeTools
         [Description("ID danh mục. Bỏ trống = tự chọn nếu chỉ 1 danh mục.")] string? portfolioId = null,
         [Description("Phí môi giới (VND). Bỏ trống = tự tính.")] decimal? fee = null,
         [Description("Thuế TNCN (VND). Bỏ trống = tự tính.")] decimal? tax = null,
-        [Description("Ngày giao dịch (bỏ trống = hôm nay).")] DateTime? tradeDate = null)
+        [Description("Ngày giao dịch (bỏ trống = hôm nay).")] DateTime? tradeDate = null,
+        [Description("ID kế hoạch giao dịch cần chuyển trạng thái bằng lệnh này (bỏ trống = lệnh tự do).")] string? planId = null,
+        [Description("Số lô của kế hoạch nhiều lô được khớp bằng lệnh này (chỉ dùng cùng planId, lệnh BUY).")] int? lotNumber = null,
+        [Description("Chỉ cho lệnh SELL kèm planId của kế hoạch Mua: số mốc chốt lời (level) mà lệnh này kích hoạt. Bỏ trống = thoát không gắn mốc.")] int? exitLevel = null)
     {
         var userId = http.GetUserId();
 
@@ -93,7 +96,8 @@ public static class TradeTools
         {
             UserId = userId, Origin = "AI_AGENT", PortfolioId = portfolioId,
             Symbol = symbol, TradeType = tradeType, Quantity = quantity, Price = price,
-            Fee = resolvedFee, Tax = resolvedTax, TradeDate = tradeDate
+            Fee = resolvedFee, Tax = resolvedTax, TradeDate = tradeDate,
+            PlanId = planId, LotNumber = lotNumber, ExitLevel = exitLevel
         }, ct);
     }
 }
