@@ -20,6 +20,14 @@ public sealed record AdjustedPosition(
     decimal OversoldQuantity = 0m);
 
 /// <summary>
+/// Một lần bán đã chốt lãi/lỗ. <c>RealizedPnL</c> đã trừ phí và thuế, không gồm cổ tức, tính trên số lượng bán được (đã chặn bán vượt).
+/// Tổng theo mã luôn bằng <see cref="AdjustedPosition.RealizedPnL"/>.
+/// </summary>
+public sealed record RealizedEvent(string TradeId, string PortfolioId, string Symbol, DateTime Date, decimal RealizedPnL);
+
+public sealed record PositionBuildResult(IReadOnlyList<AdjustedPosition> Positions, IReadOnlyList<RealizedEvent> Events);
+
+/// <summary>
 /// Nguồn duy nhất dựng vị thế từ giao dịch + sự kiện quyền. Hàm thuần, không I/O.
 /// Mọi service cần giá vốn / số lượng phải gọi vào đây thay vì tự gộp <c>Trade</c> thô.
 /// </summary>
@@ -43,7 +51,15 @@ public static class PositionBuilder
         IEnumerable<Trade> trades,
         IEnumerable<CorporateAction> actions,
         DateTime asOf)
+        => BuildWithEvents(trades, actions, asOf).Positions;
+
+    /// <summary>Như <see cref="Build"/> nhưng kèm từng lần bán đã chốt, cùng một đường tính giá vốn (không có công thức thứ hai).</summary>
+    public static PositionBuildResult BuildWithEvents(
+        IEnumerable<Trade> trades,
+        IEnumerable<CorporateAction> actions,
+        DateTime asOf)
     {
+        var events = new List<RealizedEvent>();
         var asOfDate = asOf.Date;
         var states = new Dictionary<string, State>(StringComparer.OrdinalIgnoreCase);
 
@@ -81,7 +97,9 @@ public static class PositionBuilder
                     if (sellable <= 0) continue;
 
                     var avg = s.AvgCost;
-                    s.RealizedPnL += sellable * (trade.Price - avg) - trade.Fee - trade.Tax;
+                    var realized = sellable * (trade.Price - avg) - trade.Fee - trade.Tax;
+                    s.RealizedPnL += realized;
+                    events.Add(new RealizedEvent(trade.Id, trade.PortfolioId, trade.Symbol, e.Date, realized));
                     s.TotalCost -= sellable * avg;
                     s.Settled -= sellable;
                 }
@@ -111,7 +129,7 @@ public static class PositionBuilder
             }
         }
 
-        return states
+        var positions = states
             .Select(kv => new AdjustedPosition(
                 Symbol: kv.Key,
                 SettledQuantity: kv.Value.Settled,
@@ -125,6 +143,7 @@ public static class PositionBuilder
                 OversoldQuantity: kv.Value.Oversold))
             .OrderBy(p => p.Symbol, StringComparer.Ordinal)
             .ToList();
+        return new PositionBuildResult(positions, events);
     }
 
     private static bool IsSettled(CorporateAction action, DateTime asOfDate)
