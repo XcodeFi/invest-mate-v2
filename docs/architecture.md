@@ -30,7 +30,7 @@ project/
 │   │
 │   └── InvestmentApp.Api/              # Controllers, DI, middleware (depends on all)
 │       ├── Controllers/               # 39 API controllers (incl. LessonsController, PersonalFinanceController, InternalJobsController, ApiKeysController, AiDigestController, AiAgentController + 7 AiAgent* expose controllers on AiAgentControllerBase: Positions, Watchlists, JournalEntries, Journals, Symbols, Portfolios, Fees)
-│       ├── Mcp/                        # MCP server: 28 [McpServerToolType] classes = 128 tools (mapped at /mcp, ApiKey scheme)
+│       ├── Mcp/                        # MCP server: 29 [McpServerToolType] classes = 129 tools (mapped at /mcp, ApiKey scheme)
 │       ├── Auth/                      # SchedulerEmailAllowlist, GcpOidcExtensions (Cloud Scheduler OIDC), ApiKeyAuthExtensions (per-user PAT scheme)
 │       ├── Authorization/             # RequireAdminAttribute
 │       ├── Middleware/                # ImpersonationValidationMiddleware, CorrelationId, Exception
@@ -174,6 +174,7 @@ are now **in-process** in the API:
 | Mood | `/api/v1/mood` | **(2026-11-28) `GET /history?from&to` — lịch sử theo ngày VN (mặc định 90 ngày, tối đa 366; from > to là 400): `dateKey, mood, changes[], overrode, tradeCount, emotionalTrade`; `GET /today` thêm `fromAgent`.** **Tâm trạng tự chấm (2026-08-11, ADR-0013)** — JWT. `GET /today`, `POST /` (upsert bản hôm nay), `POST /override` (404 khi hôm nay chưa chấm). Ngày lịch VN tính ở server qua `VietnamDate`, client không gửi ngày. |
 | TradePlans | `/api/v1/trade-plans` | CRUD, status transitions, lot execution, scenario node trigger, scenario templates, **campaign review (P0.7)**: close with auto-metrics, preview, update lessons, pending-review list, cross-plan analytics, **abort với thesis invalidation (Vin-discipline, 2026-04-23)**: `POST /{id}/abort { trigger, detail }` → `AbortTradePlanCommand` → raise `TradePlanThesisInvalidatedEvent` |
 | Discipline | `/api/v1/me/discipline-score` | **Vin-discipline widget (2026-04-23)** — `GET ?days=7|30|90|365` (default 90). Query `GetDisciplineScoreQuery` → `IDisciplineScoreCalculator`. Cache 5 min. |
+| InvestmentTree | `/api/v1/me/investment-tree` | **Cây đầu tư (FIFO #31 PR-1, 2026-12-06)** — `GET`, chỉ đọc. Query `GetInvestmentTreeQuery` gom số liệu hộ gia đình từ các nguồn có sẵn (TWR cửa sổ, sự kiện bán `PositionBuilder.BuildWithEvents`, kỷ luật, hàng đợi quyết định, thói quen, bài học, kế hoạch, bối cảnh VN-Index); nguồn lỗi thì kênh đó trống. Cache 5 phút theo người dùng. MCP `get_investment_tree`. Hàm thuần ở `Application/InvestmentTree/` (`TreeCalendar`, `TreeFruit`, `VnIndexMonth`, `TreeSuggestionPicker`). |
 | MarketData | `/api/v1/market` | Price, batch prices, search, overview, top fluctuation |
 | PnL | `/api/v1/pnl` | Portfolio/position P&L |
 | Risk | `/api/v1/risk` | Summary, drawdown, VaR, correlation, stop-loss targets, **stress-test (P2)**, **budget (P4)**, **sector-exposure (ADR-0012)**, **volatility-sizing (ADR-0014)** |

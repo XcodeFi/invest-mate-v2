@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.158.0] — 2026-12-06 · Cây đầu tư: số liệu phía máy chủ
+
+### Thay đổi
+
+- Thêm `GET /api/v1/me/investment-tree` và công cụ MCP `get_investment_tree`: một bản số liệu duy nhất cho "cây đầu tư" (kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành, rễ, lá, trái ngọt/trái rụng theo tháng-quý-năm, thời tiết thị trường, một gợi ý). Giao diện vẽ cây là bản sau.
+- Lợi suất TWR của hộ gia đình tính được theo cửa sổ thời gian; sự kiện bán đã chốt lãi/lỗ có thể liệt kê từng lệnh (số tổng không đổi).
+
+---
+
 ## [v2.157.0] — 2026-12-06 · Báo cáo tháng gộp vào Phân tích → Theo tháng
 
 ### Thay đổi
