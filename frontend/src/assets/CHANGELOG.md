@@ -13,6 +13,7 @@
 
 ### Lưu ý
 
+- Mở toàn màn hình khi đang chạy hướng dẫn từng bước thì hướng dẫn kết thúc trước (nút mở là mỏ neo của bước đó); trong lúc hướng dẫn chạy, phím Tab không bị giữ trong lớp phủ.
 - Ở chế độ toàn màn hình, tầng giá chiếm ít nhất 55% chiều cao, các tầng chỉ báo chia đều phần còn lại; chế độ thường giữ nguyên chiều cao cũ.
 
 ---

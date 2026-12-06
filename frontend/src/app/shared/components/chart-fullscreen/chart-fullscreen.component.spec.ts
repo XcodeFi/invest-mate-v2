@@ -23,7 +23,7 @@ class HostComponent {
 
 describe('ChartFullscreenComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
-  let tour: { isActive: boolean };
+  let tour: { isActive: boolean; stop: jasmine.Spy };
   let wide: boolean;
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -39,7 +39,7 @@ describe('ChartFullscreenComponent', () => {
   const open = () => { openBtn().click(); fixture.detectChanges(); fixture.detectChanges(); };
 
   beforeEach(async () => {
-    tour = { isActive: false };
+    tour = { isActive: false, stop: jasmine.createSpy('stop') };
     wide = true;
     spyOn(window, 'matchMedia').and.callFake((query: string) => ({
       matches: wide, media: query, addEventListener: () => {}, removeEventListener: () => {}
@@ -171,6 +171,32 @@ describe('ChartFullscreenComponent', () => {
     tour.isActive = false;
     key('Escape');
     expect(dialog()).toBeNull();
+  });
+
+  it('Tab không bị bẫy khi đang có tour (tiêu điểm được phép sang popover của tour)', () => {
+    open();
+    const focusables = Array.from(dialog()!.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, [tabindex]:not([tabindex="-1"])'))
+      .filter(e => e.getClientRects().length > 0);
+    focusables[focusables.length - 1].focus();
+    tour.isActive = true;
+
+    const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(ev);
+
+    expect(ev.defaultPrevented).toBeFalse();
+    expect(document.activeElement).toBe(focusables[focusables.length - 1]);
+  });
+
+  it('mở lớp phủ khi đang có tour thì kết thúc tour trước (không để popover trỏ vào neo đã mất)', () => {
+    tour.isActive = true;
+    open();
+    expect(tour.stop).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(q('fs-close'));
+  });
+
+  it('mở lớp phủ khi không có tour thì không đụng tới tour', () => {
+    open();
+    expect(tour.stop).not.toHaveBeenCalled();
   });
 
   it('bẫy tiêu điểm: Tab ở phần tử cuối quay về đầu, Shift+Tab ở đầu quay về cuối', () => {

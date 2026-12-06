@@ -141,6 +141,7 @@ export class ChartFullscreenComponent implements OnDestroy {
       return;
     }
     if (e.key !== 'Tab') return;
+    if (this.tour.isActive) return;   // tiêu điểm được phép sang popover của tour (cùng lý do với Esc)
     const root = this.host.nativeElement.querySelector<HTMLElement>('[data-testid="fs-root"]');
     if (!root) return;
     const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(i => i.getClientRects().length > 0);
@@ -155,6 +156,7 @@ export class ChartFullscreenComponent implements OnDestroy {
 
   openFullscreen(): void {
     if (this.open()) return;
+    if (this.tour.isActive) this.tour.stop();   // neo của bước hiện tại (nút mở) sắp biến mất: kết thúc tour trước, tránh popover trỏ vào chỗ trống
     const host = this.host.nativeElement;
     host.style.height = `${host.getBoundingClientRect().height}px`;   // giữ chỗ để nội dung bên dưới không nhảy lên khi lớp phủ rời dòng chảy
     this.panelOpen.set(this.wide());

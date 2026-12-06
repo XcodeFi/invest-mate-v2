@@ -153,6 +153,16 @@ describe('TourService', () => {
     expect(drives).toBe(2);
   });
 
+  it('stop: huỷ tour đang chạy (isActive về false) và không làm gì khi không có tour', () => {
+    expect(() => service.stop()).not.toThrow();
+    anchors().forEach(a => addAnchor(a));
+    service.start('trade-plan');
+    expect(service.isActive).toBeTrue();
+    service.stop();
+    expect(service.isActive).toBeFalse();
+    expect(destroys).toBe(1);
+  });
+
   it('isActive: false trước khi mở, true khi một tour đang chạy, false lại sau khi đóng (để lớp phủ toàn màn hình biết có nên nhận Esc)', () => {
     anchors().forEach(a => addAnchor(a));
 
