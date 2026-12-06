@@ -160,6 +160,49 @@ public class GetInvestmentTreeQueryHandlerTests
         _returns.Verify(r => r.GetHouseholdReturnForWindowAsync(UserId, new DateTime(2026, 11, 30), Today, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData(-324.7, true)]
+    [InlineData(-100.01, true)]
+    [InlineData(-100, false)]
+    [InlineData(-99, false)]
+    [InlineData(250, false)]
+    public async Task MtdSuspect_WhenBelowLongOnlyFloor_ValueStillPrinted(double mtd, bool suspect)
+    {
+        Window(twr12: 5m, mtd: (decimal)mtd);
+
+        var dto = await Run();
+
+        dto.MtdReturn.Should().Be((decimal)mtd);
+        dto.MtdSuspect.Should().Be(suspect);
+        dto.Twr12mSuspect.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(-150, true)]
+    [InlineData(-100, false)]
+    [InlineData(40, false)]
+    public async Task Twr12mSuspect_WhenBelowLongOnlyFloor_ValueStillPrinted(double twr, bool suspect)
+    {
+        Window(twr12: (decimal)twr, mtd: 1m);
+
+        var dto = await Run();
+
+        dto.Twr12m.Should().Be((decimal)twr);
+        dto.Twr12mSuspect.Should().Be(suspect);
+        dto.MtdSuspect.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task NullReturns_AreNeverSuspect()
+    {
+        Window(twr12: null, mtd: null);
+
+        var dto = await Run();
+
+        dto.MtdSuspect.Should().BeFalse();
+        dto.Twr12mSuspect.Should().BeFalse();
+    }
+
     [Fact]
     public async Task StaleSnapshot_FlagsIsStale_AndCarriesDate()
     {

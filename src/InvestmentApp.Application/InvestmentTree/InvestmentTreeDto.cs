@@ -60,6 +60,10 @@ public class InvestmentTreeDto
     /// <summary>TWR 12 tháng tròn đến cuối tháng trước (đã loại nạp/rút). Null khi Seedling/Young hoặc không tính được.</summary>
     public decimal? Twr12m { get; set; }
     public decimal? MtdReturn { get; set; }
+    /// <summary>True khi <see cref="Twr12m"/> &lt; −100: người chỉ mua không thể lỗ quá 100%, nên số này đến từ dữ liệu nạp/rút/snapshot lệch. Vẫn trả nguyên giá trị, không ẩn, không sửa.</summary>
+    public bool Twr12mSuspect { get; set; }
+    /// <summary>Như <see cref="Twr12mSuspect"/> nhưng cho <see cref="MtdReturn"/>.</summary>
+    public bool MtdSuspect { get; set; }
     public decimal? VnIndexMtd { get; set; }
 
     public string Weather { get; set; } = TreeWeather.None;

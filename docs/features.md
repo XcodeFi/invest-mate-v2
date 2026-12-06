@@ -1943,6 +1943,7 @@ Chỉ backend; tranh cây, trang `/investment-tree`, thẻ trên trang chủ, h�
 - **Cắt lỗ bị bỏ qua:** mục `StopLossHit` mức Critical của hàng đợi quyết định → `BreachedSymbols`, dòng chữ thời tiết bị ẩn (bầu trời vẫn theo thị trường), gợi ý đầu tiên là xử lý cắt lỗ.
 - **Một gợi ý duy nhất** theo thứ tự cố định: cắt lỗ → nhận xét lệnh đã đóng → review kế hoạch quá hạn → thói quen hôm nay → bài học tiếp theo → "Cây đang ổn".
 - **Phần nền:** `PositionBuilder.BuildWithEvents` (sự kiện bán, ADR-0032) và `ICashFlowAdjustedReturnService.GetHouseholdReturnForWindowAsync` (TWR theo cửa sổ, dùng chung vòng lặp với TWR hộ gia đình toàn kỳ).
+- **Cờ số bất thường:** `Twr12mSuspect`/`MtdSuspect` = true khi giá trị < −100% (người chỉ mua không thể lỗ quá 100%, nên dữ liệu nạp/rút/snapshot lệch). Số vẫn trả nguyên, không ẩn, không sửa; nơi hiển thị phải ghi chú và không rút ra kích thước/độ rủ từ số đó.
 - Phần trăm theo đơn vị phần trăm (−8,0 = −8%). Một nguồn lỗi thì kênh đó null/0 và phần còn lại vẫn trả (không 500).
 
 ## Cây đầu tư, phần giao diện (FIFO #31 PR-2, 2026-12-06)
