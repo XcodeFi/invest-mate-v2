@@ -5,6 +5,9 @@ using System.Text.Json.Nodes;
 using InvestmentApp.Application.MarketData.Queries.GetMarketOverview;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.MarketData.Queries.GetSignalSetups;
+using InvestmentApp.Application.MarketData.Index;
+using InvestmentApp.Application.MarketData.Queries.GetSymbolVsMarket;
+using InvestmentApp.Application.MarketData.Queries.GetVnIndexOverview;
 using InvestmentApp.Application.MarketData.Queries.GetValuationPicture;
 using InvestmentApp.Application.MarketData.Valuation;
 using InvestmentApp.Application.MarketData.Queries.GetStockPrice;
@@ -17,6 +20,12 @@ using InvestmentApp.Application.MarketData.Screener;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using ModelContextProtocol;
+using InvestmentApp.Application.MarketData.Queries.GetBatchPrices;
+using InvestmentApp.Application.MarketData.Queries.GetMarketIndex;
+using InvestmentApp.Application.MarketData.Queries.GetStockDetail;
+using InvestmentApp.Application.MarketData.Queries.GetTopFluctuation;
+using InvestmentApp.Application.MarketData.Queries.GetTradingHistorySummary;
+using InvestmentApp.Application.MarketEvents.Queries.GetMarketEvents;
 using ModelContextProtocol.Server;
 
 namespace InvestmentApp.Api.Mcp;
@@ -63,6 +72,22 @@ public static class MarketDataTools
     public static async Task<List<MarketOverviewDto>> GetMarketOverview(
         IMediator mediator, CancellationToken ct)
         => await mediator.Send(new GetMarketOverviewQuery(), ct);
+
+    [McpServerTool(Name = "get_vnindex_overview", ReadOnly = true)]
+    [Description("Trạng thái VN-Index (khác get_market_overview, vốn liệt kê điểm số các chỉ số): bối cảnh thị trường tính từ nến ngày VN-Index theo quy tắc cố định, kèm sự kiện gần đây ghi cho chỉ số. context: available, state (thuan | nghich | sideways), stateLabel, rule (quy tắc kèm số), banner, asOf (phiên của nến cuối), close (điểm), sma20, sma50, sma20Prev5, vsSma50Pct, return20Pct, drawdownFrom50HighPct, sessions. Quy tắc: thuận = đóng cửa trên MA50 hơn 1% và MA20 dốc lên so với 5 phiên trước, nghịch = dưới MA50 hơn 1% và MA20 dốc xuống, còn lại (kể cả đúng biên) là đi ngang / chưa rõ. available = false (unavailableReason 'Chưa có dữ liệu VN-Index', unavailableCode no-data | stale | short-history | scale-out-of-range | error) nghĩa là KHÔNG có bối cảnh: đừng suy ra trạng thái. events: tối đa 10 sự kiện 30 ngày qua ghi cho VNINDEX (mới trước); vắng thì eventsNote nói chưa có nguồn tin riêng cho chỉ số (nguồn tin hiện chỉ có theo mã cổ phiếu). Đây là bối cảnh quan sát, không phải khuyến nghị, không phải dự báo.")]
+    public static async Task<VnIndexOverview> GetVnIndexOverview(IMediator mediator, CancellationToken ct)
+        => await mediator.Send(new GetVnIndexOverviewQuery(), ct);
+
+    [McpServerTool(Name = "get_symbol_vs_market", ReadOnly = true)]
+    [Description("So MỘT mã với VN-Index trên nến ngày căn theo ngày (chỉ ngày cả hai cùng có nến). Gồm: market (trạng thái VN-Index hiện tại: state thuan | nghich | sideways, stateLabel, banner, asOf); return20 và return60 (stockPct, indexPct, differencePoints = mã trừ chỉ số, điểm %; cần 21 hoặc 61 nến chung); beta (value là beta do nhà cung cấp dữ liệu công bố, source nói rõ, KHÔNG tự tính và KHÔNG phải tương quan); correlation (Pearson của lợi suất ngày trong tối đa 60 phiên gần nhất, sessions = n luôn có, CHỈ có value khi từ 40 lợi suất chung; shown = false thì chưa đủ dữ liệu); relativeStrength20 (changePct = đổi của tỷ lệ giá mã / điểm VN-Index qua 20 phiên; trend manh-hon | tuong-duong | yeu-hon, dải tương đương ±2%); downDays (sessions = số phiên VN-Index giảm hơn 1%; averages chỉ có khi từ 5 phiên: avgStockReturnPct, avgIndexReturnPct); situation = một câu bối cảnh theo luật cố định (trạng thái thị trường × sức mạnh tương đối 20 phiên) kèm disclaimer; rules = quy tắc cố định. Trường vắng mặt nghĩa là chưa đủ dữ liệu, KHÔNG phải 0. available = false kèm unavailableCode: market-unavailable (VN-Index không dùng được: đừng tự suy ra), no-stock-data, stock-stale. Dữ liệu nguồn chỉ khoảng 67 ngày, do đó một số mốc có thể chưa đủ. Đây là bối cảnh so sánh, không phải khuyến nghị và không phải dự báo.")]
+    public static async Task<SymbolVsMarket> GetSymbolVsMarket(
+        [Description("Mã chứng khoán, ví dụ FPT. Không nhận VN-Index (không so với chính nó).")] string symbol,
+        IMediator mediator, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(symbol))
+            throw new ArgumentException("Cần nhập mã chứng khoán (symbol), ví dụ FPT.", nameof(symbol));
+        return await mediator.Send(new GetSymbolVsMarketQuery { Symbol = NormalizeSymbol(symbol) }, ct);
+    }
 
     [McpServerTool(Name = "search_stocks", ReadOnly = true)]
     [Description("Tìm mã chứng khoán theo mã hoặc tên công ty.")]
@@ -167,4 +192,66 @@ public static class MarketDataTools
             ? parsed.Date
             : throw new ArgumentException(
                 $"Ngày \"{value}\" không đúng định dạng. Cần dạng YYYY-MM-DD, ví dụ 2026-01-31.", paramName);
+
+    // ---- FIFO #27 R3a: tiện ích đọc công khai, cùng query với MarketDataController ----
+
+    private const int MaxBatchSymbols = 50;
+
+    [McpServerTool(Name = "get_batch_prices", ReadOnly = true)]
+    [Description("Giá hiện tại của nhiều mã một lần (tối đa 50 mã), nhanh hơn gọi get_stock_price từng mã. Mã trùng hoặc trống bị bỏ.")]
+    public static async Task<List<BatchPriceDto>> GetBatchPrices(
+        [Description("Danh sách mã chứng khoán, ví dụ [\"FPT\",\"VNM\"].")] List<string> symbols,
+        IMediator mediator, CancellationToken ct)
+    {
+        var list = (symbols ?? new List<string>()).Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(NormalizeSymbol).Distinct().ToList();
+        if (list.Count == 0 || list.Count > MaxBatchSymbols)
+            throw new ArgumentException($"symbols cần từ 1 đến {MaxBatchSymbols} mã chứng khoán khác nhau.");
+        return await mediator.Send(new GetBatchPricesQuery { Symbols = list }, ct);
+    }
+
+    [McpServerTool(Name = "get_market_index", ReadOnly = true)]
+    [Description("Chỉ số thị trường theo tên (VNINDEX, VN30, HNX, UPCOM...): điểm hiện tại, thay đổi, thanh khoản. Tên không có dữ liệu thì báo lỗi.")]
+    public static async Task<MarketIndexDto> GetMarketIndex(
+        [Description("Mã chỉ số, ví dụ VNINDEX.")] string indexSymbol,
+        IMediator mediator, CancellationToken ct)
+        => await mediator.Send(new GetMarketIndexQuery { IndexSymbol = NormalizeSymbol(indexSymbol) }, ct);
+
+    [McpServerTool(Name = "get_stock_detail", ReadOnly = true)]
+    [Description("Thông tin mở rộng của một mã từ 24hmoney: giá, khối lượng, vốn hoá, P/E, EPS... Mã không có dữ liệu thì báo lỗi.")]
+    public static async Task<StockDetailDto> GetStockDetail(
+        [Description("Mã chứng khoán, ví dụ FPT.")] string symbol,
+        IMediator mediator, CancellationToken ct)
+        => await mediator.Send(new GetStockDetailQuery { Symbol = NormalizeSymbol(symbol) }, ct);
+
+    [McpServerTool(Name = "get_trading_history_summary", ReadOnly = true)]
+    [Description("Tóm tắt lịch sử giao dịch của một mã trên thị trường (khối lượng, biến động các kỳ gần đây). Mã không có dữ liệu thì báo lỗi.")]
+    public static async Task<TradingHistorySummaryDto> GetTradingHistorySummary(
+        [Description("Mã chứng khoán, ví dụ FPT.")] string symbol,
+        IMediator mediator, CancellationToken ct)
+        => await mediator.Send(new GetTradingHistorySummaryQuery { Symbol = NormalizeSymbol(symbol) }, ct);
+
+    [McpServerTool(Name = "get_top_fluctuation", ReadOnly = true)]
+    [Description("Các mã biến động mạnh nhất trong phiên theo sàn. Bỏ trống floor = 10 (HOSE) như màn hình web.")]
+    public static async Task<List<TopFluctuationDto>> GetTopFluctuation(
+        IMediator mediator, CancellationToken ct,
+        [Description("Mã sàn của 24hmoney (tuỳ chọn, mặc định \"10\").")] string? floor = null)
+        => await mediator.Send(new GetTopFluctuationQuery { Floor = string.IsNullOrWhiteSpace(floor) ? "10" : floor.Trim() }, ct);
+
+    [McpServerTool(Name = "get_market_events", ReadOnly = true)]
+    [Description("Sự kiện thị trường của một mã (tin, sự kiện doanh nghiệp) trong một khoảng ngày. Bỏ trống from/to thì lấy mặc định của hệ thống.")]
+    public static async Task<List<MarketEventDto>> GetMarketEvents(
+        [Description("Mã chứng khoán, ví dụ FPT.")] string symbol,
+        IMediator mediator, CancellationToken ct,
+        [Description("Từ ngày, dạng YYYY-MM-DD (tuỳ chọn).")] string? from = null,
+        [Description("Đến ngày, dạng YYYY-MM-DD (tuỳ chọn).")] string? to = null)
+    {
+        if (string.IsNullOrWhiteSpace(symbol)) throw new ArgumentException("symbol là bắt buộc.", nameof(symbol));
+        return await mediator.Send(new GetMarketEventsQuery
+        {
+            Symbol = NormalizeSymbol(symbol),
+            From = from is null ? null : ParseDate(from, nameof(from)),
+            To = to is null ? null : ParseDate(to, nameof(to))
+        }, ct);
+    }
 }

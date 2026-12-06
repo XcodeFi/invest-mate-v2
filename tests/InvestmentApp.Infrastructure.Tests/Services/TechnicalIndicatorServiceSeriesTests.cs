@@ -190,4 +190,60 @@ public class TechnicalIndicatorServiceSeriesTests
         foreach (var ((name, a), (_, b)) in AllSeries(before).Zip(AllSeries(after)))
             b.Take(150).Should().Equal(a, $"{name} không được đổi ở các phiên cũ");
     }
+
+    // ---- VN-Index: nguồn trả điểm ×1000; chuỗi chỉ báo và phân tích phải ra ĐIỂM (IndexBarScaling, cùng quy tắc với bối cảnh thị trường)
+
+    private static List<StockPriceData> IndexPrices(int days, decimal lastRaw)
+    {
+        var list = Prices(days).Select((p, i) => new StockPriceData
+        {
+            Symbol = "VNINDEX", Date = p.Date, Open = 1_600_000m, High = 1_610_000m, Low = 1_590_000m,
+            Close = i == days - 1 ? lastRaw : 1_600_000m + i * 100m, Volume = p.Volume, IsAdjusted = true
+        }).ToList();
+        return list;
+    }
+
+    [Fact]
+    public async Task series_for_vn_index_is_in_points()
+    {
+        Setup(IndexPrices(60, 1_653_900m));
+
+        var s = await _sut.GetSeriesAsync("VNINDEX", 3);
+
+        s.Close[^1].Should().Be(1653.9m);
+        s.High[^1].Should().Be(1610m);
+        s.Low[^1].Should().Be(1590m);
+    }
+
+    [Fact]
+    public async Task series_for_vn_index_with_a_wrong_scale_is_empty_not_a_wrong_level()
+    {
+        Setup(IndexPrices(60, 1_653m));
+
+        var s = await _sut.GetSeriesAsync("VNINDEX", 3);
+
+        s.Dates.Should().BeEmpty();
+        s.Close.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task analysis_for_vn_index_uses_points_and_a_wrong_scale_means_no_data()
+    {
+        Setup(IndexPrices(60, 1_653_900m));
+        (await _sut.AnalyzeAsync("VNINDEX", 3)).CurrentPrice.Should().Be(1653.9m);
+
+        Setup(IndexPrices(60, 1_653m));
+        (await _sut.AnalyzeAsync("VNINDEX", 3)).DataPoints.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task a_stock_series_is_never_scaled_like_an_index()
+    {
+        var prices = Prices(60);
+        Setup(prices);
+
+        var s = await _sut.GetSeriesAsync("FPT", 3);
+
+        s.Close[^1].Should().Be(prices[^1].Close);
+    }
 }

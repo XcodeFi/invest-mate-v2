@@ -37,7 +37,9 @@ Bảng điều khiển rủi ro tổng quan:
 Dashboard hiển thị cảnh báo khi:
 
 - **Stop-loss gần ngưỡng**: ≤ 5% → warning (vàng), ≤ 2% → danger (đỏ)
-- **Drawdown vượt mức**: > 10% → warning, > 20% → danger
+- **Drawdown**: có hai loại, đừng nhầm.
+  - **Drawdown hiện tại** = hôm nay danh mục đang thấp hơn đỉnh gần nhất bao nhiêu %. Thẻ sức khoẻ trên Risk Dashboard hiện một trong ba dòng theo ngưỡng **cố định**: **Drawdown thấp** (tới 8%), **Drawdown trung bình** (trên 8%, vàng) hoặc **Drawdown cao** (trên 15%, đỏ). Ô giới hạn **Drawdown hiện tại** (phần tuân thủ hồ sơ) là chuyện khác: so với **ngưỡng cảnh báo sụt giảm bạn tự đặt** trong Hồ sơ rủi ro (`/risk`).
+  - **Drawdown tối đa** = lần sụt sâu nhất từ đỉnh xuống đáy trong lịch sử danh mục (số này không tự hồi lại khi giá phục hồi). Trang Rủi ro chi tiết (`/risk`) tô đỏ khi trên 10% (còn lại màu vàng); điểm sức khoẻ ở thanh trên cùng bị trừ 15 điểm khi trên 10% và 30 điểm khi trên 20%; việc trừ tính cho từng danh mục: **mỗi danh mục vượt ngưỡng trừ một lần** và các lần cộng dồn.
 - **Tập trung danh mục**: Một vị thế chiếm quá nhiều % → cảnh báo
 - **Tập trung ngành**: Một ngành vượt hạn mức trong Risk Profile (mặc định 40%) → cảnh báo
 
@@ -109,7 +111,7 @@ Widget ở vị trí đầu Trang chủ gộp mọi việc cần quyết trong n
 
 Hai điều nên biết:
 
-- **"Thiếu stop-loss" là loại thẻ đáng xử lý trước tiên.** Vị thế không có stop-loss là vị thế có mức lỗ không giới hạn. Trước đây các vị thế này không xuất hiện ở đâu cả, nên hàng đợi rỗng dễ bị hiểu nhầm thành "danh mục an toàn".
+- **"Thiếu stop-loss" là tình trạng nền, ở mức Lưu ý.** Thẻ này nằm dưới các thẻ Khẩn cấp (như stop-loss đã bị thủng), và khi cùng một mã có thẻ khác cùng mức thì thẻ khác được hiện thay. Nhưng vị thế không có stop-loss là vị thế có mức lỗ không giới hạn, nên đừng bỏ qua. Trước đây các vị thế này không xuất hiện ở đâu cả, nên hàng đợi rỗng dễ bị hiểu nhầm thành "danh mục an toàn".
 - **Stop-loss trong kế hoạch cũng được tính.** Không cần đặt lại ngưỡng ở trang Quản lý rủi ro: nếu mã đó có kế hoạch (Sẵn sàng / Đang chờ / Đã thực hiện) với ô Stop-Loss đã điền, hệ thống lấy luôn ngưỡng đó. Thẻ "Thiếu stop-loss" chỉ nổi khi **không có ngưỡng ở bất kỳ đâu**. Trên trang Quản lý rủi ro, ngưỡng lấy từ kế hoạch có nhãn **KH** cạnh con số.
 - **Dời stop-loss theo từng giai đoạn.** Một kế hoạch là cả chiến dịch, không phải một lệnh — pyramid xong thì dời SL cả cụm lên, chốt 50% thì dời SL phần còn lại. Nút **"Dời SL"** có ở ba nơi: hàng kế hoạch (cạnh "Đóng chiến dịch"), thẻ stop-loss trên Trang chủ, và dòng vị thế ở trang Quản lý rủi ro. Kế hoạch **Đã thực hiện** vẫn dời được — nó nghĩa là "đang giữ vị thế", chỉ khi bấm "Đóng chiến dịch" mới thật sự đóng.
   - Siết SL (kéo lên gần giá hơn với vị thế mua): làm tự do, ghi lý do tuỳ ý.

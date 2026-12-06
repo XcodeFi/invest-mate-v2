@@ -99,3 +99,37 @@ describe('RiskDashboardComponent — độ phủ stop-loss', () => {
     expect(labels()).toContain('Có cắt lỗ');
   });
 });
+
+/** Đầu trang ở màn 400px: nút Hướng dẫn trang này + nút AI + ô chọn danh mục không được tràn ngang (nút nowrap ≥ 44px nên phải xuống dòng, không bóp tiêu đề). */
+describe('RiskDashboardComponent — đầu trang ở 400px', () => {
+  it('does not overflow horizontally and keeps every header control inside the viewport', async () => {
+    const portfolioSpy = jasmine.createSpyObj('PortfolioService', ['getAll']);
+    portfolioSpy.getAll.and.returnValue(of([]));
+    await TestBed.configureTestingModule({
+      imports: [RiskDashboardComponent, RouterTestingModule],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: RiskService, useValue: jasmine.createSpyObj('RiskService', ['getPortfolioRiskSummary', 'getDrawdown', 'getCorrelation', 'getStopLossTargets', 'getRiskProfile']) },
+        { provide: PortfolioService, useValue: portfolioSpy },
+        { provide: NotificationService, useValue: jasmine.createSpyObj('NotificationService', ['success', 'error', 'warning', 'info']) }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RiskDashboardComponent);
+    const host: HTMLElement = fixture.nativeElement;
+    host.style.cssText = 'display:block;width:400px;overflow:visible';
+    document.body.appendChild(host);
+    const c = fixture.componentInstance;
+    c.portfolios = [{ id: 'p1', name: 'Danh mục dài hạn của tôi' } as any];
+    c.selectedPortfolioId = 'p1';
+    c.loading = true;
+    fixture.detectChanges();
+
+    const header = host.querySelector('h1')!.parentElement!;
+    const controls = Array.from(header.querySelectorAll('app-tour-button button, button, select')) as HTMLElement[];
+    expect(controls.length).toBeGreaterThanOrEqual(3);
+    for (const el of controls) expect(el.getBoundingClientRect().right).withContext(el.textContent?.trim() || el.tagName).toBeLessThanOrEqual(400.5);
+    expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth + 0.5);
+    expect(host.querySelector('h1')!.getBoundingClientRect().width).toBeGreaterThan(120);
+    host.remove();
+  });
+});

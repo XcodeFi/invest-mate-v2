@@ -17,6 +17,7 @@ using InvestmentApp.Application.TradePlans.Queries.GetScenarioAdvisories;
 using InvestmentApp.Application.TradePlans.Queries.GetStrategyExpectancy;
 using MediatR;
 using Microsoft.AspNetCore.Http;
+using InvestmentApp.Application.Risk.Queries.GetStressTest;
 using ModelContextProtocol.Server;
 
 namespace InvestmentApp.Api.Mcp;
@@ -187,4 +188,17 @@ public static class RiskTools
             StrategyId = strategyId
         }, ct);
     }
+
+    // ---- FIFO #27 R3a ----
+
+    [McpServerTool(Name = "get_stress_test", ReadOnly = true)]
+    [Description("Kiểm thử căng thẳng danh mục: nếu cả thị trường đổi marketChangePercent phần trăm (ví dụ -20) thì giá trị danh mục, lỗ dự kiến và từng vị thế ra sao. Chỉ tính toán, không ghi gì. Danh mục không phải của bạn bị từ chối.")]
+    public static async Task<StressTestResult> GetStressTest(
+        [Description("ID danh mục (lấy từ list_portfolios).")] string portfolioId,
+        [Description("Mức thay đổi thị trường giả định, theo phần trăm, ví dụ -20 là giảm 20%.")] decimal marketChangePercent,
+        IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
+        => await mediator.Send(new GetStressTestQuery
+        {
+            UserId = http.GetUserId(), PortfolioId = portfolioId, MarketChangePercent = marketChangePercent
+        }, ct);
 }

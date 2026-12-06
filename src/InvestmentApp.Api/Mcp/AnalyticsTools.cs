@@ -1,4 +1,8 @@
 using System.ComponentModel;
+using InvestmentApp.Application.Analytics.Queries.GetBankRates;
+using InvestmentApp.Application.Analytics.Queries.GetHouseholdPerformance;
+using InvestmentApp.Application.Common.Interfaces;
+using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Application.Analytics.Queries.GetEquityCurve;
 using InvestmentApp.Application.Analytics.Queries.GetMonthlyReturns;
 using InvestmentApp.Application.Analytics.Queries.GetPerformance;
@@ -88,4 +92,17 @@ public static class AnalyticsTools
         [Description("ID danh mục (lấy từ list_portfolios).")] string portfolioId,
         IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
         => await mediator.Send(new GetAdjustedReturnQuery { UserId = http.GetUserId(), PortfolioId = portfolioId }, ct);
+
+    // ---- FIFO #27 R3b ----
+
+    [McpServerTool(Name = "get_household_performance", ReadOnly = true)]
+    [Description("Hiệu suất cả hộ gia đình: TWR và CAGR gộp mọi danh mục của bạn. isStable = true khi chuỗi ảnh chụp dài từ 1 năm; ngắn hơn thì CAGR chỉ là ngoại suy.")]
+    public static async Task<HouseholdReturnSummary> GetHouseholdPerformance(
+        IMediator mediator, IHttpContextAccessor http, CancellationToken ct)
+        => await mediator.Send(new GetHouseholdPerformanceQuery { UserId = http.GetUserId() }, ct);
+
+    [McpServerTool(Name = "get_bank_rates", ReadOnly = true)]
+    [Description("Lãi suất tiền gửi ngân hàng cao nhất theo kỳ hạn 1/3/6/9/12 tháng (kênh online, nguồn 24hmoney, đệm 6 giờ). Dữ liệu công khai.")]
+    public static async Task<BankRateSnapshot> GetBankRates(IMediator mediator, CancellationToken ct)
+        => await mediator.Send(new GetBankRatesQuery(), ct);
 }

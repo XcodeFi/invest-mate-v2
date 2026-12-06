@@ -2,6 +2,108 @@
 
 ---
 
+## [v2.150.0] — 2026-12-06 · Bài học: giao diện học trong trang Hướng dẫn
+
+### Thêm mới
+
+- Mục **Bài học** ở đầu trang **Hướng dẫn**: số bài đã xong, chuỗi ngày học, nút **Học tiếp** và danh sách bài; mỗi thẻ chủ đề ghi tiến độ bài học của chủ đề đó.
+- **Trình phát bài** (`/help/lessons/…`): từng bước một màn hình (đọc, câu hỏi, thử trên trang thật), chọn sai có lời giải và được chọn lại, màn **Đã xong** kèm chuỗi ngày và bài tiếp theo. Có chế độ tối và vừa màn hình điện thoại.
+- Bước **Thử trên trang thật**: chuyển tới trang rồi mở hướng dẫn của trang đó (nếu trang có); không bắt buộc.
+
+### Lưu ý
+
+- **Làm thử** đợi dữ liệu trang tải xong (mỏ neo "sẵn sàng" của từng trang, tối đa 8 giây) rồi mới mở tour, nên tour không bị cụt ở trang tải dữ liệu chậm. Trang Quản lý rủi ro chưa chọn danh mục sẽ đợi hết 8 giây rồi mở tour với số bước đang hiện.
+- Lỗi khi lưu tiến độ thì báo và cho lưu lại, không báo "Đã xong" giả. Không có lời nhắc học.
+
+---
+
+## [v2.149.0] — 2026-12-06 · VN-Index: so sánh mã với thị trường (backend)
+
+### Thêm mới
+
+- Hai công cụ MCP chỉ đọc và hai endpoint: **`get_symbol_vs_market`** (`GET /market/{symbol}/vs-market`: lợi suất 20 và 60 phiên của mã so với VN-Index, beta của nguồn, tương quan, sức mạnh tương đối 20 phiên, hành vi những ngày VN-Index giảm mạnh, một câu bối cảnh; mỗi số kèm quy tắc, thiếu dữ liệu thì ẩn kèm số phiên) và **`get_vnindex_overview`** (`GET /market/index-overview`: trạng thái thị trường và sự kiện gần đây ghi cho chỉ số). Không phải khuyến nghị.
+
+### Sửa lỗi
+
+- Nến VN-Index từ nguồn là điểm nhân 1000: lịch sử giá và chuỗi chỉ báo của VNINDEX trả 1.653.900 thay vì 1653,9. Nay mọi đường dùng chung một quy tắc chia; lệch hệ số thì không có dữ liệu thay vì in mức sai.
+
+---
+
+## [v2.148.0] — 2026-12-06 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
+
+### Thêm mới
+
+- Sửa lời tour cho đúng ứng dụng: Sức khỏe rủi ro (ngưỡng cố định, không phải giới hạn tự đặt), Trạng thái cắt lỗ, Ngân sách rủi ro hôm nay (dừng chỉ khi Tạm khóa), nút **Lọc** và hành động trên kết quả sàng lọc; đầu trang Quản lý rủi ro tự xuống dòng ở màn hình 400px.
+- Nút đổi nhãn thành **Hướng dẫn trang này** (liên kết ❓ Hướng dẫn trên thanh đầu vẫn mở trang trợ giúp đầy đủ) và không còn xuống dòng ở màn hình 400px.
+- Nút **Hướng dẫn** ở đầu ba trang nữa: **Quản lý rủi ro** (6 bước), **Sàng lọc cổ phiếu** (6 bước, nhắc kết quả không phải khuyến nghị và giới thiệu chế độ Thị trường giảm) và **Nhiệm vụ hàng ngày** (5 bước). Bước nào chưa hiện trên trang (ví dụ chưa có dữ liệu) được bỏ qua.
+
+### Sửa lỗi
+
+- Bấm **Hướng dẫn trang này** ở trang Sàng lọc khi có hàng trăm mã làm treo tab: khối "Mã bị loại theo lý do" tự dựng lại các dòng sau mỗi lượt kiểm tra thay đổi, còn hướng dẫn trang quan sát thay đổi DOM nên hai bên đuổi nhau mãi. Nay các dòng được dựng một lần cho mỗi kết quả và hướng dẫn trang chạy ngoài zone của Angular.
+
+---
+
+## [v2.147.0] — 2026-12-06 · Trợ lý AI tính phí lưu ký, phí chuyển nhượng và đọc hiệu suất hộ gia đình, lãi suất ngân hàng
+
+### Thêm mới
+
+- **4 công cụ MCP chỉ đọc**: `calculate_custody_fees`, `calculate_transfer_fees`, `get_household_performance`, `get_bank_rates`, dùng đúng phép tính của các màn hình web; hiệu suất hộ gia đình chỉ gộp danh mục của chính bạn.
+
+### Lưu ý
+
+- Bảng phí tham chiếu (văn bản tĩnh) và danh sách mẫu kế hoạch không có công cụ: phí đã tính bằng các công cụ calculate_*, mẫu kế hoạch chỉ soạn trên giao diện.
+
+---
+
+## [v2.146.0] — 2026-12-06 · Trợ lý AI đọc thêm tiện ích: thị trường, hồ sơ, routine, tài chính cá nhân, tiền tệ, stress test
+
+### Thêm mới
+
+- **16 công cụ MCP chỉ đọc** dùng đúng truy vấn của các màn hình web: `get_batch_prices`, `get_market_index`, `get_stock_detail`, `get_trading_history_summary`, `get_top_fluctuation`, `get_market_events`, `list_dossiers_needing_review`, `get_suggested_invalidation_rules`, `get_routine_history`, `list_routine_templates`, `get_suggested_routine_template`, `get_financial_profile`, `get_gold_prices`, `get_exchange_rates`, `convert_currency`, `get_stress_test`.
+- Dữ liệu cá nhân chỉ của chính bạn; stress test từ chối danh mục không phải của bạn. Lịch sử routine tối đa 365 ngày, nhiều mã một lần tối đa 50 mã.
+
+### Lưu ý
+
+- Tính phí, hiệu suất cả hộ gia đình, lãi suất ngân hàng và mẫu kế hoạch chưa có công cụ (đợt R3b).
+
+---
+
+## [v2.145.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
+
+### Thêm mới
+
+- **10 bài học** về khái niệm đầu tư (R và 1R, cắt lỗ đặt ở đâu, cỡ vị thế theo rủi ro, kỳ vọng EV, Kelly và một phần Kelly, kịch bản kết quả) và cách dùng ứng dụng (kế hoạch giao dịch, trang rủi ro, sàng lọc cổ phiếu, nhiệm vụ ngày), mỗi bài có câu hỏi kèm lời giải. Mọi con số và công thức khớp với cách ứng dụng tính.
+- **Tiến độ lưu theo tài khoản** (`GET /api/v1/lessons`, `POST /api/v1/lessons/{id}/complete`) và **chuỗi ngày học** (ngày lịch Việt Nam liên tiếp có ít nhất một bài xong). Không có lời nhắc.
+- **MCP `get_learning_progress`** (chỉ đọc): đã xong/tổng theo chủ đề, chuỗi ngày, bài tiếp theo.
+
+### Lưu ý
+
+- Chưa có giao diện học trong ứng dụng: mục "Bài học" ở trang Trợ giúp là bản sau.
+
+---
+
+## [v2.144.1] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
+
+### Sửa lỗi
+
+- Tài liệu trợ giúp "Quản lý rủi ro" ghi cảnh báo drawdown ở mức trên 10% và trên 20%, nhưng thẻ sức khoẻ trên Risk Dashboard thực tế dùng **trên 8% (vàng) và trên 15% (đỏ)** theo **drawdown hiện tại**, còn mức trên 10% và trên 20% thuộc về **drawdown tối đa** (trang Rủi ro chi tiết và điểm sức khoẻ ở thanh trên). Tài liệu nay phân biệt hai loại drawdown và ghi đúng từng mức. Chỉ sửa tài liệu, ứng dụng không đổi.
+- Hai chỗ nêu chưa chính xác đã sửa: các dòng của thẻ sức khoẻ trên Risk Dashboard tên là **Drawdown thấp / trung bình / cao** ("Drawdown hiện tại" là tên ô giới hạn), và điểm sức khoẻ ở thanh trên cùng trừ **cho từng danh mục**: mỗi danh mục vượt ngưỡng trừ một lần, các lần cộng dồn.
+
+---
+
+## [v2.144.0] — 2026-12-05 · Trợ lý AI đọc được ảnh chụp danh mục, chiến lược và back-test
+
+### Thêm mới
+
+- **11 công cụ MCP chỉ đọc**: `get_snapshot_at_date`, `get_snapshot_range`, `compare_snapshots`, `list_strategies`, `get_strategy`, `get_strategy_performance`, `compare_strategies`, `list_backtests`, `get_backtest`, `get_backtest_equity_curve`, `get_backtest_trades`. Dùng đúng truy vấn của các màn hình web nên số liệu khớp; chỉ xem được dữ liệu của chính bạn (id lạ hoặc của người khác cho kết quả rỗng/null hoặc bị từ chối).
+- Danh sách dài có trần để không tràn bộ nhớ của trợ lý: ảnh chụp trả tối đa 366 điểm gần nhất (mặc định 120), đường cong back-test tối đa 2000 điểm cuối (mặc định 250), lệnh mô phỏng tối đa 1000 (mặc định 200); kết quả luôn kèm `total` để biết có bị cắt không.
+
+### Lưu ý
+
+- Chạy back-test mới và tạo/sửa chiến lược chưa có công cụ (là thao tác ghi, thuộc đợt sau).
+
+---
+
 ## [v2.143.0] — 2026-12-05 · MCP: đọc sổ lệnh và danh mục
 
 ### Thêm mới

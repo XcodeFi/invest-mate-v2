@@ -31,6 +31,8 @@ public static class StockCharacterRules
     public static readonly IReadOnlyList<string> DefensiveGroups = new[] { "4000", "7000" };
 
     private const string BankGroup = "8301";
+    /// <summary>Beta không dương (nhà cung cấp trả 0.0 khi không có số): không dùng. Dùng chung với so sánh mã với VN-Index.</summary>
+    public const string NonPositiveBetaNote = "Beta ≤ 0: không dùng, không đáng tin trên dữ liệu ngày";
     public const decimal HighBeta = 1.8m;
     public const decimal LowBeta = 0.5m;
     private const decimal MinAdtvForBetaBn = 1m;
@@ -86,7 +88,7 @@ public static class StockCharacterRules
         if (beta <= 0m)
         {
             // Beta không dương (về ca âm: 18/263 mã thanh khoản đủ ngày 29/11/2026) không có nghĩa là "biến động thấp": không gắn nhãn, nhưng nói rõ vì sao
-            notes.Add("Beta ≤ 0: không dùng, không đáng tin trên dữ liệu ngày");
+            notes.Add(NonPositiveBetaNote);
             return;
         }
         if (beta < HighBeta && beta >= LowBeta) return;
