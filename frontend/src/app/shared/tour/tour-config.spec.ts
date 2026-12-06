@@ -23,8 +23,8 @@ describe('tour-config: mỏ neo và route', () => {
     }
   });
 
-  it('has the four page tours, and the source list is not empty', () => {
-    expect(Object.keys(TOURS).sort()).toEqual(['daily-routine', 'risk-dashboard', 'screener', 'trade-plan']);
+  it('has the five page tours, and the source list is not empty', () => {
+    expect(Object.keys(TOURS).sort()).toEqual(['daily-routine', 'risk-dashboard', 'screener', 'symbol-timeline', 'trade-plan']);
     expect(sources.size).toBe(Object.keys(TOURS).length);
   });
 
@@ -34,6 +34,7 @@ describe('tour-config: mỏ neo và route', () => {
     expect(TOURS['risk-dashboard'].readyAnchor).toBe(TOUR_ANCHORS.riskDashboard.health);
     expect(TOURS['screener'].readyAnchor).toBe(TOUR_ANCHORS.screener.results);
     expect(TOURS['daily-routine'].readyAnchor).toBe(TOUR_ANCHORS.dailyRoutine.history);
+    expect(TOURS['symbol-timeline'].readyAnchor).toBe(TOUR_ANCHORS.symbolTimeline.chart);
     expect(TOURS['trade-plan'].readyAnchor).toBeUndefined();
   });
 
@@ -132,6 +133,23 @@ describe('tour-config: mỏ neo và route', () => {
     expect(results).toContain('Bảng giá nhanh');
     expect(results).not.toContain('lập kế hoạch');
     expect(results).not.toContain('Bấm một mã');
+  });
+
+  it('the symbol-timeline tour is a param route, names the compare toggle and card, and is context not a recommendation', () => {
+    const def = TOURS['symbol-timeline'];
+    const text = def.steps.map(s => `${s.title} ${s.body}`).join(' ');
+
+    expect(def.route).toBe('symbol-timeline/:symbol');
+    expect(def.steps.map(s => s.anchor)).toEqual([
+      TOUR_ANCHORS.symbolTimeline.range, TOUR_ANCHORS.symbolTimeline.groupBar, TOUR_ANCHORS.symbolTimeline.chart,
+      TOUR_ANCHORS.symbolTimeline.compareToggle, TOUR_ANCHORS.symbolTimeline.compareCard
+    ]);
+    const step = (anchor: string) => def.steps.find(s => s.anchor === anchor)!;
+    expect(step(TOUR_ANCHORS.symbolTimeline.compareToggle).title).toBe('So với VN-Index');
+    expect(stepBody('symbol-timeline', TOUR_ANCHORS.symbolTimeline.compareToggle)).toContain('%');
+    expect(step(TOUR_ANCHORS.symbolTimeline.compareCard).title).toContain('So với thị trường');
+    expect(stepBody('symbol-timeline', TOUR_ANCHORS.symbolTimeline.compareCard)).toContain('không phải khuyến nghị');
+    expect(text).not.toMatch(/nên (mua|bán)|hãy (mua|bán)|chờ mua/i);
   });
 
   it('every step has a Vietnamese title and body with diacritics', () => {

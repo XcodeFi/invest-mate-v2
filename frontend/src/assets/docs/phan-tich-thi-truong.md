@@ -515,8 +515,10 @@ Trên trang **Dòng thời gian** của một mã, nút **So với VN-Index** đ
 | Ngày VN-Index giảm hơn 1% | Mã thường giảm bao nhiêu vào những ngày đó, kèm n. Dưới 5 phiên thì không tính trung bình |
 
 - **Beta và tương quan khác nhau:** beta nói mã dao động mạnh hay yếu hơn thị trường; tương quan nói hai đường có đi cùng nhau hay không. Mã có thể có beta cao mà tương quan thấp.
-- **Câu tình huống** ghép trạng thái thị trường với sức mạnh tương đối theo luật cố định, ví dụ "Thị trường đang nghịch; mã này giảm ít hơn thị trường 20 phiên qua." Câu này chỉ mô tả, luôn kèm "không phải khuyến nghị".
+- **Câu tình huống** ghép trạng thái thị trường với sức mạnh tương đối theo luật cố định, ví dụ "Thị trường đang nghịch; mã này mạnh hơn thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index tăng hơn 2%)." Câu này chỉ mô tả, luôn kèm "không phải khuyến nghị"; thẻ không bao giờ nói mua, bán hay chờ.
 - Mở **Cách tính** trong thẻ để xem từng quy tắc. Số nào thiếu dữ liệu thì thẻ ẩn số đó và ghi lý do, không in 0.
+- Trang này có nút **Hướng dẫn trang này** ở đầu trang: tour đi qua khoảng thời gian, nhóm chỉ báo, biểu đồ, nút **So với VN-Index** và thẻ **So với thị trường**. Trang **VN-Index** không có nút so sánh và thẻ này (VN-Index không so với chính nó).
+- Muốn học cách đọc ba khái niệm này có bài tập: bài **Mã và thị trường: beta, tương quan, sức mạnh tương đối** trong mục **Bài học**, có bước "Làm thử" mở đúng tour trên.
 
 ---
 

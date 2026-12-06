@@ -106,8 +106,54 @@ public class LessonCatalogTests
                 if (s.Type != LessonStep.Try) continue;
                 s.TourId.Should().NotBeNullOrWhiteSpace(l.Id);
                 s.Route.Should().StartWith("/", l.Id);
-                routes.Should().Contain(s.Route!.TrimStart('/'), $"bài {l.Id}: route phải có trong app.routes.ts");
+                RouteExists(routes, s.Route!).Should().BeTrue($"bài {l.Id}: route {s.Route} phải khớp một route trong app.routes.ts");
             }
+    }
+
+    /// <summary>Route có tham số (`symbol-timeline/:symbol`) khớp URL cụ thể (`/symbol-timeline/FPT`): mỗi đoạn `:x` khớp đúng một đoạn không rỗng.</summary>
+    private static bool RouteExists(HashSet<string> routes, string url)
+    {
+        var path = url.TrimStart('/').Split('?', '#')[0];
+        return routes.Any(r => Regex.IsMatch(path, "^" + Regex.Replace(Regex.Escape(r), @":[A-Za-z]+", "[^/]+") + "$"));
+    }
+
+    [Fact]
+    public void Param_routes_match_a_concrete_url_but_a_missing_page_does_not()
+    {
+        var routes = AppRoutePaths();
+        RouteExists(routes, "/symbol-timeline/FPT").Should().BeTrue();
+        RouteExists(routes, "/trade-plan").Should().BeTrue();
+        RouteExists(routes, "/trang-khong-co").Should().BeFalse();
+        RouteExists(routes, "/symbol-timeline/FPT/them").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Market_relation_lesson_numbers_match_the_calculator_and_it_is_not_advice()
+    {
+        // SymbolVsMarketCalculator.cs:13-23: 20/60 phiên, tương quan cửa sổ ≤60 và hiện từ 40, dải ±2%, phiên giảm là VN-Index giảm hơn 1%, ≥5 phiên mới có trung bình.
+        InvestmentApp.Application.MarketData.Index.SymbolVsMarketCalculator.ShortReturnSessions.Should().Be(20);
+        InvestmentApp.Application.MarketData.Index.SymbolVsMarketCalculator.LongReturnSessions.Should().Be(60);
+        InvestmentApp.Application.MarketData.Index.SymbolVsMarketCalculator.CorrelationMaxWindow.Should().Be(60);
+        InvestmentApp.Application.MarketData.Index.SymbolVsMarketCalculator.CorrelationMinReturns.Should().Be(40);
+        InvestmentApp.Application.MarketData.Index.SymbolVsMarketCalculator.RelativeStrengthBandPct.Should().Be(2m);
+        InvestmentApp.Application.MarketData.Index.SymbolVsMarketCalculator.DownDayThreshold.Should().Be(-0.01m);
+        InvestmentApp.Application.MarketData.Index.SymbolVsMarketCalculator.DownDayMinSessions.Should().Be(5);
+
+        var lesson = Catalog.Find("ma-va-thi-truong")!;
+        lesson.TopicId.Should().Be("phan-tich-thi-truong");
+        lesson.Kind.Should().Be("concept");
+        lesson.QuizCount.Should().BeGreaterThanOrEqualTo(2);
+        var @try = lesson.Steps.Single(st => st.Type == LessonStep.Try);
+        @try.TourId.Should().Be("symbol-timeline");
+        @try.Route.Should().Be("/symbol-timeline/FPT");
+
+        var text = AllText("ma-va-thi-truong");
+        text.Should().Contain("beta").And.Contain("tương quan").And.Contain("sức mạnh tương đối");
+        text.Should().Contain("không phải tương quan", "beta không phải tương quan");
+        text.Should().Contain("100").And.Contain("phiên đầu");
+        text.Should().Contain("**±2%**").And.Contain("**40**").And.Contain("**60**").And.Contain("hơn 1%").And.Contain("**5**");
+        text.Should().Contain("không phải khuyến nghị");
+        text.Should().NotMatchRegex(@"(?i)(nên|hãy) (mua|bán)|chờ mua");
     }
 
     [Fact]

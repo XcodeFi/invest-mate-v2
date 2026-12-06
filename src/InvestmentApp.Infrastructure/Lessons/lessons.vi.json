@@ -488,5 +488,70 @@
         "route": "/daily-routine"
       }
     ]
+  },
+  {
+    "id": "ma-va-thi-truong",
+    "topicId": "phan-tich-thi-truong",
+    "kind": "concept",
+    "order": 11,
+    "title": "Mã và thị trường: beta, tương quan, sức mạnh tương đối",
+    "minutes": 4,
+    "steps": [
+      {
+        "type": "read",
+        "markdown": "Một mã tăng giá chưa nói được nó tăng **nhờ thị trường** hay **dù thị trường**. Thẻ **So với thị trường** (trang Dòng thời gian của mã) tách ba thứ hay bị gộp làm một:\n\n- **Sức mạnh tương đối** = giá mã chia cho VN-Index. Nó trả lời \"mã đi nhanh hơn hay chậm hơn thị trường\". Trên biểu đồ, ngăn này lấy **100 ở phiên đầu của khoảng đang xem**: trên 100 là mã mạnh hơn VN-Index kể từ phiên đó, dưới 100 là yếu hơn. Thẻ so hai phiên cách nhau **20** phiên; tỷ lệ đổi trong **±2%** thì gọi là *tương đương* (đúng biên 2% vẫn là tương đương).\n- **Tương quan** đo hai đường có **cùng chiều** hay không, tính trên lợi suất ngày, tối đa **60** phiên gần nhất. Cần ít nhất **40** phiên chung mới hiện số; ít hơn thì thẻ ghi *chưa đủ dữ liệu*. Tương quan cao chỉ nói hai đường hay đi cùng nhau, không nói mã đi mạnh hay yếu.\n- **Beta** là độ lớn của dao động so với thị trường (beta 1,5 thường dao động mạnh hơn VN-Index). **Beta không phải tương quan**: đây là con số do nhà cung cấp dữ liệu công bố, ứng dụng không tự tính; nếu nguồn trả về không dương thì thẻ ẩn số và ghi lý do."
+      },
+      {
+        "type": "quiz",
+        "question": "Trên biểu đồ bật \"So với VN-Index\", đường sức mạnh tương đối đang ở 108. Con số này nói gì?",
+        "options": [
+          "Mã đã mạnh hơn VN-Index kể từ phiên đầu của khoảng đang xem",
+          "Mã đang tăng 8% trong tuần này"
+        ],
+        "answerIndex": 0,
+        "explain": "Ngăn này lấy 100 ở phiên đầu khoảng đã chọn; trên 100 nghĩa là giá mã so với VN-Index đã tăng từ mốc đó. Nó không phải mức tăng theo tuần."
+      },
+      {
+        "type": "quiz",
+        "question": "Một mã có tương quan 0,9 với VN-Index trong 60 phiên. Điều chắc chắn rút ra được là gì?",
+        "options": [
+          "Mã sẽ tăng nhiều hơn VN-Index",
+          "Mã hay đi cùng chiều với VN-Index",
+          "Mã ít rủi ro hơn thị trường"
+        ],
+        "answerIndex": 1,
+        "explain": "Tương quan chỉ đo mức cùng chiều của lợi suất ngày. Nó không cho biết mã mạnh hơn hay yếu hơn, cũng không cho biết độ lớn dao động (đó là beta)."
+      },
+      {
+        "type": "read",
+        "markdown": "**Cách mã chạy những ngày thị trường xấu** nằm ở dòng *Ngày VN-Index giảm hơn 1%*: ứng dụng lấy các phiên VN-Index **giảm hơn 1%** (đúng −1% không tính) trong tối đa 250 phiên gần nhất và cho trung bình lợi suất của mã trong các phiên đó. Chỉ hiện trung bình khi có ít nhất **5** phiên như vậy; ít hơn thì chỉ ghi số phiên.\n\n**Câu tình huống** ở cuối thẻ ghép trạng thái thị trường (thuận, nghịch, đi ngang) với sức mạnh tương đối 20 phiên, ví dụ \"Thị trường đang nghịch; mã này yếu hơn thị trường 20 phiên qua\". Đây là bối cảnh, không phải khuyến nghị: thẻ không bao giờ nói mua, bán hay chờ. Quyết định vẫn theo kế hoạch của bạn."
+      },
+      {
+        "type": "quiz",
+        "question": "Thẻ ghi \"Ngày VN-Index giảm hơn 1%: 3 phiên\" mà không có số trung bình. Vì sao?",
+        "options": [
+          "Mã không giảm trong những phiên đó",
+          "Chưa đủ 5 phiên nên chưa đủ để lấy trung bình",
+          "Dữ liệu bị lỗi"
+        ],
+        "answerIndex": 1,
+        "explain": "Số trung bình chỉ hiện từ 5 phiên trở lên; với ít phiên hơn, một hai ngày lệch sẽ làm con số sai lệch nên thẻ chỉ ghi số phiên."
+      },
+      {
+        "type": "quiz",
+        "question": "Câu \"Thị trường đang nghịch; mã này mạnh hơn thị trường 20 phiên qua\" có nghĩa là bạn nên mua mã này?",
+        "options": [
+          "Đúng, mã mạnh hơn thị trường là tín hiệu mua",
+          "Không, đây chỉ là bối cảnh; quyết định theo kế hoạch của bạn"
+        ],
+        "answerIndex": 1,
+        "explain": "Thẻ chỉ mô tả hai sự kiện đo được và luôn kèm \"không phải khuyến nghị\". Mã mạnh hơn thị trường trong một giai đoạn chưa nói gì về giai đoạn kế tiếp."
+      },
+      {
+        "type": "try",
+        "tourId": "symbol-timeline",
+        "route": "/symbol-timeline/FPT"
+      }
+    ]
   }
 ]

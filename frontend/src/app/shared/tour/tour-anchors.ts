@@ -35,5 +35,12 @@ export const TOUR_ANCHORS = {
     checklist: 'daily-routine-checklist',
     progress: 'daily-routine-progress',
     history: 'daily-routine-history'
+  },
+  symbolTimeline: {
+    range: 'symbol-timeline-range',
+    groupBar: 'symbol-timeline-group-bar',
+    chart: 'symbol-timeline-chart',
+    compareToggle: 'symbol-timeline-compare-toggle',
+    compareCard: 'symbol-timeline-compare-card'
   }
 } as const;

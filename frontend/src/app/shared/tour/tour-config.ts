@@ -178,5 +178,38 @@ export const TOURS: Record<string, TourDef> = {
         body: 'Những ngày bạn đã hoàn thành và bỏ lỡ. Nhìn mẫu hình để biết ngày nào trong tuần bạn hay bỏ quy trình.'
       }
     ]
+  },
+  'symbol-timeline': {
+    route: 'symbol-timeline/:symbol',
+    page: 'features/symbol-timeline/symbol-timeline.component.ts',
+    readyAnchor: A.symbolTimeline.chart,
+    title: 'Dòng thời gian của mã',
+    steps: [
+      {
+        anchor: A.symbolTimeline.range,
+        title: 'Khoảng thời gian',
+        body: 'Chọn khoảng xem (1, 3, 6 tháng...). Biểu đồ, các mốc nhật ký, giao dịch, sự kiện và danh sách bên dưới đều đổi theo khoảng này.'
+      },
+      {
+        anchor: A.symbolTimeline.groupBar,
+        title: 'Nhóm chỉ báo',
+        body: 'Mỗi nhóm bật một bộ chỉ báo trên biểu đồ (xu hướng, động lượng, khối lượng...). Chọn nhóm bạn đang cần đọc, không cần bật hết.'
+      },
+      {
+        anchor: A.symbolTimeline.chart,
+        title: 'Biểu đồ giá và các mốc',
+        body: 'Giá của mã kèm các mốc T (giao dịch), J (nhật ký), E (sự kiện). Trỏ chuột vào một phiên có mốc để xem chi tiết.'
+      },
+      {
+        anchor: A.symbolTimeline.compareToggle,
+        title: 'So với VN-Index',
+        body: 'Bật để vẽ thêm đường VN-Index lên cùng biểu đồ. Cả hai đường đổi sang % thay đổi từ phiên đầu của khoảng đang xem, nên so được mã với thị trường trên một trục. Dưới biểu đồ có thêm ngăn sức mạnh tương đối: 100 là phiên đầu khoảng, lên trên 100 là mã đi mạnh hơn VN-Index kể từ đó. Mã VN-Index thì không có nút này.'
+      },
+      {
+        anchor: A.symbolTimeline.compareCard,
+        title: 'Thẻ So với thị trường',
+        body: 'Lợi suất 20 và 60 phiên của mã so với VN-Index, sức mạnh tương đối, beta, tương quan và cách mã chạy những ngày VN-Index giảm hơn 1%. Mỗi số kèm số phiên n; thiếu dữ liệu thì ghi rõ chưa đủ dữ liệu. Câu tình huống ở cuối chỉ là bối cảnh, không phải khuyến nghị mua, bán hay chờ.'
+      }
+    ]
   }
 };
