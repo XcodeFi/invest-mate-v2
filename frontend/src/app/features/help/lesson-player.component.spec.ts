@@ -18,6 +18,16 @@ function mk(over: Partial<LessonDto>): LessonDto {
   };
 }
 
+/** Thêm mỏ neo thứ i của tour vào DOM (có kích thước nên tính là đang hiện); trả hàm gỡ. */
+function showAnchor(tourId: string, i: number): () => void {
+  const el = document.createElement('div');
+  el.setAttribute('data-tour', TOURS[tourId].steps[i].anchor);
+  el.style.width = '10px'; el.style.height = '10px';
+  document.body.appendChild(el);
+  return () => el.remove();
+}
+
+
 describe('LessonPlayerComponent', () => {
   let fixture: ComponentFixture<LessonPlayerComponent>;
   let el: HTMLElement;
@@ -279,11 +289,8 @@ describe('LessonPlayerComponent', () => {
       setup([tryLesson('trade-plan')]);
       spyOnProperty(router, 'url', 'get').and.returnValue('/trade-plan?x=1');
       click('[data-testid="try-open"]');
-      const anchor = document.createElement('div');
-      anchor.setAttribute('data-tour', TOURS['trade-plan'].steps[0].anchor);
-      anchor.style.width = '10px'; anchor.style.height = '10px';
-      document.body.appendChild(anchor);
-      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); anchor.remove(); done(); }, 600);
+      const offs = TOURS['trade-plan'].steps.map((_, i) => showAnchor('trade-plan', i));
+      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); offs.forEach(o => o()); done(); }, 600);
     });
 
     it('tourId KHÔNG có trong TOURS: chỉ có liên kết tới trang, không có nút mở tour, không gọi start', () => {
@@ -306,15 +313,80 @@ describe('startTourWhenReady', () => {
 
   it('đợi tới khi mỏ neo đầu tiên của tour hiện rồi mới gọi start', (done) => {
     const tours = fakeTours();
-    startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 1000 });
+    startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 1000, settleMs: 30 });
     expect(tours.start).not.toHaveBeenCalled();
     setTimeout(() => {
       const anchor = document.createElement('div');
       anchor.setAttribute('data-tour', TOURS['trade-plan'].steps[0].anchor);
       anchor.style.width = '10px'; anchor.style.height = '10px';
       document.body.appendChild(anchor);
-      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); anchor.remove(); done(); }, 80);
+      setTimeout(() => { expect(tours.start).toHaveBeenCalledOnceWith('trade-plan'); anchor.remove(); done(); }, 120);
     }, 30);
+  });
+
+
+  describe('chờ đủ mỏ neo của tour (trang tải dữ liệu sau khi vào route)', () => {
+    it('mỏ neo hiện lần lượt ở 0 / 100 / 250 ms: chỉ start sau khi thấy đủ, không start sớm ở mỏ neo đầu', (done) => {
+      const tours = fakeTours();
+      const total = TOURS['daily-routine'].steps.length;
+      expect(total).toBeGreaterThanOrEqual(2);
+      const cleanups: Array<() => void> = [];
+      const at = (ms: number, i: number) => setTimeout(() => cleanups.push(showAnchor('daily-routine', i)), ms);
+      at(0, 0);
+      for (let i = 1; i < total; i++) at(100 + (i - 1) * 150, i);
+      startTourWhenReady(tours, 'daily-routine', { intervalMs: 10, maxMs: 2000, settleMs: 400 });
+      setTimeout(() => expect(tours.start).not.toHaveBeenCalled(), 60);
+      const lastAt = 100 + (total - 2) * 150;
+      setTimeout(() => {
+        expect(tours.start).toHaveBeenCalledOnceWith('daily-routine');
+        cleanups.forEach(c => c());
+        done();
+      }, lastAt + 150);
+    });
+
+    it('chỉ một phần mỏ neo từng hiện: start ở điểm lắng (số mỏ neo hiện không tăng thêm settleMs), không đợi hết maxMs', (done) => {
+      const tours = fakeTours();
+      const t0 = Date.now();
+      const off = showAnchor('trade-plan', 0);
+      let startedAt = 0;
+      tours.start.and.callFake(() => { startedAt = Date.now() - t0; return true; });
+      startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 1500, settleMs: 100 });
+      setTimeout(() => {
+        expect(tours.start).toHaveBeenCalledOnceWith('trade-plan');
+        expect(startedAt).toBeGreaterThanOrEqual(90);
+        expect(startedAt).toBeLessThan(600);
+        off();
+        done();
+      }, 700);
+    });
+
+    it('mỏ neo cứ lẻ tẻ hiện thêm mãi: vẫn start khi chạm maxMs (trần), với số đang hiện', (done) => {
+      const tours = fakeTours();
+      const offs: Array<() => void> = [];
+      const total = TOURS['trade-plan'].steps.length;
+      let i = 0;
+      const timer = setInterval(() => { if (i < total) offs.push(showAnchor('trade-plan', i++)); }, 80);
+      const t0 = Date.now();
+      let startedAt = 0;
+      tours.start.and.callFake(() => { startedAt = Date.now() - t0; return true; });
+      startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 120, settleMs: 1000 });
+      setTimeout(() => {
+        clearInterval(timer);
+        expect(tours.start).toHaveBeenCalledOnceWith('trade-plan');
+        expect(startedAt).toBeLessThan(400);
+        offs.forEach(o => o());
+        done();
+      }, 700);
+    });
+
+    it('rời trang trong lúc đang chờ mỏ neo còn lại: không start', (done) => {
+      const tours = fakeTours();
+      let onPage = true;
+      const off = showAnchor('trade-plan', 0);
+      startTourWhenReady(tours, 'trade-plan', { intervalMs: 10, maxMs: 1000, settleMs: 100, stillOnPage: () => onPage });
+      setTimeout(() => { onPage = false; }, 40);
+      setTimeout(() => { expect(tours.start).not.toHaveBeenCalled(); off(); done(); }, 400);
+    });
   });
 
   it('hết hạn mà mỏ neo chưa hiện thì vẫn gọi start đúng một lần (để tour tự báo "trang chưa sẵn sàng")', (done) => {

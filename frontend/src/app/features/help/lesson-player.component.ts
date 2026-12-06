@@ -11,26 +11,37 @@ import { TOURS } from '../../shared/tour/tour-config';
  * Mở tour của trang vừa chuyển tới. Trang mới thường còn đang tải dữ liệu nên mỏ neo đầu tiên chưa hiện:
  * đợi tới khi nó hiện (hoặc hết hạn) rồi mới gọi `start`, nếu không tour báo "Trang chưa sẵn sàng".
  * Chạy ngoài vòng đời component vì trình phát bị huỷ ngay khi chuyển trang. tourId lạ thì không làm gì.
+ * Mở khi mọi mỏ neo của tour đã hiện, hoặc khi số mỏ neo đang hiện không tăng thêm `settleMs` (mặc định 500 ms), hoặc chạm
+ * trần `maxMs` (3 s): mỏ neo đầu hiện sớm hơn phần còn lại khi trang tải dữ liệu muộn, mở ngay thì tour bị cụt.
  * `stillOnPage` hỏi lại ở mỗi nhịp và ngay trước khi mở: người dùng đã đi chỗ khác thì bỏ hẳn, vì tour chỉ được mở
  * khi người dùng chủ động, không bao giờ tự bật lên trang họ đang xem.
  */
 export function startTourWhenReady(
   tours: TourService,
   tourId: string,
-  opts: { intervalMs?: number; maxMs?: number; stillOnPage?: () => boolean } = {}
+  opts: { intervalMs?: number; maxMs?: number; settleMs?: number; stillOnPage?: () => boolean } = {}
 ): void {
   const def = TOURS[tourId];
   if (!def || def.steps.length === 0) return;
   const intervalMs = opts.intervalMs ?? 200;
   const maxMs = opts.maxMs ?? 3000;
-  const selector = `[data-tour="${def.steps[0].anchor}"]`;
+  const settleMs = opts.settleMs ?? 500;
+  const anchors = Array.from(new Set(def.steps.map(s => s.anchor)));
+  const visibleCount = () => anchors.filter(a => {
+    const el = document.querySelector(`[data-tour="${a}"]`);
+    return el instanceof HTMLElement && el.getClientRects().length > 0;
+  }).length;
   const startedAt = Date.now();
+  let seen = 0;
+  let grewAt = startedAt;
   const stillOnPage = opts.stillOnPage ?? (() => true);
   const tick = () => {
     if (!stillOnPage()) return;
-    const el = document.querySelector(selector);
-    const ready = el instanceof HTMLElement && el.getClientRects().length > 0;
-    if (ready || Date.now() - startedAt >= maxMs) {
+    const now = Date.now();
+    const count = visibleCount();
+    if (count > seen) { seen = count; grewAt = now; }
+    const ready = count > 0 && (count === anchors.length || now - grewAt >= settleMs);
+    if (ready || now - startedAt >= maxMs) {
       tours.start(tourId);
       return;
     }
