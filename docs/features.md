@@ -1878,6 +1878,10 @@ Lịch 2026 seed sẵn 12 phiên: 01/01; 16–20/02 (Tết Bính Ngọ); 27/04; 
 - **Theo dõi theo mối quan tâm (2026-11-29)**: dòng tiền chỉ được lấy sẵn cho mã người dùng quan tâm, theo ba tầng: (1) vị thế đang mở, (2) mọi watchlist, (3) mã xem hoặc yêu cầu trong 14 ngày gần đây; không còn rổ VN30 mặc định (tối đa 60 mã). Mở một mã chưa có dữ liệu thì ghi yêu cầu (một lần mỗi ngày VN), biểu đồ ghi "Đang lấy dữ liệu dòng tiền…" (`flowStatus = pending`) và lượt làm mới kế tiếp lấy mã đó trước các mã khác, kể cả trước giờ đóng cửa (chỉ lấy ngược, bỏ hàng của hôm nay mới có nửa phiên; sau 15:30 làm mới thường thêm hàng hôm nay). Hai tầng đầu chừa tối đa 5 chỗ cho mã được yêu cầu để một người mới vẫn được lấy dù watchlist đã đầy; một mã lỗi nguồn chỉ bị bỏ qua tới hết ngày VN (không chặn các mã khác, hai mã lỗi liên tiếp mới dừng lượt). Chưa có phát hiện phân kỳ, thẻ hay tham chiếu (F2b, sau hiệu chỉnh).
 - Hướng dẫn "Khối ngoại, tự doanh và thoả thuận" trong bảng hướng dẫn nhóm Dòng tiền và tệp Help Phân tích thị trường.
 
+## So sánh với VN-Index trên biểu đồ giá (FIFO #30, PR-B: thành phần biểu đồ, 2026-12-06)
+
+- **Chưa có người dùng thấy gì:** `app-indicator-chart` nhận thêm `compareLine`; chưa nối vào trang Dòng thời gian mã (chờ backend đưa chuỗi VN-Index đã quy đổi thang). Khi nối: bật "So với VN-Index" thì tầng giá chuyển sang thang % một trục, cả mã và VN-Index là % thay đổi từ phiên đầu khung nhìn, ẩn MA/EMA và vạch giá kế hoạch/giao dịch (vì sẽ bị đọc nhầm thành %), giữ marker thời gian; tầng "Sức mạnh tương đối" (giá mã ÷ VN-Index, chuẩn hoá 100) là tuỳ chọn. Không có trục kép; đây là bối cảnh, không phải khuyến nghị mua/bán.
+
 ## Giao diện sáng/tối (2026-11-28)
 
 Ứng dụng mở ở **chế độ tối** theo mặc định; nút ☀️/🌙 trên header đổi qua lại và nhớ lựa chọn trên trình duyệt (localStorage). Lớp giao diện toàn cục `dark-theme.css` ánh xạ các màu sáng của Tailwind; biểu đồ nến và Chart.js đổi màu theo. Chế độ sáng giữ nguyên. Xem `docs/architecture.md` (ThemeService) và CHANGELOG v2.111.0.
