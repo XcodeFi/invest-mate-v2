@@ -2,13 +2,27 @@
 
 ---
 
-## [v2.146.0] — 2026-12-05 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
+## [v2.146.0] — 2026-12-06 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
 
 ### Thêm mới
 
 - Sửa lời tour cho đúng ứng dụng: Sức khỏe rủi ro (ngưỡng cố định, không phải giới hạn tự đặt), Trạng thái cắt lỗ, Ngân sách rủi ro hôm nay (dừng chỉ khi Tạm khóa), nút **Lọc** và hành động trên kết quả sàng lọc; đầu trang Quản lý rủi ro tự xuống dòng ở màn hình 400px.
 - Nút đổi nhãn thành **Hướng dẫn trang này** (liên kết ❓ Hướng dẫn trên thanh đầu vẫn mở trang trợ giúp đầy đủ) và không còn xuống dòng ở màn hình 400px.
 - Nút **Hướng dẫn** ở đầu ba trang nữa: **Quản lý rủi ro** (6 bước), **Sàng lọc cổ phiếu** (6 bước, nhắc kết quả không phải khuyến nghị và giới thiệu chế độ Thị trường giảm) và **Nhiệm vụ hàng ngày** (5 bước). Bước nào chưa hiện trên trang (ví dụ chưa có dữ liệu) được bỏ qua.
+
+---
+
+## [v2.145.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
+
+### Thêm mới
+
+- **10 bài học** về khái niệm đầu tư (R và 1R, cắt lỗ đặt ở đâu, cỡ vị thế theo rủi ro, kỳ vọng EV, Kelly và một phần Kelly, kịch bản kết quả) và cách dùng ứng dụng (kế hoạch giao dịch, trang rủi ro, sàng lọc cổ phiếu, nhiệm vụ ngày), mỗi bài có câu hỏi kèm lời giải. Mọi con số và công thức khớp với cách ứng dụng tính.
+- **Tiến độ lưu theo tài khoản** (`GET /api/v1/lessons`, `POST /api/v1/lessons/{id}/complete`) và **chuỗi ngày học** (ngày lịch Việt Nam liên tiếp có ít nhất một bài xong). Không có lời nhắc.
+- **MCP `get_learning_progress`** (chỉ đọc): đã xong/tổng theo chủ đề, chuỗi ngày, bài tiếp theo.
+
+### Lưu ý
+
+- Chưa có giao diện học trong ứng dụng: mục "Bài học" ở trang Trợ giúp là bản sau.
 
 ---
 
