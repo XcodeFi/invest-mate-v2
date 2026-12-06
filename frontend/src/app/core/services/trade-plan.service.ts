@@ -187,6 +187,22 @@ export interface PlanExpectationDto {
   evAmount: number | null;
 }
 
+export interface OpenExitTarget {
+  level: number;
+  price: number;
+  label?: string | null;
+  isTriggered: boolean;
+}
+
+export interface OpenExitPlan {
+  planId: string;
+  status: string;
+  entryPrice: number;
+  openQuantity: number;
+  createdAt: string;
+  exitTargets: OpenExitTarget[];
+}
+
 export interface CreateTradePlanRequest {
   scenarios?: OutcomeScenarioDto[];
   /** Lý do vượt cổng kỳ vọng khi tạo thẳng ở Ready (EV ≤ 0 hoặc chưa ước lượng). */
@@ -514,6 +530,13 @@ export class TradePlanService {
       params = params.set('activeOnly', 'true');
     }
     return this.http.get<TradePlan[]>(this.API_URL, { headers: this.getHeaders(), params })
+      .pipe(catchError(this.handleError));
+  }
+
+  /** Kế hoạch Mua còn vị thế (số đang giữ > 0) của một danh mục + mã: danh sách để chọn khi ghi lệnh BÁN. */
+  getOpenForExit(portfolioId: string, symbol: string): Observable<OpenExitPlan[]> {
+    const params = new HttpParams().set('portfolioId', portfolioId).set('symbol', symbol);
+    return this.http.get<OpenExitPlan[]>(`${this.API_URL}/open-for-exit`, { headers: this.getHeaders(), params })
       .pipe(catchError(this.handleError));
   }
 

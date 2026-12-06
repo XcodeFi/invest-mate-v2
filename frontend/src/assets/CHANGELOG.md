@@ -11,6 +11,17 @@
 
 ---
 
+## [v2.161.0] — 2026-12-06 · Chọn kế hoạch khi ghi lệnh bán
+
+### Thay đổi
+
+- **Giao dịch → Thêm (lệnh BÁN)**: có ô **Kế hoạch của lệnh bán** liệt kê các kế hoạch Mua còn giữ mã trong danh mục (Đang chạy hoặc Đã khớp, số đang giữ > 0), kèm ô **Mốc chốt lời** (mốc chưa kích hoạt). Chọn sẵn khi đúng một kế hoạch; nhiều hơn thì để người dùng chọn. Trước đây bán từ kế hoạch Mua luôn tạo lệnh không gắn kế hoạch.
+- API mới `GET /api/v1/trade-plans/open-for-exit?portfolioId&symbol` (cùng cổng số đang giữ với ghi lệnh bán; chỉ danh mục của người gọi).
+- Trang Vị thế và thẻ cảnh báo Trang chủ: nút bán chỉ truyền thẳng kế hoạch BÁN; kế hoạch Mua do màn hình bán tự liệt kê (nên cả kế hoạch Đã khớp, thứ trang Vị thế không thấy, cũng chọn được).
+- Kế hoạch cũ không có hướng (rỗng/null) tính là kế hoạch Mua và có mặt trong danh sách; chỉ kế hoạch Bán bị loại, không phân biệt hoa thường.
+
+---
+
 ## [v2.160.2] — 2026-12-06 · Hết báo "thủng SL" giả do kế hoạch Bán
 
 ### Sửa lỗi
