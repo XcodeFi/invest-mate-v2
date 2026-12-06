@@ -158,6 +158,10 @@ public class McpParityTests
         ["BacktestsController.GetEquityCurve"] = new[] { "get_backtest_equity_curve" },
         ["BacktestsController.GetTrades"] = new[] { "get_backtest_trades" },
         ["TradesController.GetLastActivity"] = new[] { "get_last_trade_activity" },
+        ["FeesController.CalculateCustodyFees"] = new[] { "calculate_custody_fees" },
+        ["FeesController.CalculateTransferFees"] = new[] { "calculate_transfer_fees" },
+        ["AdvancedAnalyticsController.GetHouseholdPerformance"] = new[] { "get_household_performance" },
+        ["AdvancedAnalyticsController.GetBankRates"] = new[] { "get_bank_rates" },
         ["WatchlistsController.GetAll"] = new[] { "list_watchlists" },
         ["WatchlistsController.GetDetail"] = new[] { "get_watchlist" },
         ["WatchlistsController.Create"] = new[] { "create_watchlist" },
@@ -195,6 +199,8 @@ public class McpParityTests
         ["TemplatesController.GetStrategyTemplate"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
         ["TemplatesController.GetRiskProfileTemplates"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
         ["TemplatesController.GetRiskProfileTemplate"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
+        ["FeesController.GetFeeConfig"] = "static reference text in the controller; fees are computed by calculate_fees / calculate_custody_fees / calculate_transfer_fees",
+        ["TemplatesController.GetTradePlanTemplates"] = "trade-plan template authoring is UI-only (read half of the create/delete flow)",
         ["TemplatesController.CreateTradePlanTemplate"] = "template authoring is UI-only",
         ["TemplatesController.DeleteTradePlanTemplate"] = "irreversible: human-only",
         ["TradePlansController.DeleteTradePlan"] = "irreversible: human-only",
@@ -210,11 +216,9 @@ public class McpParityTests
         ["TradePlansController.UpdateReviewLessons"] = "human attestation: the user's own act",
     };
 
-    // Lát cắt: R1 trades, R3 utilities (R3a xong, R3b còn: phí, household, bank-rates, template); W1..W6 ghi (backlog, chưa xây).
+    // Lát cắt: R1 trades, R3 utilities (R3 đã xong); W1..W6 ghi (backlog, chưa xây).
     private static readonly Dictionary<string, string> Pending = new()
     {
-        ["AdvancedAnalyticsController.GetHouseholdPerformance"] = "R3-utilities",
-        ["AdvancedAnalyticsController.GetBankRates"] = "R3-utilities",
         ["AlertsController.CreateAlertRule"] = "W1-alerts",
         ["AlertsController.UpdateAlertRule"] = "W1-alerts",
         ["AlertsController.MarkAsRead"] = "W1-alerts",
@@ -222,9 +226,6 @@ public class McpParityTests
         ["CapitalFlowsController.RecordCapitalFlow"] = "W2-ledger",
         ["CorporateActionsController.Create"] = "W2-ledger",
         ["CorporateActionsController.Settle"] = "W2-ledger",
-        ["FeesController.CalculateCustodyFees"] = "R3-utilities",
-        ["FeesController.CalculateTransferFees"] = "R3-utilities",
-        ["FeesController.GetFeeConfig"] = "R3-utilities",
         ["MarketEventsController.CreateMarketEvent"] = "W4-plan-leftovers",
         ["PortfoliosController.CreatePortfolio"] = "W6-misc-writes",
         ["PortfoliosController.UpdatePortfolio"] = "W6-misc-writes",
@@ -234,7 +235,6 @@ public class McpParityTests
         ["StrategiesController.CreateStrategy"] = "W3-strategies-links",
         ["StrategiesController.UpdateStrategy"] = "W3-strategies-links",
         ["StrategiesController.LinkTrade"] = "W3-strategies-links",
-        ["TemplatesController.GetTradePlanTemplates"] = "R3-utilities",
         ["TradePlansController.SaveScenarioTemplate"] = "W4-plan-leftovers",
         ["TradePlansController.AbortTradePlan"] = "W4-plan-leftovers",
         ["TradePlansController.ExecuteLot"] = "W4-plan-leftovers",
@@ -334,7 +334,7 @@ public class McpParityTests
     public void Pending_count_is_pinned_so_closing_a_gap_is_deliberate()
     {
         // Mỗi PR thêm tool phải chuyển dòng Pending sang Covered VÀ hạ con số này; thêm dòng Pending mới cũng phải sửa nó.
-        Pending.Count.Should().Be(28, "6 đọc (R3b) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
+        Pending.Count.Should().Be(22, "22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-06; mọi mục đọc đã có tool hoặc nằm trong Excluded");
     }
 
     [Fact]

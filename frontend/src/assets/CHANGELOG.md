@@ -2,6 +2,18 @@
 
 ---
 
+## [v2.147.0] — 2026-12-06 · Trợ lý AI tính phí lưu ký, phí chuyển nhượng và đọc hiệu suất hộ gia đình, lãi suất ngân hàng
+
+### Thêm mới
+
+- **4 công cụ MCP chỉ đọc**: `calculate_custody_fees`, `calculate_transfer_fees`, `get_household_performance`, `get_bank_rates`, dùng đúng phép tính của các màn hình web; hiệu suất hộ gia đình chỉ gộp danh mục của chính bạn.
+
+### Lưu ý
+
+- Bảng phí tham chiếu (văn bản tĩnh) và danh sách mẫu kế hoạch không có công cụ: phí đã tính bằng các công cụ calculate_*, mẫu kế hoạch chỉ soạn trên giao diện.
+
+---
+
 ## [v2.146.0] — 2026-12-06 · Trợ lý AI đọc thêm tiện ích: thị trường, hồ sơ, routine, tài chính cá nhân, tiền tệ, stress test
 
 ### Thêm mới
