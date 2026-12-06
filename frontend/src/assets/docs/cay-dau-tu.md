@@ -21,6 +21,10 @@ Cây hiện ở đầu **Tổng quan** (bấm vào tranh để mở trang Cây �
 
 Nạp thêm tiền **không** làm cây lớn: kích thước chỉ đọc lợi suất đã loại dòng vốn.
 
+Trái xanh chỉ đếm số vị thế đang lãi. Tổng lãi/lỗ chưa chốt của **tất cả** vị thế (kể cả vị thế đang lỗ) nằm ở dòng riêng "Chưa chốt (tất cả vị thế)", nên có thể âm dù có trái xanh.
+
+**Số bất thường:** người chỉ mua không thể lỗ quá 100%. Khi lợi suất 12 tháng hoặc tháng này thấp hơn −100%, trang vẫn in đúng con số đó kèm "(bất thường — kiểm tra dữ liệu nạp/rút)" và cây **không** to lên, nhỏ đi hay rủ cành theo số ấy. Thường do tiền nạp/rút hoặc ảnh chụp tài sản ghi lệch; hãy kiểm tra lại các khoản nạp/rút.
+
 ## Những trạng thái đặc biệt
 
 - **Chưa có kết quả:** chưa có lệnh nào, cây là cây con.

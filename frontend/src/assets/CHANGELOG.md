@@ -10,6 +10,7 @@
 - Màn tĩnh tâm ở Tổng quan thay cảnh người câu bằng **cây đầu tư**: kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành rủ khi tháng này âm, lá theo điểm kỷ luật và số ngày chăm, rễ theo bài học/review, quả theo lệnh bán đã chốt, bầu trời theo VN-Index. Dòng chữ dưới tranh luôn in số thật; cắt lỗ bị bỏ qua làm lá héo và ẩn dòng thời tiết.
 - Trang mới **Cây đầu tư** (menu Hôm nay) với các khối Thân, Rễ, Cành, Lá, Quả (theo Tháng/Quý/Năm), Thời tiết, Gợi ý; kèm hướng dẫn trang và chủ đề trợ giúp.
 - Lợi suất TWR của hộ gia đình tính được theo cửa sổ thời gian; sự kiện bán đã chốt lãi/lỗ có thể liệt kê từng lệnh (số tổng không đổi).
+- Thẻ cây ở Tổng quan co vừa cả cây ở mọi bề ngang (trước đây màn rộng chỉ thấy dải tán, mất thân và rễ); trái xanh chỉ đếm số vị thế đang lãi, tổng chưa chốt của tất cả vị thế là dòng riêng; lợi suất bất thường (< −100%) vẫn in kèm ghi chú và không làm cây đổi cỡ hay rủ cành.
 - Gắn cờ `twr12mSuspect`/`mtdSuspect` khi lợi suất thấp hơn −100% (người chỉ mua không thể lỗ quá mức đó, tức dữ liệu nạp/rút lệch): số vẫn trả nguyên, không ẩn, không sửa.
 ---
 

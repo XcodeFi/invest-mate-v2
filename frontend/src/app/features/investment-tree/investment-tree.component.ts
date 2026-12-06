@@ -5,7 +5,7 @@ import { catchError, of } from 'rxjs';
 import { InvestmentTreeDto, InvestmentTreeService, PeriodFruit, TreePeriod } from '../../core/services/investment-tree.service';
 import { TradeService } from '../../core/services/trade.service';
 import { TreeSceneComponent } from '../../shared/investment-tree/tree-scene.component';
-import { careLine, fmtMoney, fmtPct, staleBadge, statusLine, weatherLine } from '../../shared/investment-tree/tree-text';
+import { careLine, fmtMoney, fmtPct, staleBadge, statusLine, SUSPECT_NOTE, weatherLine } from '../../shared/investment-tree/tree-text';
 import { TOUR_ANCHORS } from '../../shared/tour/tour-anchors';
 import { TourButtonComponent } from '../../shared/tour/tour-button.component';
 
@@ -53,10 +53,10 @@ const CALM_CEILING_DAYS = 14;
             <section class="bg-white rounded-xl border border-gray-200 p-5" data-test="panel-stem">
               <h2 class="font-semibold text-gray-900 mb-2">🪵 Thân và tán — kết quả</h2>
               <ul class="text-sm text-gray-700 space-y-1">
-                <li *ngIf="tree.growthState === 'Growing'">Lợi suất 12 tháng (đã loại nạp/rút): <b>{{ pct(tree.twr12m) }}</b></li>
+                <li *ngIf="tree.growthState === 'Growing'">Lợi suất 12 tháng (đã loại nạp/rút): <b>{{ pct(tree.twr12m) }}</b><span *ngIf="tree.twr12mSuspect" class="text-amber-600" data-test="twr-suspect">&ngsp;{{ suspectNote }}</span></li>
                 <li *ngIf="tree.growthState === 'Young'">Cây non — chưa đủ 12 tháng dữ liệu, nên chưa tính kích thước.</li>
                 <li *ngIf="tree.growthState === 'Seedling'">Chưa có kết quả: chưa có lệnh nào.</li>
-                <li>Tháng này: <b>{{ tree.mtdReturn === null ? 'chưa đủ dữ liệu tháng này' : pct(tree.mtdReturn) }}</b><span *ngIf="tree.vnIndexMtd !== null"> (VN-Index {{ pct(tree.vnIndexMtd) }})</span></li>
+                <li>Tháng này: <b>{{ tree.mtdReturn === null ? 'chưa đủ dữ liệu tháng này' : pct(tree.mtdReturn) }}</b><span *ngIf="tree.mtdSuspect" class="text-amber-600" data-test="mtd-suspect">&ngsp;{{ suspectNote }}</span><span *ngIf="tree.vnIndexMtd !== null"> (VN-Index {{ pct(tree.vnIndexMtd) }})</span></li>
               </ul>
               <p class="mt-2 text-xs text-gray-500">Thân to theo lợi suất 12 tháng tròn đến cuối tháng trước. Nạp thêm tiền không làm cây lớn. Cành rủ xuống khi tháng này âm.</p>
             </section>
@@ -101,7 +101,8 @@ const CALM_CEILING_DAYS = 14;
               <ul class="text-sm text-gray-700 space-y-1">
                 <li>Trái ngọt: <b>{{ fruit.sweetCount }} lệnh bán lãi ({{ money(fruit.sweetSum) }})</b></li>
                 <li>Trái rụng: <b>{{ fruit.fallenCount }} lệnh bán lỗ ({{ money(fruit.fallenSum) }})</b></li>
-                <li>Trái xanh: <b>{{ tree.greenCount }} vị thế đang lãi (chưa chốt {{ money(tree.unrealizedSum) }})</b></li>
+                <li data-test="fruit-green">Trái xanh: <b>{{ tree.greenCount }} vị thế đang lãi</b></li>
+                <li data-test="fruit-unrealized">Chưa chốt (tất cả vị thế): <b>{{ money(tree.unrealizedSum) }}</b></li>
               </ul>
               <p class="mt-2 text-xs text-gray-500">Trái ngọt và trái rụng là các lệnh bán đã chốt (đã trừ phí và thuế, không gồm cổ tức). Trái xanh chưa chốt nên có thể đổi. Tranh vẽ tối đa 12 trái ngọt, 6 trái rụng, 8 trái xanh.</p>
             </section>
@@ -164,5 +165,6 @@ export class InvestmentTreeComponent implements OnInit {
   get fruit(): PeriodFruit { return this.tree!.periods[this.period]; }
 
   pct(n: number | null): string { return fmtPct(n); }
+  readonly suspectNote = SUSPECT_NOTE;
   money(n: number | null): string { return fmtMoney(n); }
 }

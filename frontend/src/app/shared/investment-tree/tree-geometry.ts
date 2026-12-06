@@ -72,17 +72,17 @@ function leafTone(dto: InvestmentTreeDto, wilted: boolean): LeafTone {
 
 function sizeScale(dto: InvestmentTreeDto): number {
   if (dto.growthState === 'Seedling') return SCALE_MIN;
-  if (dto.growthState === 'Young' || !finite(dto.twr12m)) return 1;
+  if (dto.growthState === 'Young' || !finite(dto.twr12m) || dto.twr12mSuspect) return 1;
   return clamp(1 + dto.twr12m / 100, SCALE_MIN, SCALE_MAX);
 }
 
 /**
  * Số → hình. Hàm thuần: cùng DTO ra cùng hình, mỗi kênh thị giác chỉ đọc đúng một nhóm số
- * (kích thước ← TWR 12 tháng, cành rủ ← tháng này, màu lá ← kỷ luật, mật độ ← ngày chăm...) và con số đó luôn được trang in ra.
+ * (kích thước ← TWR 12 tháng, cành rủ ← tháng này; số bất thường < −100% không vẽ gì, màu lá ← kỷ luật, mật độ ← ngày chăm...) và con số đó luôn được trang in ra.
  */
 export function treeGeometry(dto: InvestmentTreeDto, opts: TreeOptions): TreeModel {
   const scale = sizeScale(dto);
-  const droopDeg = finite(dto.mtdReturn) && dto.mtdReturn < 0 ? Math.min(DROOP_CAP, -dto.mtdReturn * 2.5) : 0;
+  const droopDeg = finite(dto.mtdReturn) && !dto.mtdSuspect && dto.mtdReturn < 0 ? Math.min(DROOP_CAP, -dto.mtdReturn * 2.5) : 0;
   const wilted = dto.breachedSymbols.length > 0;
   const density = 0.35 + 0.65 * clamp(finite(dto.careDays) ? dto.careDays : 0, 0, CARE_DAYS) / CARE_DAYS;
 

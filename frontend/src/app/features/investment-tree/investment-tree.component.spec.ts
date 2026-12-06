@@ -78,7 +78,26 @@ describe('InvestmentTreeComponent', () => {
       const fx = build(dto());
       expect(fx.nativeElement.querySelector('[data-test="period-month"]').getAttribute('aria-pressed')).toBe('true');
       expect(fx.nativeElement.querySelector('[data-test="period-year"]').getAttribute('aria-pressed')).toBe('false');
-      expect(text(fx, 'panel-fruit')).toContain('Trái xanh: 2 vị thế đang lãi (chưa chốt +750.000 ₫)');
+      expect(text(fx, 'panel-fruit')).toContain('Trái xanh: 2 vị thế đang lãi');
+    });
+
+    it('tổng chưa chốt là dòng riêng, ghi rõ là của tất cả vị thế, không dính vào trái xanh', () => {
+      const fx = build(makeTreeDto({ greenCount: 2, unrealizedSum: -1_109_410 }));
+      const green = fx.nativeElement.querySelector('[data-test="fruit-green"]') as HTMLElement;
+      const open = fx.nativeElement.querySelector('[data-test="fruit-unrealized"]') as HTMLElement;
+      expect(green.textContent!.trim()).toBe('Trái xanh: 2 vị thế đang lãi');
+      expect(open.textContent!.trim()).toBe('Chưa chốt (tất cả vị thế): −1.109.410 ₫');
+    });
+
+    it('số tháng này bất thường: in số thật kèm ghi chú ở bảng thân và tán', () => {
+      const fx = build(makeTreeDto({ mtdReturn: -324.7, mtdSuspect: true, twr12m: -120, twr12mSuspect: true }));
+      const t = text(fx, 'panel-stem')!;
+      expect(t).toContain('−324,7% (bất thường — kiểm tra dữ liệu nạp/rút)');
+      expect(t).toContain('−120,0% (bất thường — kiểm tra dữ liệu nạp/rút)');
+    });
+
+    it('số bình thường: không có ghi chú bất thường', () => {
+      expect(text(build(makeTreeDto({ mtdReturn: -8 })), 'panel-stem')).not.toContain('bất thường');
     });
   });
 

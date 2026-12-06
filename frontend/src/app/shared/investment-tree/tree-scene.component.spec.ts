@@ -34,6 +34,29 @@ describe('TreeSceneComponent', () => {
     expect(label).toContain('Cắt lỗ bị bỏ qua: HPG');
   });
 
+  describe('thẻ nhỏ ở trang chủ (compact): thấy cả cây ở mọi bề ngang', () => {
+    it('co vừa cả khung 600x320 (meet), không cắt ngọn/gốc như slice', () => {
+      show(makeTreeDto(), { compact: true });
+      expect(q('svg')[0].getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
+      expect(q('svg')[0].getAttribute('viewBox')).toBe('0 0 600 320');
+    });
+
+    it('trời và đất kéo dài ra hai bên để khung rộng không bị hở', () => {
+      show(makeTreeDto(), { compact: true });
+      const ground = q('[data-test="tree-ground"]')[0];
+      expect(Number(ground.getAttribute('x'))).toBeLessThan(0);
+      expect(Number(ground.getAttribute('x')) + Number(ground.getAttribute('width'))).toBeGreaterThan(600);
+      const sky = q('[data-test="tree-sky"]')[0];
+      expect(Number(sky.getAttribute('x'))).toBeLessThan(0);
+      expect(Number(sky.getAttribute('x')) + Number(sky.getAttribute('width'))).toBeGreaterThan(600);
+    });
+
+    it('thẻ đầy đủ vẫn dùng slice', () => {
+      show(makeTreeDto(), { compact: false });
+      expect(q('svg')[0].getAttribute('preserveAspectRatio')).toBe('xMidYMid slice');
+    });
+  });
+
   it('trái vẽ theo kỳ đang chọn và có trần', () => {
     const f = (n: number) => ({ sweetCount: n, sweetSum: n, fallenCount: n, fallenSum: -n });
     show(makeTreeDto({ periods: { month: f(2), quarter: f(30), year: f(1) }, greenCount: 20 }), { period: 'quarter' });

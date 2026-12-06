@@ -6,7 +6,7 @@ const noFruit = { sweetCount: 0, sweetSum: 0, fallenCount: 0, fallenSum: 0 };
 export function makeTreeDto(over: Partial<InvestmentTreeDto> = {}): InvestmentTreeDto {
   return {
     growthState: 'Growing', isStale: false, latestSnapshotDate: '2026-12-05T00:00:00Z', firstSnapshotDate: '2025-01-10T00:00:00Z',
-    twr12m: 10, mtdReturn: 1, vnIndexMtd: 0.5, weather: 'sunny', weatherTextSuppressed: false,
+    twr12m: 10, twr12mSuspect: false, mtdReturn: 1, mtdSuspect: false, vnIndexMtd: 0.5, weather: 'sunny', weatherTextSuppressed: false,
     discipline: 80, careDays: 14, breachedSymbols: [], branches: 6,
     roots: { lessons: 3, reviews: 3, lossReviews: 1 },
     periods: { month: { ...noFruit }, quarter: { ...noFruit }, year: { ...noFruit } },

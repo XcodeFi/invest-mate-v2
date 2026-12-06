@@ -21,10 +21,17 @@ export function fmtMoney(n: number | null | undefined): string {
   return sign + Math.abs(r).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₫';
 }
 
+/** Ghi chú in cạnh một lợi suất < −100% (người chỉ mua không thể lỗ quá mức đó): số vẫn in thật, không giấu, không sửa. */
+export const SUSPECT_NOTE = '(bất thường — kiểm tra dữ liệu nạp/rút)';
+
+function withNote(text: string, suspect: boolean): string {
+  return suspect ? `${text} ${SUSPECT_NOTE}` : text;
+}
+
 function monthPart(dto: InvestmentTreeDto): string {
   if (!finite(dto.mtdReturn)) return ' · Chưa đủ dữ liệu tháng này';
   const vn = finite(dto.vnIndexMtd) ? ` (VN-Index ${fmtPct(dto.vnIndexMtd)})` : '';
-  return ` · Tháng này ${fmtPct(dto.mtdReturn)}${vn}`;
+  return ` · Tháng này ${withNote(fmtPct(dto.mtdReturn), dto.mtdSuspect)}${vn}`;
 }
 
 /** Dòng trạng thái: luôn in con số thật của kênh kết quả; cắt lỗ bị bỏ qua đứng đầu nhưng không thay số tháng này. */
@@ -34,7 +41,7 @@ export function statusLine(dto: InvestmentTreeDto): string {
   }
   if (dto.growthState === 'Seedling') return 'Chưa có kết quả';
   if (dto.growthState === 'Young') return `Cây non — chưa đủ 12 tháng dữ liệu${monthPart(dto)}`;
-  const twr = finite(dto.twr12m) ? `12 tháng ${fmtPct(dto.twr12m)}` : '12 tháng: chưa tính được';
+  const twr = finite(dto.twr12m) ? `12 tháng ${withNote(fmtPct(dto.twr12m), dto.twr12mSuspect)}` : '12 tháng: chưa tính được';
   return twr + monthPart(dto);
 }
 

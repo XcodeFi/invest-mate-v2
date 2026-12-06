@@ -1,5 +1,5 @@
 import { makeEmptyTreeDto, makeTreeDto } from './tree-test-data';
-import { ariaSummary, careLine, fmtMoney, fmtPct, staleBadge, statusLine, weatherLine } from './tree-text';
+import { ariaSummary, careLine, fmtMoney, fmtPct, staleBadge, statusLine, SUSPECT_NOTE, weatherLine } from './tree-text';
 
 describe('tree-text', () => {
   describe('fmtPct', () => {
@@ -26,6 +26,22 @@ describe('tree-text', () => {
     it('Growing: in cả TWR 12 tháng, tháng này và VN-Index trong ngoặc', () => {
       const t = statusLine(makeTreeDto({ twr12m: 12.5, mtdReturn: -8, vnIndexMtd: -10 }));
       expect(t).toBe('12 tháng +12,5% · Tháng này −8,0% (VN-Index −10,0%)');
+    });
+
+    it('số tháng này bất thường: vẫn in số thật kèm ghi chú, không giấu', () => {
+      const t = statusLine(makeTreeDto({ twr12m: 5, mtdReturn: -324.7, mtdSuspect: true, vnIndexMtd: null }));
+      expect(t).toBe('12 tháng +5,0% · Tháng này −324,7% (bất thường — kiểm tra dữ liệu nạp/rút)');
+      expect(SUSPECT_NOTE).toBe('(bất thường — kiểm tra dữ liệu nạp/rút)');
+    });
+
+    it('số 12 tháng bất thường: vẫn in số thật kèm ghi chú', () => {
+      const t = statusLine(makeTreeDto({ twr12m: -150, twr12mSuspect: true, mtdReturn: 1, vnIndexMtd: null }));
+      expect(t).toBe('12 tháng −150,0% (bất thường — kiểm tra dữ liệu nạp/rút) · Tháng này +1,0%');
+    });
+
+    it('cây non + tháng này bất thường: cũng kèm ghi chú', () => {
+      expect(statusLine(makeTreeDto({ growthState: 'Young', mtdReturn: -200, mtdSuspect: true, vnIndexMtd: null })))
+        .toContain('−200,0% (bất thường — kiểm tra dữ liệu nạp/rút)');
     });
 
     it('thiếu VN-Index thì bỏ ngoặc', () => {

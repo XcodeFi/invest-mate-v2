@@ -24,8 +24,8 @@ const LEAF: Record<LeafTone, string> = {
   imports: [CommonModule],
   template: `
     <div class="tree-scene" *ngIf="model as m" [style.--sway]="m.swayDeg + 'deg'" data-test="tree-scene">
-      <svg [attr.viewBox]="'0 0 ' + view.w + ' ' + view.h" preserveAspectRatio="xMidYMid slice"
-           class="w-full" [ngClass]="compact ? 'h-36 sm:h-44' : 'h-64 sm:h-80'"
+      <svg [attr.viewBox]="'0 0 ' + view.w + ' ' + view.h" [attr.preserveAspectRatio]="compact ? 'xMidYMid meet' : 'xMidYMid slice'"
+           class="w-full" [ngClass]="compact ? 'h-40 sm:h-48' : 'h-64 sm:h-80'"
            role="img" [attr.aria-label]="aria">
         <defs>
           <linearGradient [attr.id]="skyId" x1="0" y1="0" x2="0" y2="1">
@@ -34,7 +34,7 @@ const LEAF: Record<LeafTone, string> = {
           </linearGradient>
         </defs>
 
-        <rect x="0" y="0" [attr.width]="view.w" [attr.height]="view.ground" [attr.fill]="'url(#' + skyId + ')'"/>
+        <rect [attr.x]="-edge" y="0" [attr.width]="view.w + 2 * edge" [attr.height]="view.ground" [attr.fill]="'url(#' + skyId + ')'" data-test="tree-sky"/>
         <circle *ngIf="m.weather === 'sunny' || m.weather === 'none'" cx="500" cy="48" r="20" [attr.fill]="pal.sun" [attr.opacity]="m.weather === 'sunny' ? 1 : 0.55"/>
         <g *ngIf="m.weather === 'cloudy' || m.weather === 'storm'" class="clouds" [attr.fill]="m.weather === 'storm' ? pal.stormCloud : pal.cloud" opacity="0.9">
           <ellipse cx="130" cy="52" rx="46" ry="15"/><ellipse cx="160" cy="44" rx="30" ry="14"/>
@@ -45,8 +45,8 @@ const LEAF: Record<LeafTone, string> = {
         </g>
 
         <!-- Đất: lát cắt có thấy rễ -->
-        <rect x="0" [attr.y]="view.ground" [attr.width]="view.w" [attr.height]="view.h - view.ground" [attr.fill]="pal.ground" data-test="tree-ground"/>
-        <rect x="0" [attr.y]="view.ground" [attr.width]="view.w" height="5" [attr.fill]="pal.grass"/>
+        <rect [attr.x]="-edge" [attr.y]="view.ground" [attr.width]="view.w + 2 * edge" [attr.height]="view.h - view.ground" [attr.fill]="pal.ground" data-test="tree-ground"/>
+        <rect [attr.x]="-edge" [attr.y]="view.ground" [attr.width]="view.w + 2 * edge" height="5" [attr.fill]="pal.grass"/>
         <g stroke="#d6a45c" stroke-linecap="round" fill="none">
           <line *ngFor="let r of m.roots" [attr.x1]="r.x1" [attr.y1]="r.y1" [attr.x2]="r.x2" [attr.y2]="r.y2"
                 [attr.stroke-width]="r.thick ? 5 : 2.2" [attr.opacity]="r.thick ? 1 : 0.8" [attr.data-thick]="r.thick ? '1' : null"/>
@@ -91,6 +91,8 @@ export class TreeSceneComponent {
   /** Bảng màu theo chế độ giao diện hiện tại (đọc signal nên đổi chế độ là vẽ lại). */
   get pal() { return treePalette(this.themeService.theme() === 'dark'); }
   readonly view = VIEW;
+  /** Trời và đất kéo dài ra hai bên: khi khung rộng hơn tỉ lệ 600x320 (meet), phần thừa vẫn có màu cảnh, không hở. */
+  readonly edge = 2000;
   readonly rainX = [90, 140, 200, 250, 360, 420, 480, 540];
 
   model: TreeModel | null = null;

@@ -29,7 +29,10 @@ export interface InvestmentTreeDto {
   latestSnapshotDate: string | null;
   firstSnapshotDate: string | null;
   twr12m: number | null;
+  /** Lợi suất < −100%: người chỉ mua không thể lỗ quá mức đó, nên số này là dữ liệu nạp/rút/snapshot lệch. */
+  twr12mSuspect: boolean;
   mtdReturn: number | null;
+  mtdSuspect: boolean;
   vnIndexMtd: number | null;
   weather: TreeWeather;
   weatherTextSuppressed: boolean;

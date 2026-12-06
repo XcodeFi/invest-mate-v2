@@ -1,5 +1,5 @@
 import { makeEmptyTreeDto, makeTreeDto } from './tree-test-data';
-import { treeGeometry } from './tree-geometry';
+import { treeGeometry, VIEW } from './tree-geometry';
 
 describe('treeGeometry', () => {
   const opts = { calm: 1, period: 'month' as const, dim: false };
@@ -15,6 +15,11 @@ describe('treeGeometry', () => {
     it('Young dùng kích thước cơ sở dù có số TWR; Seedling là cây con', () => {
       expect(treeGeometry(makeTreeDto({ growthState: 'Young', twr12m: 80 }), opts).scale).toBe(1);
       expect(treeGeometry(makeTreeDto({ growthState: 'Seedling', twr12m: null }), opts).scale).toBe(0.55);
+    });
+
+    it('TWR 12 tháng bất thường: không rút ra kích thước từ số đó, dùng kích thước cơ sở', () => {
+      expect(treeGeometry(makeTreeDto({ twr12m: -150, twr12mSuspect: true }), opts).scale).toBe(1);
+      expect(treeGeometry(makeTreeDto({ twr12m: 900, twr12mSuspect: true }), opts).scale).toBe(1);
     });
 
     it('Growing nhưng TWR null (nguồn lỗi): kích thước cơ sở, không NaN', () => {
@@ -41,6 +46,22 @@ describe('treeGeometry', () => {
     it('mọi cành đều dưới mức ngang khi rủ tối đa (đầu cành thấp hơn gốc cành)', () => {
       const m = treeGeometry(makeTreeDto({ mtdReturn: -60 }), opts);
       expect(m.branches.every(b => b.y2 > b.y1)).toBeTrue();
+    });
+  });
+
+  describe('cành rủ khi số tháng này bất thường', () => {
+    it('không rủ theo số bất thường (droop 0), số thường vẫn rủ', () => {
+      expect(treeGeometry(makeTreeDto({ mtdReturn: -324.7, mtdSuspect: true }), opts).droopDeg).toBe(0);
+      expect(treeGeometry(makeTreeDto({ mtdReturn: -4, mtdSuspect: false }), opts).droopDeg).toBeGreaterThan(0);
+    });
+  });
+
+  describe('cây lớn nhất vẫn nằm trọn khung vẽ', () => {
+    it('ngọn tán không vượt đỉnh khung, mặt đất trong khung', () => {
+      const m = treeGeometry(makeTreeDto({ twr12m: 500, branches: 12 }), opts);
+      const top = Math.min(...m.branches.map(b => Math.min(b.y1, b.y2)), ...m.leaves.map(l => l.cy - l.r));
+      expect(top).toBeGreaterThan(0);
+      expect(VIEW.ground).toBeLessThan(VIEW.h);
     });
   });
 
