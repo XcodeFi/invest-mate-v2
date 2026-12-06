@@ -23,13 +23,14 @@ import { CapitalFlowService, AdjustedReturn, CapitalFlowItem } from '../../core/
 import { ExpectancyRBlockComponent } from '../../shared/components/expectancy-r-block/expectancy-r-block.component';
 import { CalibrationBlockComponent } from '../../shared/components/calibration-block/calibration-block.component';
 import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
-import { catchError, of } from 'rxjs';
+import { catchError, of, Subscription } from 'rxjs';
+import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
 import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directive';
 
 @Component({
   selector: 'app-analytics',
   standalone: true,
-  imports: [SymbolLinkDirective, CommonModule, FormsModule, VndCurrencyPipe, ExpectancyRBlockComponent, CalibrationBlockComponent],
+  imports: [SymbolLinkDirective, CommonModule, FormsModule, VndCurrencyPipe, ExpectancyRBlockComponent, CalibrationBlockComponent, AiChatPanelComponent],
   template: `
     <div class="min-h-screen bg-gray-50">
       <!-- Header -->
@@ -388,7 +389,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                 <div class="bg-gray-50 rounded-lg p-4 h-72">
                   <canvas #equityCurveCanvas></canvas>
                 </div>
-                <p class="mt-2 text-xs text-gray-500" data-testid="equity-click-hint">Bấm vào một điểm để xem snapshot của ngày đó ở trang Lịch sử snapshot.</p>
+                <p *ngIf="selectedPortfolioId" class="mt-2 text-xs text-gray-500" data-testid="equity-click-hint">Bấm vào một điểm để xem snapshot của ngày đó ở trang Lịch sử snapshot.</p>
               </div>
               <div *ngIf="equityCurve && equityCurve.points.length > 0">
                 <div class="overflow-x-auto max-h-96 overflow-y-auto">
@@ -443,8 +444,37 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
             </div>
 
             <!-- Monthly Returns Tab -->
-            <div *ngIf="activeTab === 'monthly'">
-              <h3 class="text-lg font-semibold mb-4">Lợi nhuận theo Tháng</h3>
+            <div *ngIf="activeTab === 'monthly'" data-testid="monthly-tab">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="text-lg font-semibold">Lợi nhuận theo Tháng</h3>
+                <button *ngIf="selectedMonth" type="button" data-testid="monthly-ai-summary" (click)="showMonthlyAi = true"
+                  class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg px-3 py-1.5 min-h-[44px] transition-colors">
+                  🤖 AI Tổng kết {{ monthLabel(selectedMonth) }}
+                </button>
+              </div>
+              <div *ngIf="selectedMonth && monthlyKpis" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6" data-testid="monthly-kpis">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center" data-testid="kpi-selected-month">
+                  <div class="text-xs text-gray-500">{{ monthLabel(selectedMonth) }} (đang chọn)</div>
+                  <div class="text-xl font-bold" [class.text-green-600]="selectedMonthReturn >= 0" [class.text-red-600]="selectedMonthReturn < 0">{{ pctVi(selectedMonthReturn) }}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-lg p-3 text-center">
+                  <div class="text-xs text-gray-500">Tháng lãi</div>
+                  <div class="text-xl font-bold text-green-600" data-testid="kpi-profit-months">{{ monthlyKpis.profit }}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-lg p-3 text-center">
+                  <div class="text-xs text-gray-500">Tháng lỗ</div>
+                  <div class="text-xl font-bold text-red-600" data-testid="kpi-losing-months">{{ monthlyKpis.losing }}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-lg p-3 text-center">
+                  <div class="text-xs text-gray-500">Tháng tốt nhất</div>
+                  <div class="text-lg font-bold text-green-600" data-testid="kpi-best-month">{{ pctVi(monthlyKpis.best) }}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-lg p-3 text-center">
+                  <div class="text-xs text-gray-500">Tháng xấu nhất</div>
+                  <div class="text-lg font-bold text-red-600" data-testid="kpi-worst-month">{{ pctVi(monthlyKpis.worst) }}</div>
+                </div>
+              </div>
+              <p *ngIf="monthlyReturns && monthlyReturns.returns.length > 0" class="mb-2 text-xs text-gray-500">Bấm một ô trong bảng để chọn tháng cho nút AI Tổng kết.</p>
               <div *ngIf="monthlyReturns && monthlyReturns.returns.length > 0" class="mb-6">
                 <div class="bg-gray-50 rounded-lg p-4 h-64">
                   <canvas #monthlyBarCanvas></canvas>
@@ -463,8 +493,13 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                       <tr *ngFor="let year of monthlyReturns.years">
                         <td class="px-3 py-2 font-medium text-sm">{{ year }}</td>
                         <td *ngFor="let monthNum of monthNumbers" class="px-3 py-2 text-center text-sm">
-                          <span *ngIf="getMonthlyReturn(year, monthNum) !== null"
-                            class="px-2 py-1 rounded text-xs font-medium"
+                          <button type="button" *ngIf="getMonthlyReturn(year, monthNum) !== null"
+                            [attr.data-testid]="'month-cell-' + year + '-' + monthNum"
+                            [attr.aria-pressed]="isSelectedMonth(year, monthNum)"
+                            [attr.aria-label]="'Chọn tháng ' + monthNum + '/' + year"
+                            (click)="selectMonth(year, monthNum)"
+                            class="px-2 py-1 rounded text-xs font-medium cursor-pointer min-h-[32px]"
+                            [class.ring-2]="isSelectedMonth(year, monthNum)" [class.ring-blue-500]="isSelectedMonth(year, monthNum)"
                             [class.bg-green-100]="(getMonthlyReturn(year, monthNum) || 0) > 0"
                             [class.text-green-700]="(getMonthlyReturn(year, monthNum) || 0) > 0"
                             [class.bg-red-100]="(getMonthlyReturn(year, monthNum) || 0) < 0"
@@ -472,7 +507,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                             [class.bg-gray-100]="(getMonthlyReturn(year, monthNum) || 0) === 0"
                             [class.text-gray-700]="(getMonthlyReturn(year, monthNum) || 0) === 0">
                             {{ getMonthlyReturn(year, monthNum) | number:'1.1-1' }}%
-                          </span>
+                          </button>
                           <span *ngIf="getMonthlyReturn(year, monthNum) === null" class="text-gray-300">-</span>
                         </td>
                       </tr>
@@ -590,6 +625,8 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
         </div>
       </div>
     </div>
+
+    <app-ai-chat-panel [(isOpen)]="showMonthlyAi" title="AI Tổng kết Tháng" useCase="monthly-summary" [contextData]="aiMonthContext()"></app-ai-chat-panel>
   `,
   styles: []
 })
@@ -621,6 +658,13 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   adjustedReturn: AdjustedReturn | null = null;
   flowHistory: CapitalFlowItem[] = [];
   activeTab = 'overview';
+  /** Tháng đang chọn ở tab Theo tháng (mặc định: tháng mới nhất có dữ liệu); điều khiển nút AI Tổng kết. */
+  selectedMonth: { year: number; month: number } | null = null;
+  showMonthlyAi = false;
+  /** Danh mục đang được nạp dữ liệu nâng cao (chế độ "tất cả danh mục" nạp danh mục đầu tiên). */
+  private loadedPortfolioId = '';
+  private monthAi: { portfolioId: string; year?: number; month?: number } = { portfolioId: '' };
+  private querySub: Subscription | null = null;
 
   // Savings comparison state
   comparison: SavingsComparisonDto | null = null;
@@ -677,12 +721,21 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Liên kết sâu từ trang Lịch sử snapshot: ?portfolioId=..&tab=equity. Đặt TRƯỚC loadAnalyticsData (nó đọc selectedPortfolioId).
-    const query = this.route.snapshot.queryParamMap;
-    const portfolioId = query.get('portfolioId');
-    const tab = query.get('tab');
-    if (portfolioId) this.selectedPortfolioId = portfolioId;
-    if (tab && this.tabs.some(t => t.key === tab)) this.activeTab = tab;
+    // Liên kết sâu: ?portfolioId=..&tab=... Lần đầu đặt TRƯỚC loadAnalyticsData (nó đọc selectedPortfolioId); các lần điều hướng sau
+    // (cùng trang, đổi ?tab) chỉ đổi tab. Tab lạ bị bỏ qua.
+    let first = true;
+    this.querySub = this.route.queryParamMap.subscribe(query => {
+      const tab = query.get('tab');
+      const validTab = tab && this.tabs.some(t => t.key === tab) ? tab : null;
+      if (first) {
+        first = false;
+        const portfolioId = query.get('portfolioId');
+        if (portfolioId) this.selectedPortfolioId = portfolioId;
+        if (validTab) this.activeTab = validTab;
+      } else if (validTab && validTab !== this.activeTab) {
+        this.onTabChange(validTab);
+      }
+    });
     this.portfolioService.getAll().subscribe({
       next: (data) => {
         this.portfolios = data;
@@ -734,6 +787,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   }
 
   private loadAdvancedData(portfolioId: string): void {
+    this.loadedPortfolioId = portfolioId;
     this.advancedAnalyticsService.getPerformance(portfolioId).subscribe({
       next: (data) => this.advPerformance = data,
       error: () => this.advPerformance = null
@@ -750,9 +804,10 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     this.advancedAnalyticsService.getMonthlyReturns(portfolioId).subscribe({
       next: (data) => {
         this.monthlyReturns = data;
+        this.syncSelectedMonth();
         if (this.activeTab === 'monthly') setTimeout(() => this.renderMonthlyBarChart());
       },
-      error: () => this.monthlyReturns = null
+      error: () => { this.monthlyReturns = null; this.syncSelectedMonth(); }
     });
 
     // Load TWR/MWR
@@ -924,6 +979,61 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     return ((marketValue / total) * 100).toFixed(2);
   }
 
+  /** Giữ tháng đang chọn nếu còn trong dữ liệu, không thì chọn tháng mới nhất có dữ liệu; không có dữ liệu thì null. */
+  private syncSelectedMonth(): void {
+    const items = this.monthlyReturns?.returns ?? [];
+    if (items.length === 0) {
+      this.selectedMonth = null;
+    } else if (!this.selectedMonth || !items.some(r => r.year === this.selectedMonth!.year && r.month === this.selectedMonth!.month)) {
+      const latest = items.reduce((a, b) => (b.year > a.year || (b.year === a.year && b.month > a.month) ? b : a));
+      this.selectedMonth = { year: latest.year, month: latest.month };
+    }
+    this.refreshMonthAi();
+  }
+
+  selectMonth(year: number, month: number): void {
+    this.selectedMonth = { year, month };
+    this.refreshMonthAi();
+  }
+
+  isSelectedMonth(year: number, month: number): boolean {
+    return this.selectedMonth?.year === year && this.selectedMonth?.month === month;
+  }
+
+  monthLabel(m: { year: number; month: number }): string {
+    return `Tháng ${m.month}/${m.year}`;
+  }
+
+  get selectedMonthReturn(): number {
+    return this.selectedMonth ? this.getMonthlyReturn(this.selectedMonth.year, this.selectedMonth.month) ?? 0 : 0;
+  }
+
+  /** KPI thật từ lợi suất từng tháng (không có số liệu giao dịch theo tháng: backend không tính được). */
+  get monthlyKpis(): { profit: number; losing: number; best: number; worst: number } | null {
+    const values = (this.monthlyReturns?.returns ?? []).map(r => r.returnPercent);
+    if (values.length === 0) return null;
+    return {
+      profit: values.filter(v => v > 0).length,
+      losing: values.filter(v => v < 0).length,
+      best: Math.max(...values),
+      worst: Math.min(...values)
+    };
+  }
+
+  /** Phần trăm kiểu Việt (dấu phẩy thập phân), có dấu + khi dương. */
+  pctVi(n: number): string {
+    return `${n > 0 ? '+' : ''}${new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}%`;
+  }
+
+  /** Ngữ cảnh cho khung AI Tổng kết; trả cùng một đối tượng cho tới khi đổi tháng/danh mục (tránh đổi liên tục ở kiểm tra thay đổi). */
+  aiMonthContext(): { portfolioId: string; year?: number; month?: number } {
+    return this.monthAi;
+  }
+
+  private refreshMonthAi(): void {
+    this.monthAi = { portfolioId: this.loadedPortfolioId, year: this.selectedMonth?.year, month: this.selectedMonth?.month };
+  }
+
   getMonthlyReturn(year: number, month: number): number | null {
     if (!this.monthlyReturns) return null;
     const item = this.monthlyReturns.returns.find(r => r.year === year && r.month === month);
@@ -931,6 +1041,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.querySub?.unsubscribe();
     this.destroyCharts();
   }
 
@@ -1189,7 +1300,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   /** Các dòng chú giải của một điểm snapshot: mọi cột của bảng Lịch sử snapshot cũ. */
   tooltipLines(p: EquityCurvePoint): string[] {
     const vnd = (n: number) => new VndCurrencyPipe().transform(n);
-    const pct = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
+    const pct = (n: number) => this.pctVi(n);
     return [
       `Giá trị: ${vnd(p.portfolioValue)}`,
       `Tiền mặt: ${vnd(p.cashBalance)}`,

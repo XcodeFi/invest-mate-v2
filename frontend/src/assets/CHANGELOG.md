@@ -2,6 +2,16 @@
 
 ---
 
+## [v2.157.0] — 2026-12-06 · Báo cáo tháng gộp vào Phân tích → Theo tháng
+
+### Thay đổi
+
+- Bỏ trang **Báo cáo tháng** và mục menu của nó; `/monthly-review` tự chuyển tới **Phân tích → Theo tháng**. Tab này nay có hàng chỉ số (tháng đang chọn, số tháng lãi, số tháng lỗ, tháng tốt nhất, tháng tệ nhất), **bấm ô tháng để chọn tháng** và nút **🤖 AI Tổng kết** cho tháng đó.
+- Mở thẳng `/analytics?tab=monthly` hiện đúng tab và vẽ biểu đồ ngay.
+- Equity Curve: gợi ý "Bấm vào một điểm…" chỉ hiện khi đã chọn một danh mục; phần trăm trong tooltip dùng dấu phẩy thập phân kiểu Việt, như bảng.
+
+---
+
 ## [v2.156.0] — 2026-12-06 · Lịch sử snapshot gộp vào Equity Curve
 
 ### Thay đổi
