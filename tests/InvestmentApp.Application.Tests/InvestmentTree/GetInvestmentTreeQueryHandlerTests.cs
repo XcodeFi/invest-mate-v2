@@ -480,4 +480,230 @@ public class GetInvestmentTreeQueryHandlerTests
 
         _portfolios.Verify(r => r.GetByUserIdAsync("u2", It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    // ─── F1: kết quả thiếu nguồn không được cache như kết quả đủ ───
+
+    [Fact]
+    public async Task SourceFailsOnFirstCall_ResultIsNotCached_SecondCallReturnsRealData()
+    {
+        _mediator.SetupSequence(m => m.Send(It.IsAny<GetDecisionQueueQuery>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("transient"))
+            .ReturnsAsync(new DecisionQueueDto { Items = new[] { Item(DecisionType.StopLossHit, DecisionSeverity.Critical, "HPG") } });
+        var sut = Sut();
+
+        var first = await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None);
+        var second = await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None);
+
+        first.BreachedSymbols.Should().BeEmpty();
+        second.BreachedSymbols.Should().Equal(new[] { "HPG" }, "the breach must not stay hidden behind a cached degraded result");
+    }
+
+    [Fact]
+    public async Task PerPortfolioPnlFailure_AlsoCountsAsDegraded_NotCached()
+    {
+        _pnl.SetupSequence(p => p.CalculatePortfolioPnLAsync("p1", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ArgumentException("no price"))
+            .ReturnsAsync(new PortfolioPnLSummary { Positions = new List<PositionPnL> { new() { Symbol = "A", Quantity = 100, AverageCost = 10, CurrentPrice = 12 } } });
+        var sut = Sut();
+
+        (await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None)).GreenCount.Should().Be(0);
+        (await sut.Handle(new GetInvestmentTreeQuery { UserId = UserId }, CancellationToken.None)).GreenCount.Should().Be(1);
+    }
+
+    // ─── Thời tiết ───
+
+    [Theory]
+    [InlineData(MarketContext.StateFavourable, TreeWeather.Sunny)]
+    [InlineData(MarketContext.StateSideways, TreeWeather.Cloudy)]
+    [InlineData(MarketContext.StateAdverse, TreeWeather.Storm)]
+    [InlineData("unknown-state", TreeWeather.None)]
+    public async Task Weather_MapsMarketState(string state, string expected)
+    {
+        var ctx = new MarketContext { Available = true, State = state };
+        _market.Setup(m => m.GetSnapshotAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new MarketSnapshot(ctx, Array.Empty<StockPriceData>()));
+
+        (await Run()).Weather.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Weather_NotAvailable_IsNone_EvenWithAState()
+    {
+        var ctx = new MarketContext { Available = false, State = MarketContext.StateFavourable };
+        _market.Setup(m => m.GetSnapshotAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new MarketSnapshot(ctx, Array.Empty<StockPriceData>()));
+
+        (await Run()).Weather.Should().Be(TreeWeather.None);
+    }
+
+    // ─── Ranh giới Growing / Young ───
+
+    [Fact]
+    public async Task FirstSnapshotExactlyOnWindowFrom_IsGrowing_OneDayLater_IsYoung()
+    {
+        _returns.Setup(r => r.GetHouseholdReturnSummaryAsync(UserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HouseholdReturnSummary { UserId = UserId, FirstSnapshotDate = new DateTime(2025, 11, 30) });
+        (await Run()).GrowthState.Should().Be(TreeGrowthState.Growing);
+
+        _cache.Remove($"investment-tree:{UserId}");
+        _returns.Setup(r => r.GetHouseholdReturnSummaryAsync(UserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new HouseholdReturnSummary { UserId = UserId, FirstSnapshotDate = new DateTime(2025, 12, 1) });
+        (await Run()).GrowthState.Should().Be(TreeGrowthState.Young);
+    }
+
+    // ─── Cành: ranh giới cửa sổ (> from, <= to), hợp TradeIds, lệnh MUA đầu tiên ───
+
+    [Fact]
+    public async Task Branch_WindowBounds_ExcludesFrom_IncludesTo()
+    {
+        var onFrom = AddTrade("HPG", TradeType.BUY, 100, 10, new DateTime(2025, 11, 30));
+        var onTo = AddTrade("FPT", TradeType.BUY, 100, 10, new DateTime(2026, 11, 30));
+        _planList = new List<TradePlan>
+        {
+            Plan("HPG", TradePlanStatus.Executed, tradeId: onFrom.Id),
+            Plan("FPT", TradePlanStatus.Executed, tradeId: onTo.Id),
+        };
+
+        (await Run()).Branches.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Branch_LinkedOnlyThroughTradeIds_IsCounted()
+    {
+        var t = AddTrade("HPG", TradeType.BUY, 100, 10, new DateTime(2026, 3, 1));
+        var plan = Plan("HPG", TradePlanStatus.Executed);
+        typeof(TradePlan).GetProperty("TradeIds")!.SetValue(plan, new List<string> { t.Id });
+        _planList = new List<TradePlan> { plan };
+
+        (await Run()).Branches.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Branch_UsesTheFirstBuy_NotALaterOneInsideTheWindow()
+    {
+        var early = AddTrade("HPG", TradeType.BUY, 100, 10, new DateTime(2025, 6, 1));   // trước cửa sổ
+        var later = AddTrade("HPG", TradeType.BUY, 100, 10, new DateTime(2026, 3, 1));   // trong cửa sổ
+        var plan = Plan("HPG", TradePlanStatus.Executed);
+        typeof(TradePlan).GetProperty("TradeIds")!.SetValue(plan, new List<string> { early.Id, later.Id });
+        _planList = new List<TradePlan> { plan };
+
+        (await Run()).Branches.Should().Be(0);
+    }
+
+    // ─── Trái xanh ───
+
+    [Fact]
+    public async Task GreenFruit_RequiresStrictProfit_AndAnOpenQuantity()
+    {
+        _pnl.Setup(p => p.CalculatePortfolioPnLAsync("p1", It.IsAny<CancellationToken>())).ReturnsAsync(new PortfolioPnLSummary
+        {
+            Positions = new List<PositionPnL>
+            {
+                new() { Symbol = "FLAT", Quantity = 100, AverageCost = 10, CurrentPrice = 10 },   // lãi chưa thực hiện = 0: không xanh
+                new() { Symbol = "CLOSED", Quantity = 0, AverageCost = 10, CurrentPrice = 12 },   // đã đóng: không tính
+                new() { Symbol = "UP", Quantity = 100, AverageCost = 10, CurrentPrice = 11 },
+            }
+        });
+
+        var dto = await Run();
+
+        dto.GreenCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GreenFruit_OnePortfolioPnlFails_OtherPortfolioStillCounted()
+    {
+        _portfolios.Setup(r => r.GetByUserIdAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync(new List<Portfolio> { Pf("p1"), Pf("p2") });
+        _trades.Setup(r => r.GetByPortfolioIdAsync("p2", It.IsAny<CancellationToken>())).ReturnsAsync(new List<Trade>());
+        _actions.Setup(r => r.GetByPortfolioIdAsync("p2", It.IsAny<CancellationToken>())).ReturnsAsync(new List<CorporateAction>());
+        _snapshots.Setup(r => r.GetLatestByPortfolioIdAsync("p2", It.IsAny<CancellationToken>())).ReturnsAsync((PortfolioSnapshotEntity?)null);
+        _pnl.Setup(p => p.CalculatePortfolioPnLAsync("p1", It.IsAny<CancellationToken>())).ReturnsAsync(new PortfolioPnLSummary
+        {
+            Positions = new List<PositionPnL> { new() { Symbol = "A", Quantity = 100, AverageCost = 10, CurrentPrice = 12 } }
+        });
+        _pnl.Setup(p => p.CalculatePortfolioPnLAsync("p2", It.IsAny<CancellationToken>())).ThrowsAsync(new ArgumentException("no price"));
+
+        var dto = await Run();
+
+        dto.GreenCount.Should().Be(1);
+        dto.UnrealizedSum.Should().Be(200);
+    }
+
+    // ─── Rễ ───
+
+    [Fact]
+    public async Task LossReviews_CountsOnlyNegativePnl_ZeroIsNotALoss()
+    {
+        _planList = new List<TradePlan>
+        {
+            Plan("A", TradePlanStatus.Reviewed, reviewPnl: 0),
+            Plan("B", TradePlanStatus.Reviewed, reviewPnl: -1),
+        };
+
+        var dto = await Run();
+
+        dto.Roots.Reviews.Should().Be(2);
+        dto.Roots.LossReviews.Should().Be(1);
+    }
+
+    // ─── Gợi ý ───
+
+    [Fact]
+    public async Task OverdueBoundary_ReviewDateToday_IsNotOverdue_Yesterday_IsOverdue()
+    {
+        var done = new List<DailyRoutine> { Routine(Today, true) };
+        _routines.Setup(r => r.GetByUserIdRangeAsync(UserId, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(done);
+        _planList = new List<TradePlan> { Plan("HPG", TradePlanStatus.Executed, expectedReview: Today) };
+        (await Run()).Suggestion.Code.Should().NotBe("plan-review");
+
+        _cache.Remove($"investment-tree:{UserId}");
+        _planList = new List<TradePlan> { Plan("HPG", TradePlanStatus.Executed, expectedReview: Today.AddDays(-1)) };
+        (await Run()).Suggestion.Code.Should().Be("plan-review");
+    }
+
+    [Fact]
+    public async Task NextLesson_FollowsCatalogOrder_NotListOrder_AndSkipsCompleted()
+    {
+        _routines.Setup(r => r.GetByUserIdRangeAsync(UserId, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<DailyRoutine> { Routine(Today, true) });
+        _catalog.Setup(c => c.Lessons).Returns(new List<Lesson>
+        {
+            new("l2", "t", "app", 2, "B", 5, Array.Empty<LessonStep>()),
+            new("l1", "t", "app", 1, "A", 5, Array.Empty<LessonStep>()),
+        });
+        (await Run()).Suggestion.Route.Should().Be("/help/lessons/l1");
+
+        _cache.Remove($"investment-tree:{UserId}");
+        _lessons.Setup(r => r.GetByUserAsync(UserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<LessonProgressRecord> { new("l1", NowUtc, 1, 1, 1) });
+        (await Run()).Suggestion.Route.Should().Be("/help/lessons/l2");
+    }
+
+    [Fact]
+    public async Task RoutinesFail_TodayCountsAsDone_NoRoutineSuggestion_CareDaysZero()
+    {
+        _routines.Setup(r => r.GetByUserIdRangeAsync(UserId, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("boom"));
+
+        var dto = await Run();
+
+        dto.Suggestion.Code.Should().NotBe("routine");
+        dto.CareDays.Should().Be(0);
+    }
+
+    // ─── Ảnh chụp mới nhất ───
+
+    [Fact]
+    public async Task LatestSnapshot_IsTheMaxAcrossPortfolios()
+    {
+        _portfolios.Setup(r => r.GetByUserIdAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync(new List<Portfolio> { Pf("p1"), Pf("p2") });
+        _trades.Setup(r => r.GetByPortfolioIdAsync("p2", It.IsAny<CancellationToken>())).ReturnsAsync(new List<Trade>());
+        _actions.Setup(r => r.GetByPortfolioIdAsync("p2", It.IsAny<CancellationToken>())).ReturnsAsync(new List<CorporateAction>());
+        _pnl.Setup(p => p.CalculatePortfolioPnLAsync("p2", It.IsAny<CancellationToken>())).ReturnsAsync(new PortfolioPnLSummary { Positions = new List<PositionPnL>() });
+        _snapshots.Setup(r => r.GetLatestByPortfolioIdAsync("p1", It.IsAny<CancellationToken>())).ReturnsAsync(Snap("p1", new DateTime(2026, 11, 1)));
+        _snapshots.Setup(r => r.GetLatestByPortfolioIdAsync("p2", It.IsAny<CancellationToken>())).ReturnsAsync(Snap("p2", new DateTime(2026, 12, 5)));
+
+        var dto = await Run();
+
+        dto.LatestSnapshotDate.Should().Be(new DateTime(2026, 12, 5));
+        dto.IsStale.Should().BeFalse();
+    }
 }

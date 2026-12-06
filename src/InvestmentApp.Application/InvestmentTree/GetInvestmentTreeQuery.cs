@@ -67,22 +67,23 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
         var today = VietnamDate.Today(nowUtc);
         var (windowFrom, windowTo) = TreeCalendar.Window12(today);
         var userId = request.UserId;
+        var failures = new FailureCounter();
 
         // Gốc của mọi thứ: không có danh mục thì không có gì để vẽ, để lỗi nổi lên.
         var portfolios = (await _portfolios.GetByUserIdAsync(userId, ct)).ToList();
         var portfolioIds = portfolios.Select(p => p.Id).ToList();
 
-        var statsT = Safe(async () => await _trades.GetStatsByPortfolioIdsAsync(portfolioIds, ct), "trade stats");
-        var summaryT = Safe(() => _returns.GetHouseholdReturnSummaryAsync(userId, ct), "household summary");
-        var latestT = Safe(async () => (await Task.WhenAll(portfolioIds.Select(id => _snapshots.GetLatestByPortfolioIdAsync(id, ct)))).ToList(), "latest snapshots");
-        var marketT = Safe(() => _market.GetSnapshotAsync(ct), "market context");
-        var disciplineT = Safe(() => _mediator.Send(new GetDisciplineScoreQuery { UserId = userId }, ct), "discipline");
-        var decisionsT = Safe(() => _mediator.Send(new GetDecisionQueueQuery { UserId = userId }, ct), "decision queue");
-        var pendingT = Safe(() => _mediator.Send(new GetTradesPendingReviewQuery { UserId = userId }, ct), "pending reviews");
-        var routinesT = Safe(async () => (await _routines.GetByUserIdRangeAsync(userId, today.AddDays(-(CareWindowDays - 1)), today, ct)).ToList(), "routines");
-        var lessonsT = Safe(async () => (await _lessonProgress.GetByUserAsync(userId, ct)).ToList(), "lesson progress");
-        var plansT = Safe(async () => (await _plans.GetByUserIdAsync(userId, ct)).ToList(), "trade plans");
-        var holdingsT = Safe(() => LoadHoldingsAsync(portfolioIds, nowUtc, ct), "positions");
+        var statsT = Safe(async () => await _trades.GetStatsByPortfolioIdsAsync(portfolioIds, ct), "trade stats", failures);
+        var summaryT = Safe(() => _returns.GetHouseholdReturnSummaryAsync(userId, ct), "household summary", failures);
+        var latestT = Safe(async () => (await Task.WhenAll(portfolioIds.Select(id => _snapshots.GetLatestByPortfolioIdAsync(id, ct)))).ToList(), "latest snapshots", failures);
+        var marketT = Safe(() => _market.GetSnapshotAsync(ct), "market context", failures);
+        var disciplineT = Safe(() => _mediator.Send(new GetDisciplineScoreQuery { UserId = userId }, ct), "discipline", failures);
+        var decisionsT = Safe(() => _mediator.Send(new GetDecisionQueueQuery { UserId = userId }, ct), "decision queue", failures);
+        var pendingT = Safe(() => _mediator.Send(new GetTradesPendingReviewQuery { UserId = userId }, ct), "pending reviews", failures);
+        var routinesT = Safe(async () => (await _routines.GetByUserIdRangeAsync(userId, today.AddDays(-(CareWindowDays - 1)), today, ct)).ToList(), "routines", failures);
+        var lessonsT = Safe(async () => (await _lessonProgress.GetByUserAsync(userId, ct)).ToList(), "lesson progress", failures);
+        var plansT = Safe(async () => (await _plans.GetByUserIdAsync(userId, ct)).ToList(), "trade plans", failures);
+        var holdingsT = Safe(() => LoadHoldingsAsync(portfolioIds, nowUtc, failures, ct), "positions", failures);
         await Task.WhenAll(statsT, summaryT, latestT, marketT, disciplineT, decisionsT, pendingT, routinesT, lessonsT, plansT, holdingsT);
 
         var stats = statsT.Result;
@@ -103,13 +104,13 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
 
         if (dto.GrowthState == TreeGrowthState.Growing)
         {
-            var w = await Safe(() => _returns.GetHouseholdReturnForWindowAsync(userId, windowFrom, windowTo, ct), "12m return");
+            var w = await Safe(() => _returns.GetHouseholdReturnForWindowAsync(userId, windowFrom, windowTo, ct), "12m return", failures);
             dto.Twr12m = w?.ReturnPercent;
         }
         if (hasTrades)
         {
             var mtdFrom = TreeCalendar.StartOfMonth(today).AddDays(-1);
-            var m = await Safe(() => _returns.GetHouseholdReturnForWindowAsync(userId, mtdFrom, today, ct), "month-to-date return");
+            var m = await Safe(() => _returns.GetHouseholdReturnForWindowAsync(userId, mtdFrom, today, ct), "month-to-date return", failures);
             dto.MtdReturn = m?.ReturnPercent;
         }
 
@@ -179,14 +180,16 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
             todayDone,
             nextLesson));
 
-        _cache.Set(cacheKey, dto, CacheTtl);
+        // Thiếu nguồn thì KHÔNG cache như kết quả đủ: lỗi thoáng qua ở hàng đợi quyết định sẽ giấu cảnh báo thủng SL suốt 5 phút
+        // (trên Trang chủ và MCP): lần gọi sau phải hỏi lại các nguồn.
+        if (failures.Count == 0) _cache.Set(cacheKey, dto, CacheTtl);
         return dto;
     }
 
     /// <summary>Lệnh của người dùng: dựng sự kiện bán đã chốt và đếm trái xanh theo đúng đường tính của PositionBuilder/PnLService.</summary>
     private sealed record Holdings(List<Trade> Trades, List<RealizedEvent> Events, int GreenCount, decimal UnrealizedSum);
 
-    private async Task<Holdings> LoadHoldingsAsync(IReadOnlyList<string> portfolioIds, DateTime nowUtc, CancellationToken ct)
+    private async Task<Holdings> LoadHoldingsAsync(IReadOnlyList<string> portfolioIds, DateTime nowUtc, FailureCounter failures, CancellationToken ct)
     {
         var trades = new List<Trade>();
         var events = new List<RealizedEvent>();
@@ -203,7 +206,7 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
         foreach (var id in portfolioIds)
         {
             // Một danh mục thiếu giá không làm hỏng cả cây: bỏ phần của nó.
-            var pnl = await Safe(() => _pnl.CalculatePortfolioPnLAsync(id, ct), $"pnl {id}");
+            var pnl = await Safe(() => _pnl.CalculatePortfolioPnLAsync(id, ct), $"pnl {id}", failures);
             if (pnl == null) continue;
             foreach (var p in pnl.Positions.Where(p => p.Quantity > 0))
             {
@@ -228,15 +231,24 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
         return firstBuy.HasValue && firstBuy.Value > from && firstBuy.Value <= to;
     }
 
-    /// <summary>Một nguồn lỗi thì kênh đó trống, phần còn lại vẫn trả. Hủy yêu cầu thì vẫn lan ra.</summary>
-    private async Task<T?> Safe<T>(Func<Task<T>> source, string name) where T : class
+    /// <summary>Một nguồn lỗi thì kênh đó trống, phần còn lại vẫn trả (và kết quả không được cache như kết quả đủ). Hủy yêu cầu thì vẫn lan ra.</summary>
+    private async Task<T?> Safe<T>(Func<Task<T>> source, string name, FailureCounter failures) where T : class
     {
         try { return await source(); }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
+            failures.Increment();
             _logger.LogWarning(ex, "Investment tree: source '{Source}' failed, channel left empty", name);
             return null;
         }
+    }
+
+    /// <summary>Đếm nguồn lỗi của MỘT lần dựng cây (an toàn khi các nguồn chạy song song).</summary>
+    private sealed class FailureCounter
+    {
+        private int _count;
+        public int Count => Volatile.Read(ref _count);
+        public void Increment() => Interlocked.Increment(ref _count);
     }
 }
