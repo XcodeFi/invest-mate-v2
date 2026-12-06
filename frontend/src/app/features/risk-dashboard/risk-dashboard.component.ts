@@ -73,8 +73,8 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
           </div>
           <div class="bg-white rounded-lg shadow p-4">
             <div class="text-xs text-gray-500 mb-1">VaR (95%) <sup class="text-red-400 font-bold">1</sup></div>
-            <div class="text-xl font-bold text-red-600">{{ overview.valueAtRisk | vndCurrency }}</div>
-            <div class="text-xs text-gray-400">Mức lỗ tối đa 1 ngày</div>
+            <div class="text-xl font-bold text-red-600">{{ overview.valueAtRisk | number:'1.2-2' }}%</div>
+            <div class="text-xs text-gray-400">Mức lỗ tối đa 1 ngày, % giá trị danh mục</div>
           </div>
           <div class="bg-white rounded-lg shadow p-4">
             <div class="text-xs text-gray-500 mb-1">Sụt giảm tối đa <sup class="text-orange-400 font-bold">2</sup></div>
@@ -520,7 +520,7 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
         <!-- Glossary -->
         <div class="mt-6 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-500 space-y-1">
           <div class="font-medium text-gray-600 mb-1">Giải thích thuật ngữ</div>
-          <div><sup class="text-red-400 font-bold">1</sup> <strong>VaR 95% (Value at Risk):</strong> Mức lỗ tối đa dự kiến trong 1 ngày với xác suất 95% — chỉ có 5% khả năng thua lỗ vượt mức này trong điều kiện thị trường thông thường.</div>
+          <div><sup class="text-red-400 font-bold">1</sup> <strong>VaR 95% (Value at Risk):</strong> Mức lỗ tối đa dự kiến trong 1 ngày, tính bằng % giá trị danh mục, với xác suất 95% — chỉ có 5% khả năng thua lỗ vượt mức này trong điều kiện thị trường thông thường.</div>
           <div><sup class="text-orange-400 font-bold">2</sup> <strong>Max Drawdown — Sụt giảm tối đa:</strong> Khoảng cách từ đỉnh cao nhất xuống đáy thấp nhất trong lịch sử danh mục (VD: -25% = có lúc danh mục giảm 25% từ đỉnh).</div>
           <div><sup class="text-emerald-500 font-bold">3</sup> <strong>Win Rate (Tỷ lệ thắng):</strong> % số lệnh có lãi trên tổng số lệnh. VD: 60% = 6/10 lệnh thắng. Cần kết hợp với Profit Factor để đánh giá toàn diện.</div>
           <div><sup class="text-blue-400 font-bold">4</sup> <strong>Profit Factor (PF):</strong> Tổng lãi gộp ÷ Tổng lỗ gộp. PF > 1.5 là tốt; PF = 1 = hòa vốn; PF &lt; 1 = chiến lược thua lỗ tổng thể.</div>

@@ -27,7 +27,7 @@ Bảng điều khiển rủi ro tổng quan:
 
 | Chỉ số | Ý nghĩa |
 |--------|---------|
-| **VaR (95%)** | Value at Risk — số tiền có thể mất trong 1 ngày với xác suất 95% |
+| **VaR (95%)** | Value at Risk — mức lỗ tối đa dự kiến trong 1 ngày với xác suất 95%, tính bằng % giá trị danh mục (không phải số tiền) |
 | **Max Drawdown** | Mức thua lỗ lớn nhất từ đỉnh đến đáy trong lịch sử |
 | **Win Rate** | Tỷ lệ giao dịch có lãi / tổng giao dịch |
 | **Profit Factor** | Tổng lãi / Tổng lỗ — > 1.5 là tốt |
