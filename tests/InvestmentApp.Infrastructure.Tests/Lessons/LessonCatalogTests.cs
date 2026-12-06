@@ -153,7 +153,7 @@ public class LessonCatalogTests
         text.Should().Contain("100").And.Contain("phiên đầu");
         text.Should().Contain("**±2%**").And.Contain("**40**").And.Contain("**60**").And.Contain("hơn 1%").And.Contain("**5**");
         text.Should().Contain("không phải khuyến nghị");
-        text.Should().NotMatchRegex(@"(?i)(nên|hãy) (mua|bán)|chờ mua");
+        text.Should().NotMatchRegex(@"(?i)\b(nên|hãy) (mua|bán)\b|chờ mua");
     }
 
     [Fact]

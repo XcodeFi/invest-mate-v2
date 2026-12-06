@@ -511,7 +511,7 @@ Trên trang **Dòng thời gian** của một mã, nút **So với VN-Index** đ
 | Lợi suất 20 và 60 phiên | Mã so với VN-Index và chênh bao nhiêu điểm %. Chưa đủ phiên chung thì ghi "chưa đủ dữ liệu" |
 | Sức mạnh tương đối 20 phiên | Tỷ lệ giá mã / VN-Index đổi bao nhiêu %: trong ±2% là tương đương |
 | Beta | Số do nhà cung cấp dữ liệu công bố, ghi rõ nguồn. **Beta không phải tương quan** |
-| Tương quan | Hai đường đi cùng chiều đến đâu trong tối đa 60 phiên (từ -1 đến 1), kèm **n** là số phiên đã dùng. Dưới 40 phiên chung thì ẩn |
+| Tương quan | Hai đường đi cùng chiều đến đâu trong tối đa 60 phiên (từ -1 đến 1), kèm **n** là số phiên đã dùng. Dưới 40 lợi suất ngày chung thì ẩn |
 | Ngày VN-Index giảm hơn 1% | Mã thường giảm bao nhiêu vào những ngày đó, kèm n. Dưới 5 phiên thì không tính trung bình |
 
 - **Beta và tương quan khác nhau:** beta nói mã dao động mạnh hay yếu hơn thị trường; tương quan nói hai đường có đi cùng nhau hay không. Mã có thể có beta cao mà tương quan thấp.

@@ -499,7 +499,7 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "Một mã tăng giá chưa nói được nó tăng **nhờ thị trường** hay **dù thị trường**. Thẻ **So với thị trường** (trang Dòng thời gian của mã) tách ba thứ hay bị gộp làm một:\n\n- **Sức mạnh tương đối** = giá mã chia cho VN-Index. Nó trả lời \"mã đi nhanh hơn hay chậm hơn thị trường\". Trên biểu đồ, ngăn này lấy **100 ở phiên đầu của khoảng đang xem**: trên 100 là mã mạnh hơn VN-Index kể từ phiên đó, dưới 100 là yếu hơn. Thẻ so hai phiên cách nhau **20** phiên; tỷ lệ đổi trong **±2%** thì gọi là *tương đương* (đúng biên 2% vẫn là tương đương).\n- **Tương quan** đo hai đường có **cùng chiều** hay không, tính trên lợi suất ngày, tối đa **60** phiên gần nhất. Cần ít nhất **40** phiên chung mới hiện số; ít hơn thì thẻ ghi *chưa đủ dữ liệu*. Tương quan cao chỉ nói hai đường hay đi cùng nhau, không nói mã đi mạnh hay yếu.\n- **Beta** là độ lớn của dao động so với thị trường (beta 1,5 thường dao động mạnh hơn VN-Index). **Beta không phải tương quan**: đây là con số do nhà cung cấp dữ liệu công bố, ứng dụng không tự tính; nếu nguồn trả về không dương thì thẻ ẩn số và ghi lý do."
+        "markdown": "Một mã tăng giá chưa nói được nó tăng **nhờ thị trường** hay **dù thị trường**. Thẻ **So với thị trường** (trang Dòng thời gian của mã) tách ba thứ hay bị gộp làm một:\n\n- **Sức mạnh tương đối** = giá mã chia cho VN-Index. Nó trả lời \"mã đi nhanh hơn hay chậm hơn thị trường\". Trên biểu đồ, ngăn này lấy **100 ở phiên đầu của khoảng đang xem**: trên 100 là mã mạnh hơn VN-Index kể từ phiên đó, dưới 100 là yếu hơn. Thẻ so hai phiên cách nhau **20** phiên; tỷ lệ đổi trong **±2%** thì gọi là *tương đương* (đúng biên 2% vẫn là tương đương).\n- **Tương quan** đo hai đường có **cùng chiều** hay không, tính trên lợi suất ngày, tối đa **60** phiên gần nhất. Cần ít nhất **40** lợi suất ngày chung mới hiện số; ít hơn thì thẻ ghi *chưa đủ dữ liệu*. Tương quan cao chỉ nói hai đường hay đi cùng nhau, không nói mã đi mạnh hay yếu.\n- **Beta** là độ lớn của dao động so với thị trường (beta 1,5 thường dao động mạnh hơn VN-Index). **Beta không phải tương quan**: đây là con số do nhà cung cấp dữ liệu công bố, ứng dụng không tự tính; nếu nguồn trả về không dương thì thẻ ẩn số và ghi lý do."
       },
       {
         "type": "quiz",
@@ -539,9 +539,9 @@
       },
       {
         "type": "quiz",
-        "question": "Câu \"Thị trường đang nghịch; mã này mạnh hơn thị trường 20 phiên qua\" có nghĩa là bạn nên mua mã này?",
+        "question": "Câu \"Thị trường đang nghịch; mã này mạnh hơn thị trường 20 phiên qua\" có phải là lời khuyên mua mã này không?",
         "options": [
-          "Đúng, mã mạnh hơn thị trường là tín hiệu mua",
+          "Đúng, mã mạnh hơn thị trường là lý do để mua",
           "Không, đây chỉ là bối cảnh; quyết định theo kế hoạch của bạn"
         ],
         "answerIndex": 1,
