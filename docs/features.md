@@ -388,7 +388,6 @@ Hai cơ chế song song trong project:
 |-----------|--------------------------|
 | `risk-dashboard` | VaR 95%(1), Max Drawdown(2), Win Rate(3), Profit Factor(4), Beta(5), Correlation(6) |
 | `trade-wizard` | Stop-Loss(1), Take-Profit(2), % Rủi ro(3), R:R(4), Thiết lập kỹ thuật(5), FOMO(6) |
-| `monthly-review` | Win Rate(1), P&L(2), Max Drawdown(3) |
 | `journals` | Setup kỹ thuật(1), Trạng thái cảm xúc/FOMO(2), Mức tự tin(3), Post-trade Review(4) |
 | `strategies` | Khung thời gian(*), Win Rate(1), P&L(2), Profit Factor(3) |
 | `trade-plan` | Stop-Loss(1), Take-Profit(2), Số lượng(3), Mức tự tin(4), R:R(5) |
@@ -844,7 +843,7 @@ Ownership khóa theo `sub` = chủ khóa ở tầng handler. Tài liệu 5 nhóm
 | `/analytics` | `AnalyticsComponent` | Phân tích danh mục |
 | `/risk` | `RiskComponent` | Thiết lập Risk Profile |
 | `/risk-dashboard` | `RiskDashboardComponent` | Risk monitoring |
-| `/monthly-review` | `MonthlyReviewComponent` | Báo cáo tháng tự động |
+| `/monthly-review` | (chuyển hướng) | → `/analytics?tab=monthly`; tab Theo tháng của Phân tích có KPI tháng + AI Tổng kết (v2.157.0) |
 | `/strategies` | `StrategiesComponent` | Thư viện chiến lược |
 | `/journals` | `JournalsComponent` | Nhật ký giao dịch |
 | `/snapshots` | `SnapshotsComponent` | Lịch sử snapshot |
@@ -888,7 +887,7 @@ Tích hợp AI làm trợ lý thông minh trong app — hỗ trợ đa nhà cung
 | 2 | **AI Portfolio Review** | Nút "🤖 AI Đánh giá" trên portfolio detail | Vị thế, P&L, risk metrics + risk profile + risk summary + active trade plans count |
 | 3 | **AI Trade Plan Advisor** | Nút "🤖 AI Tư vấn" trên `/trade-plan` | Full plan (entry/SL/TP/lots/exits) + portfolio balance + **current market data** + **technical signals** (RSI/MACD/EMA/S&R) + **risk compliance** + **historical trades on symbol** |
 | 4 | **AI Chat Assistant** | Nút "AI" trên header | Active positions (top 5) + watchlist summary + portfolio summary + conversation history + current date |
-| 5 | **AI Monthly Summary** | Nút "🤖 AI Tổng kết" trên `/monthly-review` | Trades in month + **performance metrics** (win/loss/win rate/realized P&L) + **previous month comparison** + **per-symbol P&L** |
+| 5 | **AI Monthly Summary** | Nút "🤖 AI Tổng kết" trên Phân tích → tab Theo tháng (`/analytics?tab=monthly`) | Trades in month + **performance metrics** (win/loss/win rate/realized P&L) + **previous month comparison** + **per-symbol P&L** |
 | 6 | **AI Stock Evaluation** | Nút "✨ AI Đánh giá" trên `/market-data` | Fundamental (P/E, EPS, ROE, D/E từ TCBS) + Technical (EMA/RSI/MACD/S&R) + Stock detail + **user position** + **watchlist target prices** + **active trade plan** |
 | 7 | **AI Risk Assessment** | Nút "🤖 AI Phân tích Rủi ro" trên `/risk-dashboard` | Portfolio risk summary, drawdown, correlation, risk profile, compliance violations |
 | 8 | **AI Position Advisor** | Nút "🤖 AI Tư vấn" trên `/positions` | Active positions với PnL, linked trade plans, technical signals cho top 5 |
@@ -920,7 +919,7 @@ Tích hợp AI làm trợ lý thông minh trong app — hỗ trợ đa nhà cung
 - **Reusable panel:** `AiChatPanelComponent` — sliding panel từ phải, markdown rendering (marked), follow-up questions, token usage display, model selector dropdown, **📋 Copy Prompt button**
 - **Copy Prompt (clipboard):** Nút 📋 trong AI panel header → gọi `POST /ai/build-context` → format system prompt + user message → copy vào clipboard. **Không cần API key** — dùng với Claude Max / Gemini client app bên ngoài
 - **Settings page:** `/ai-settings` — provider tabs (Claude / Gemini), nhập/thay đổi API key cho từng provider, chọn model, test kết nối, xem thống kê sử dụng, xóa key
-- **Integration points:** journals, portfolio-detail, trade-plan, monthly-review, **market-data** (stock evaluation), header (global chat), **risk-dashboard**, **positions**, **trades**, **watchlist**, **dashboard** (daily briefing)
+- **Integration points:** journals, portfolio-detail, trade-plan, analytics (tab Theo tháng), **market-data** (stock evaluation), header (global chat), **risk-dashboard**, **positions**, **trades**, **watchlist**, **dashboard** (daily briefing)
 
 ### Chi phí token
 

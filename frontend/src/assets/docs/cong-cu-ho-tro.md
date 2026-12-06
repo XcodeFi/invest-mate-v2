@@ -96,7 +96,7 @@ Nút **"AI Phân tích"** → AI đọc 20 nhật ký gần nhất (theo danh m�
 | Nhật ký | Phân tích pattern cảm xúc & hành vi |
 | Danh mục | Đánh giá phân bổ & hiệu suất |
 | Kế hoạch GD | Tư vấn entry/SL/TP + risk compliance |
-| Báo cáo tháng | Tổng kết hiệu suất + gợi ý cải thiện |
+| Phân tích → Theo tháng | Lợi nhuận từng tháng + AI Tổng kết gợi ý cải thiện |
 | Thị trường | Đánh giá cổ phiếu (kỹ thuật + cơ bản) |
 | Risk Dashboard | Phân tích rủi ro tổng thể |
 | Vị thế | Tư vấn hold/sell cho từng vị thế |

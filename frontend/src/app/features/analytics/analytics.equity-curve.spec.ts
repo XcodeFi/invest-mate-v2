@@ -110,7 +110,7 @@ describe('AnalyticsComponent — Equity Curve gộp lịch sử snapshot', () =>
     expect(t).toContain('chưa thực hiện');
     expect(t).toContain('-121.205');
     expect(t).toContain('chưa loại trừ nạp/rút');
-    expect(t).toContain('-0.24%');
+    expect(t).toContain('-0,24%');
   });
 
   it('bảng Equity Curve có thêm cột Tiền mặt, Đầu tư, Lãi/lỗ chưa thực hiện với số liệu của từng snapshot', () => {

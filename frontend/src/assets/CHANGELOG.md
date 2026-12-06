@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.157.0] — 2026-12-06 · Nhật ký chỉ còn một nguồn, cảm xúc dùng một danh sách
+## [v2.158.0] — 2026-12-06 · Nhật ký chỉ còn một nguồn, cảm xúc dùng một danh sách
 
 ### Thay đổi
 
@@ -14,6 +14,16 @@
 ### Dành cho agent (MCP)
 
 - Thêm tool `list_journal_entries` (xuyên mã, from/to tuỳ chọn). `create_journal` và `update_journal` được đánh dấu DEPRECATED, dùng `create_journal_entry` / `update_journal_entry`. Tham số `emotionalState` liệt kê bảy giá trị hợp lệ.
+
+---
+
+## [v2.157.0] — 2026-12-06 · Báo cáo tháng gộp vào Phân tích → Theo tháng
+
+### Thay đổi
+
+- Bỏ trang **Báo cáo tháng** và mục menu của nó; `/monthly-review` tự chuyển tới **Phân tích → Theo tháng**. Tab này nay có hàng chỉ số (tháng đang chọn, số tháng lãi, số tháng lỗ, tháng tốt nhất, tháng tệ nhất), **bấm ô tháng để chọn tháng** và nút **🤖 AI Tổng kết** cho tháng đó.
+- Mở thẳng `/analytics?tab=monthly` hiện đúng tab và vẽ biểu đồ ngay.
+- Equity Curve: gợi ý "Bấm vào một điểm…" chỉ hiện khi đã chọn một danh mục; phần trăm trong tooltip dùng dấu phẩy thập phân kiểu Việt, như bảng.
 
 ---
 
@@ -37,7 +47,6 @@
 - Trang **Rủi ro (Risk Dashboard)**: thẻ VaR 95% in số phần trăm như tiền đồng (VaR 2,35% hiện "2 đ"). Nay hiện **2,35%** kèm chú thích "Mức lỗ tối đa 1 ngày, % giá trị danh mục".
 - Trợ lý AI (đánh giá danh mục, đánh giá rủi ro): ngữ cảnh gửi mô hình dán nhãn "VND" cho VaR nên mô hình đọc sai đơn vị; nay ghi "% giá trị danh mục".
 - Hướng dẫn **Quản lý rủi ro** mô tả VaR là phần trăm giá trị danh mục.
-
 
 ---
 
