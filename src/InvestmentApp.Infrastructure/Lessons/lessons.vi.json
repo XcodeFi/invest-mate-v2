@@ -305,7 +305,7 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "Trang **Kế hoạch GD** (`/trade-plan`) giúp lập kế hoạch trước khi vào lệnh: mã, hướng, giá vào, cắt lỗ, chốt lời.\n\nCác con số tự tính: **số cổ phiếu** = rủi ro/lệnh ÷ (giá vào − cắt lỗ); **R:R** = (chốt lời − giá vào) ÷ (giá vào − cắt lỗ).\n\nKhi chọn danh mục, ô thông báo **ngành** ghi tỷ trọng đang giữ; nếu mã chưa có thông tin ngành thì ghi **n/a**, không phải 0%: *chưa tính được* khác *chưa giữ gì*.\n\nÔ **Mục đích** chọn **Core** (lệnh theo hệ thống của bạn) hoặc **Experiment** (thử một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự)."
+        "markdown": "Trang **Kế hoạch GD** (`/trade-plan`) giúp lập kế hoạch trước khi vào lệnh: mã, hướng, giá vào, cắt lỗ, chốt lời.\n\nCác con số tự tính: **số cổ phiếu** = rủi ro/lệnh ÷ (giá vào − cắt lỗ); **R:R** = (chốt lời − giá vào) ÷ (giá vào − cắt lỗ).\n\nKhi chọn danh mục, ô thông báo **ngành** ghi tỷ trọng đang giữ; nếu chưa tính được vì tổng giá trị danh mục chưa dương thì ghi **n/a**, không phải 0%: *chưa tính được* khác *chưa giữ gì*. Mã chưa biết ngành thì ô thông báo không hiện.\n\nÔ **Mục đích** chọn **Core** (lệnh theo hệ thống của bạn) hoặc **Experiment** (thử một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự)."
       },
       {
         "type": "quiz",
@@ -333,10 +333,10 @@
         "question": "Ô thông báo ngành ở trang Kế hoạch ghi \"Đang giữ n/a\". Nghĩa là gì?",
         "options": [
           "Bạn chưa giữ gì ở ngành đó",
-          "Chưa tính được vì thiếu thông tin ngành của mã"
+          "Chưa tính được tỷ trọng vì tổng giá trị danh mục chưa dương"
         ],
         "answerIndex": 1,
-        "explain": "\"n/a\" là chưa tính được; \"0%\" mới là chưa giữ gì. Hai câu này khác nhau."
+        "explain": "\"n/a\" là chưa tính được; \"0%\" mới là chưa giữ gì. Hai câu này khác nhau. Mã chưa biết ngành thì ô thông báo không hiện."
       },
       {
         "type": "try",
