@@ -78,4 +78,25 @@ public class LessonProgressRepositoryShapeTests
         rec.Attempts.Should().Be(4);
         rec.CompletedAt.Should().Be(At);
     }
+
+    [Fact]
+    public void Index_is_unique_on_user_then_lesson_and_named()
+    {
+        var m = LessonProgressRepository.UniqueIndexModel();
+        var r = BsonSerializer.SerializerRegistry;
+        var keys = m.Keys.Render(new RenderArgs<LessonProgress>(r.GetSerializer<LessonProgress>(), r));
+        keys.Names.Should().Equal("UserId", "LessonId");
+        keys["UserId"].AsInt32.Should().Be(1);
+        keys["LessonId"].AsInt32.Should().Be(1);
+        m.Options.Unique.Should().BeTrue("hai POST đồng thời không được tạo hai bản ghi cho cùng (user, bài)");
+        m.Options.Name.Should().Be("ux_user_lesson");
+    }
+
+    [Fact]
+    public void Completion_upsert_creates_when_missing_and_returns_the_document_after_the_update()
+    {
+        var o = LessonProgressRepository.CompletionOptions();
+        o.IsUpsert.Should().BeTrue("lần đầu chưa có bản ghi thì phải tạo");
+        o.ReturnDocument.Should().Be(ReturnDocument.After, "Attempts trả về phải là số SAU khi cộng");
+    }
 }
