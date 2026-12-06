@@ -30,7 +30,7 @@ Flow 5 bước dẫn dắt giao dịch có kỷ luật:
 | 2 | Lập Kế hoạch | Entry/SL/TP + Position Sizing realtime |
 | 3 | Checklist | 8 mục (5 bắt buộc) → GO/NO-GO |
 | 4 | Xác nhận & Ghi GD | Tóm tắt + gọi API tạo trade |
-| 5 | Nhật ký | Pre-fill từ thông tin bước trên |
+| 5 | Nhật ký | Để trống; chỉ ghi một mục PreTrade (JournalEntry) khi người dùng điền ít nhất một ô — không mặc định Bình tĩnh/5 (FIFO #35 J1) |
 
 **Enforcement:** Không thể sang bước tiếp nếu chưa đủ điều kiện.
 **Component:** `trade-wizard.component.ts`
@@ -749,7 +749,7 @@ Mở rộng agent surface từ trade-plans/trades sang 5 nhóm nữa để NPU/C
 | `POST` | `/api/v1/ai/agent/watchlists/import-vn30` | Nạp rổ VN30 |
 | `POST/PUT/DELETE` | `/api/v1/ai/agent/journal-entries[/{id}]` | Nhật ký theo mã (create/update→404/delete→404) |
 | `GET` | `/api/v1/ai/agent/journal-entries/pending-review` | Lệnh chờ viết nhật ký |
-| `GET` | `/api/v1/ai/agent/journal-entries?symbol=&from=&to=` | Nhật ký theo mã (symbol bắt buộc, thiếu→400) |
+| `GET` | `/api/v1/ai/agent/journal-entries?symbol=&from=&to=` | Nhật ký theo mã (symbol bắt buộc, thiếu→400); xuyên mã: MCP `list_journal_entries` |
 | `GET` | `/api/v1/ai/agent/journals?portfolioId=` | Nhật ký theo trade |
 | `GET` | `/api/v1/ai/agent/journals/trade/{tradeId}` | Nhật ký của 1 trade (null→404) |
 | `POST/PUT/DELETE` | `/api/v1/ai/agent/journals[/{id}]` | create (201) / update (204) / delete (204, soft) |

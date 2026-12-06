@@ -1,4 +1,5 @@
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.JournalEntries.Commands;
 using InvestmentApp.Domain.Entities;
 using MediatR;
 
@@ -23,10 +24,23 @@ public class UpdateJournalEntryCommandHandler : IRequestHandler<UpdateJournalEnt
         if (!string.IsNullOrWhiteSpace(request.EntryType))
             entryType = Enum.Parse<JournalEntryType>(request.EntryType, ignoreCase: true);
 
+        // Chỉ chuẩn hoá/chấm cảm xúc khi request ĐỔI nó; giá trị cũ không đổi (kể cả chuỗi tự do của dòng cũ,
+        // chờ J2 chuẩn hoá) đi qua nguyên vẹn thay vì 400.
+        string? emotionalState = null;
+        if (request.EmotionalState != null && request.EmotionalState.Trim() != entry.EmotionalState)
+        {
+            if (!JournalEmotion.IsAllowed(request.EmotionalState))
+                throw new FluentValidation.ValidationException(new[]
+                {
+                    new FluentValidation.Results.ValidationFailure(nameof(request.EmotionalState), JournalEmotion.Message)
+                });
+            emotionalState = JournalEmotion.Normalize(request.EmotionalState);
+        }
+
         entry.Update(
             title: request.Title,
             content: request.Content,
-            emotionalState: request.EmotionalState,
+            emotionalState: emotionalState,
             confidenceLevel: request.ConfidenceLevel,
             marketContext: request.MarketContext,
             tags: request.Tags,

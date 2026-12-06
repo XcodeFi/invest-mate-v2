@@ -30,5 +30,7 @@ public class UpdateJournalEntryCommandValidator : AbstractValidator<UpdateJourna
             .Must(JournalEntryTypeRule.IsAllowed)
             .When(x => x.EntryType != null)
             .WithMessage(JournalEntryTypeRule.Message);
+
+        // Cảm xúc KHÔNG chấm ở đây: cần biết giá trị đang lưu (dòng cũ có thể mang chuỗi tự do) nên handler chấm khi có đổi.
     }
 }

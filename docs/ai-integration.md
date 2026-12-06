@@ -49,7 +49,7 @@ Tích hợp AI đa nhà cung cấp (Claude + Gemini) làm trợ lý thông minh 
 
 | # | Use Case | Trigger (UI) | Context Data |
 |---|----------|-------------|--------------|
-| 1 | Journal Review | Nút "🤖 AI Phân tích" — `/journals` | 20 nhật ký + trades liên quan |
+| 1 | Journal Review | Nút "🤖 AI Phân tích" — `/journals` | 20 mục `JournalEntry` mới nhất (lọc theo danh mục nếu chọn); thống kê tự tin/đánh giá chỉ tính mục có giá trị |
 | 2 | Portfolio Review | Nút "🤖 AI Đánh giá" — portfolio detail | Vị thế, P&L, risk metrics |
 | 3 | Trade Plan Advisor | Nút "🤖 AI Tư vấn" — `/trade-plan` | Full plan + portfolio balance |
 | 4 | Chat Assistant | Nút "AI" — header (global) | Portfolio summary + conversation history |
@@ -243,7 +243,7 @@ src/InvestmentApp.Application/AiSettings/
 
 **Dependencies (8 injected):**
 - `IAiSettingsRepository`, `IAiKeyEncryptionService`, `IAiChatService`
-- `ITradeJournalRepository`, `ITradeRepository`, `IPortfolioRepository`
+- `IJournalEntryRepository`, `ITradeRepository`, `IPortfolioRepository`
 - `IPnLService`, `ITradePlanRepository`
 
 **Flow mỗi use case:**

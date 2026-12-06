@@ -35,7 +35,7 @@ public class AiAssistantServiceOwnershipTests
             new Mock<IAiSettingsRepository>().Object,
             new Mock<IAiKeyEncryptionService>().Object,
             new Mock<IAiChatServiceFactory>().Object,
-            new Mock<ITradeJournalRepository>().Object,
+            new Mock<IJournalEntryRepository>().Object,
             _tradeRepo.Object,
             _portfolioRepo.Object,
             new Mock<IPnLService>().Object,

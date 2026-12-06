@@ -30,7 +30,7 @@ project/
 │   │
 │   └── InvestmentApp.Api/              # Controllers, DI, middleware (depends on all)
 │       ├── Controllers/               # 39 API controllers (incl. LessonsController, PersonalFinanceController, InternalJobsController, ApiKeysController, AiDigestController, AiAgentController + 7 AiAgent* expose controllers on AiAgentControllerBase: Positions, Watchlists, JournalEntries, Journals, Symbols, Portfolios, Fees)
-│       ├── Mcp/                        # MCP server: 28 [McpServerToolType] classes = 128 tools (mapped at /mcp, ApiKey scheme)
+│       ├── Mcp/                        # MCP server: 28 [McpServerToolType] classes = 129 tools (mapped at /mcp, ApiKey scheme)
 │       ├── Auth/                      # SchedulerEmailAllowlist, GcpOidcExtensions (Cloud Scheduler OIDC), ApiKeyAuthExtensions (per-user PAT scheme)
 │       ├── Authorization/             # RequireAdminAttribute
 │       ├── Middleware/                # ImpersonationValidationMiddleware, CorrelationId, Exception

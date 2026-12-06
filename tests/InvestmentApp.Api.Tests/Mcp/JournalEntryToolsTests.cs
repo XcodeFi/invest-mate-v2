@@ -68,4 +68,15 @@ public class JournalEntryToolsTests
         sent()!.UserId.Should().Be("u-1");
         sent()!.Symbol.Should().Be("VNM");
     }
+
+    [Fact]
+    public async Task ListJournalEntries_CrossSymbol_SetsUserId_AndRange()
+    {
+        McpTestContext.Capture<List<JournalEntryDto>, InvestmentApp.Application.JournalEntries.Queries.GetAllJournalEntries.GetAllJournalEntriesQuery>(_mediator, out var sent, new List<JournalEntryDto>());
+        var from = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        await JournalEntryTools.ListJournalEntries(_mediator.Object, _http, CancellationToken.None, from: from);
+        sent()!.UserId.Should().Be("u-1");
+        sent()!.From.Should().Be(from);
+        sent()!.To.Should().BeNull();
+    }
 }
