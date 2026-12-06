@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.150.0] — 2026-12-06 · VN-Index: so sánh mã với thị trường (backend)
+## [v2.149.0] — 2026-12-06 · VN-Index: so sánh mã với thị trường (backend)
 
 ### Thêm mới
 
