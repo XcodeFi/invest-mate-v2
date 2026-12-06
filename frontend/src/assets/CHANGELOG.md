@@ -12,6 +12,16 @@
 
 ---
 
+## [v2.156.1] — 2026-12-06 · Sửa VaR 95% bị hiểu là số tiền (VND) thay vì phần trăm
+
+### Sửa lỗi
+
+- Trang **Rủi ro (Risk Dashboard)**: thẻ VaR 95% in số phần trăm như tiền đồng (VaR 2,35% hiện "2 đ"). Nay hiện **2,35%** kèm chú thích "Mức lỗ tối đa 1 ngày, % giá trị danh mục".
+- Trợ lý AI (đánh giá danh mục, đánh giá rủi ro): ngữ cảnh gửi mô hình dán nhãn "VND" cho VaR nên mô hình đọc sai đơn vị; nay ghi "% giá trị danh mục".
+- Hướng dẫn **Quản lý rủi ro** mô tả VaR là phần trăm giá trị danh mục.
+
+---
+
 ## [v2.156.0] — 2026-12-06 · Lịch sử snapshot gộp vào Equity Curve
 
 ### Thay đổi
