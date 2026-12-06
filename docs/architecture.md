@@ -42,7 +42,7 @@ project/
 │       ├── core/services/              # 26 Angular services (HTTP clients, incl. api-keys.service.ts)
 │       ├── features/                   # 28 page components (standalone, inline templates; `/advanced-analytics` và `/position-sizing` chỉ còn là route chuyển hướng, mã trang đã gỡ 2026-12-06)
 │       │   ├── dashboard/              # Investor Cockpit (main page + Personal Finance widget)
-│       │   │   └── widgets/            # decision-queue, discipline-score, networth-summary + màn tĩnh tâm (ADR-0013): patience-hero (ghép + gọi API), fishing-scene (SVG/CSS thuần, nhận calm 0..1 và dim, KHÔNG vòng lặp JS), patience-quotes (dữ liệu thuần + pickQuote gieo theo khoá ngày)
+│       │   │   └── widgets/            # decision-queue, discipline-score, networth-summary + màn tĩnh tâm (ADR-0013): patience-hero (ghép + gọi API), tranh Cây đầu tư (`shared/investment-tree/tree-scene.component.ts`, SVG/CSS thuần, nhận DTO + calm 0..1 + dim, KHÔNG vòng lặp JS; thay cảnh câu cá 2026-12-06), patience-quotes (dữ liệu thuần + pickQuote gieo theo khoá ngày)
 │       │   ├── trade-wizard/           # 5-step disciplined trading flow
 │       │   ├── trade-plan/             # Entry/SL/TP planning with checklist
 │       │   ├── market-data/            # Stock detail + technical analysis
@@ -702,3 +702,4 @@ Lỗi mức `Error`/`Fatal` của backend và lỗi chưa bắt được của f
 **Giới hạn phải biết:** blocklist tên trường chỉ bảo vệ đường relay từ trình duyệt. Exception backend đi thẳng ra Telegram **nguyên văn `Message` + stack**, và nhiều exception trong dự án nội suy định danh vào message. Đây là đánh đổi có ý thức — lọc chúng đi là vứt bỏ đúng thứ kênh này sinh ra để bắt. Hệ quả: quy ước **chỉ log ID mờ, không log giá trị tiền hay khối lượng** áp cho toàn bộ codebase.
 
 **Còn nợ:** `SuppressModelStateInvalidFilter = true` nghĩa là body hỏng bind ra `null` chứ không tự thành 400. `ClientLogsController` đã chặn, nhưng còn ~30 controller khác cùng phơi — mỗi cái là một đường để request méo thành 500 và bắn tin nhắn. Nên xử lý bằng một action filter dùng chung thay vì vá từng nơi.
+- `core/services/investment-tree.service.ts` + `shared/investment-tree/` (`tree-geometry.ts` hàm thuần DTO→hình, `tree-text.ts` hàm thuần DTO→chữ, `tree-scene.component.ts`, `tree-test-data.ts` DTO mẫu cho spec) + `features/investment-tree/investment-tree.component.ts` + route `investment-tree` + mục menu "Cây đầu tư" (nhóm Hôm nay) + tour `investment-tree` + chủ đề trợ giúp `cay-dau-tu` (2026-12-06, FIFO #31 PR-2): giao diện cho `GET /me/investment-tree`; thẻ màn tĩnh tâm ở Tổng quan dùng cùng service và hàm chữ.

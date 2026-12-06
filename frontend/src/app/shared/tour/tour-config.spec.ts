@@ -25,8 +25,8 @@ describe('tour-config: mỏ neo và route', () => {
     }
   });
 
-  it('has the five page tours, and the source list is not empty', () => {
-    expect(Object.keys(TOURS).sort()).toEqual(['daily-routine', 'risk-dashboard', 'screener', 'symbol-timeline', 'trade-plan']);
+  it('has the six page tours, and the source list is not empty', () => {
+    expect(Object.keys(TOURS).sort()).toEqual(['daily-routine', 'investment-tree', 'risk-dashboard', 'screener', 'symbol-timeline', 'trade-plan']);
     expect(sources.size).toBe(Object.keys(TOURS).length);
   });
 

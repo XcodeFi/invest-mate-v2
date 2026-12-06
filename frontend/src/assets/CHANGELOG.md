@@ -2,11 +2,13 @@
 
 ---
 
-## [v2.160.0] — 2026-12-06 · Cây đầu tư: số liệu phía máy chủ
+## [v2.160.0] — 2026-12-06 · Cây đầu tư
 
 ### Thay đổi
 
-- Thêm `GET /api/v1/me/investment-tree` và công cụ MCP `get_investment_tree`: một bản số liệu duy nhất cho "cây đầu tư" (kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành, rễ, lá, trái ngọt/trái rụng theo tháng-quý-năm, thời tiết thị trường, một gợi ý). Giao diện vẽ cây là bản sau.
+- Thêm `GET /api/v1/me/investment-tree` và công cụ MCP `get_investment_tree`: một bản số liệu duy nhất cho "cây đầu tư" (kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành, rễ, lá, trái ngọt/trái rụng theo tháng-quý-năm, thời tiết thị trường, một gợi ý). 
+- Màn tĩnh tâm ở Tổng quan thay cảnh người câu bằng **cây đầu tư**: kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành rủ khi tháng này âm, lá theo điểm kỷ luật và số ngày chăm, rễ theo bài học/review, quả theo lệnh bán đã chốt, bầu trời theo VN-Index. Dòng chữ dưới tranh luôn in số thật; cắt lỗ bị bỏ qua làm lá héo và ẩn dòng thời tiết.
+- Trang mới **Cây đầu tư** (menu Hôm nay) với các khối Thân, Rễ, Cành, Lá, Quả (theo Tháng/Quý/Năm), Thời tiết, Gợi ý; kèm hướng dẫn trang và chủ đề trợ giúp.
 - Lợi suất TWR của hộ gia đình tính được theo cửa sổ thời gian; sự kiện bán đã chốt lãi/lỗ có thể liệt kê từng lệnh (số tổng không đổi).
 
 ---

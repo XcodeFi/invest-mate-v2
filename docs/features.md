@@ -1943,3 +1943,12 @@ Chỉ backend; tranh cây, trang `/investment-tree`, thẻ trên trang chủ, h�
 - **Một gợi ý duy nhất** theo thứ tự cố định: cắt lỗ → nhận xét lệnh đã đóng → review kế hoạch quá hạn → thói quen hôm nay → bài học tiếp theo → "Cây đang ổn".
 - **Phần nền:** `PositionBuilder.BuildWithEvents` (sự kiện bán, ADR-0032) và `ICashFlowAdjustedReturnService.GetHouseholdReturnForWindowAsync` (TWR theo cửa sổ, dùng chung vòng lặp với TWR hộ gia đình toàn kỳ).
 - Phần trăm theo đơn vị phần trăm (−8,0 = −8%). Một nguồn lỗi thì kênh đó null/0 và phần còn lại vẫn trả (không 500).
+
+## Cây đầu tư, phần giao diện (FIFO #31 PR-2, 2026-12-06)
+
+Dựa trên `GET /me/investment-tree` của PR-1. Không có endpoint, bảng hay công cụ MCP mới.
+
+- **Tổng quan:** màn tĩnh tâm thay cảnh người câu bằng **cây** (bấm vào tranh sang `/investment-tree`), kèm một dòng trạng thái thật ("12 tháng +12,5% · Tháng này −8,0% (VN-Index −10,0%)"), huy hiệu "Dữ liệu cũ (dd/MM)" khi cũ, dòng thời tiết (ẩn khi có cắt lỗ bị bỏ qua) và đúng một gợi ý có liên kết. Châm ngôn, nút tâm trạng, số ngày chưa đặt lệnh giữ nguyên; cây lỗi tải thì chỉ còn một dòng báo ở khu cây. Số ngày chưa đặt lệnh làm gió (lặng ↔ giật), tâm trạng có cảm xúc chỉ tối trời một bậc, không đổi kênh sự thật.
+- **Trang `/investment-tree`** (menu Hôm nay): tranh lớn, các khối Thân và tán, Rễ, Cành, Lá, Quả (chip Tháng/Quý/Năm đổi số và tranh cùng lúc), Thời tiết, Gợi ý; mỗi khối in con số chính xác và một câu nói điều gì quyết định nó. Có hướng dẫn trang (tour) và chủ đề trợ giúp "Cây đầu tư".
+- **Quy tắc vẽ:** thân/tán theo TWR 12 tháng kẹp [0,55; 1,6] (Young: kích thước cơ sở; Seedling: cây con); cành rủ chỉ khi tháng này âm (tối đa 25°); màu lá theo điểm kỷ luật, nâu héo khi cắt lỗ bị bỏ qua; độ rậm = 0,35 + 0,65 × ngày chăm/14; cành 3–12; rễ = clamp(round(log2(1+bài học+review))×2, 2, 12), review lỗ vẽ rễ dày; trái ngọt ≤ 12, trái rụng ≤ 6, trái xanh ≤ 8 (số thật luôn in ở khối Quả). Chuyển động chỉ bằng CSS và tắt khi người dùng chọn giảm chuyển động.
+- Mọi hình đều là hàm thuần của DTO (`treeGeometry`, `tree-text`), kiểm bằng spec riêng.

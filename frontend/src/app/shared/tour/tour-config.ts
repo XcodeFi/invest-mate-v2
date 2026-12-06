@@ -146,6 +146,34 @@ export const TOURS: Record<string, TourDef> = {
       }
     ]
   },
+  'investment-tree': {
+    route: 'investment-tree',
+    page: 'features/investment-tree/investment-tree.component.ts',
+    readyAnchor: A.investmentTree.scene,
+    title: 'Cây đầu tư',
+    steps: [
+      {
+        anchor: A.investmentTree.scene,
+        title: 'Cây của bạn',
+        body: 'Thân to theo lợi suất 12 tháng đã loại nạp/rút, cành rủ khi tháng này âm, lá đổi màu theo điểm kỷ luật, rễ theo bài học và review. Dòng chữ dưới tranh luôn in số thật; tranh không che được khoản lỗ nào.'
+      },
+      {
+        anchor: A.investmentTree.panels,
+        title: 'Các khối giải thích',
+        body: 'Mỗi khối (thân, rễ, cành, lá, thời tiết) in con số chính xác điều khiển một phần của cây và nói một câu điều gì quyết định nó. Muốn biết vì sao cây trông như vậy thì đọc ở đây.'
+      },
+      {
+        anchor: A.investmentTree.fruit,
+        title: 'Quả theo tháng, quý, năm',
+        body: 'Trái ngọt là lệnh bán đã chốt lãi, trái rụng là lệnh bán đã chốt lỗ (đã trừ phí và thuế). Đổi kỳ ở các nút Tháng, Quý, Năm thì số và tranh đổi cùng lúc. Trái xanh là vị thế đang lãi nhưng chưa chốt.'
+      },
+      {
+        anchor: A.investmentTree.suggestion,
+        title: 'Một việc tiếp theo',
+        body: 'Chỉ một gợi ý, theo thứ tự cố định: cắt lỗ đang bị vượt, nhận xét lệnh đã đóng, review kế hoạch quá hạn, thói quen hôm nay, bài học tiếp theo. Đây không phải khuyến nghị mua bán.'
+      }
+    ]
+  },
   'daily-routine': {
     route: 'daily-routine',
     page: 'features/daily-routine/daily-routine.component.ts',
