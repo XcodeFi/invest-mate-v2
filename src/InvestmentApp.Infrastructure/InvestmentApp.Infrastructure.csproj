@@ -31,6 +31,8 @@
     <EmbeddedResource Include="Seed\Data\strategy_templates.json" />
     <EmbeddedResource Include="Seed\Data\risk_profile_templates.json" />
     <EmbeddedResource Include="Seed\Data\routine_templates.json" />
+    <!-- ".vi" trong tên tệp bị MSBuild hiểu là mã văn hoá (tài nguyên vệ tinh); WithCulture=false giữ nó trong assembly chính. -->
+    <EmbeddedResource Include="Lessons\lessons.vi.json" WithCulture="false" />
   </ItemGroup>
 
 </Project>

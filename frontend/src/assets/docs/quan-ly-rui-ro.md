@@ -111,7 +111,7 @@ Widget ở vị trí đầu Trang chủ gộp mọi việc cần quyết trong n
 
 Hai điều nên biết:
 
-- **"Thiếu stop-loss" là loại thẻ đáng xử lý trước tiên.** Vị thế không có stop-loss là vị thế có mức lỗ không giới hạn. Trước đây các vị thế này không xuất hiện ở đâu cả, nên hàng đợi rỗng dễ bị hiểu nhầm thành "danh mục an toàn".
+- **"Thiếu stop-loss" là tình trạng nền, ở mức Lưu ý.** Thẻ này nằm dưới các thẻ Khẩn cấp (như stop-loss đã bị thủng), và khi cùng một mã có thẻ khác cùng mức thì thẻ khác được hiện thay. Nhưng vị thế không có stop-loss là vị thế có mức lỗ không giới hạn, nên đừng bỏ qua. Trước đây các vị thế này không xuất hiện ở đâu cả, nên hàng đợi rỗng dễ bị hiểu nhầm thành "danh mục an toàn".
 - **Stop-loss trong kế hoạch cũng được tính.** Không cần đặt lại ngưỡng ở trang Quản lý rủi ro: nếu mã đó có kế hoạch (Sẵn sàng / Đang chờ / Đã thực hiện) với ô Stop-Loss đã điền, hệ thống lấy luôn ngưỡng đó. Thẻ "Thiếu stop-loss" chỉ nổi khi **không có ngưỡng ở bất kỳ đâu**. Trên trang Quản lý rủi ro, ngưỡng lấy từ kế hoạch có nhãn **KH** cạnh con số.
 - **Dời stop-loss theo từng giai đoạn.** Một kế hoạch là cả chiến dịch, không phải một lệnh — pyramid xong thì dời SL cả cụm lên, chốt 50% thì dời SL phần còn lại. Nút **"Dời SL"** có ở ba nơi: hàng kế hoạch (cạnh "Đóng chiến dịch"), thẻ stop-loss trên Trang chủ, và dòng vị thế ở trang Quản lý rủi ro. Kế hoạch **Đã thực hiện** vẫn dời được — nó nghĩa là "đang giữ vị thế", chỉ khi bấm "Đóng chiến dịch" mới thật sự đóng.
   - Siết SL (kéo lên gần giá hơn với vị thế mua): làm tự do, ghi lý do tuỳ ý.

@@ -12,5 +12,28 @@ export const TOUR_ANCHORS = {
     sizing: 'trade-plan-sizing',
     metrics: 'trade-plan-metrics',
     checklist: 'trade-plan-checklist'
+  },
+  riskDashboard: {
+    portfolioSelect: 'risk-dashboard-portfolio-select',
+    health: 'risk-dashboard-health',
+    stopLoss: 'risk-dashboard-stop-loss',
+    budget: 'risk-dashboard-budget',
+    stress: 'risk-dashboard-stress',
+    profileSetup: 'risk-dashboard-profile-setup'
+  },
+  screener: {
+    criteria: 'screener-criteria',
+    preset: 'screener-preset',
+    market: 'screener-market',
+    results: 'screener-results',
+    excluded: 'screener-excluded',
+    lookup: 'screener-lookup'
+  },
+  dailyRoutine: {
+    templates: 'daily-routine-templates',
+    streak: 'daily-routine-streak',
+    checklist: 'daily-routine-checklist',
+    progress: 'daily-routine-progress',
+    history: 'daily-routine-history'
   }
 } as const;

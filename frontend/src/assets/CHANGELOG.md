@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.145.0] — 2026-12-06 · VN-Index: so sánh mã với thị trường (backend)
+## [v2.150.0] — 2026-12-06 · VN-Index: so sánh mã với thị trường (backend)
 
 ### Thêm mới
 
@@ -11,6 +11,59 @@
 ### Sửa lỗi
 
 - Nến VN-Index từ nguồn là điểm nhân 1000: lịch sử giá và chuỗi chỉ báo của VNINDEX trả 1.653.900 thay vì 1653,9. Nay mọi đường dùng chung một quy tắc chia; lệch hệ số thì không có dữ liệu thay vì in mức sai.
+
+---
+
+## [v2.148.0] — 2026-12-06 · Nút Hướng dẫn cho Quản lý rủi ro, Sàng lọc và Nhiệm vụ hàng ngày
+
+### Thêm mới
+
+- Sửa lời tour cho đúng ứng dụng: Sức khỏe rủi ro (ngưỡng cố định, không phải giới hạn tự đặt), Trạng thái cắt lỗ, Ngân sách rủi ro hôm nay (dừng chỉ khi Tạm khóa), nút **Lọc** và hành động trên kết quả sàng lọc; đầu trang Quản lý rủi ro tự xuống dòng ở màn hình 400px.
+- Nút đổi nhãn thành **Hướng dẫn trang này** (liên kết ❓ Hướng dẫn trên thanh đầu vẫn mở trang trợ giúp đầy đủ) và không còn xuống dòng ở màn hình 400px.
+- Nút **Hướng dẫn** ở đầu ba trang nữa: **Quản lý rủi ro** (6 bước), **Sàng lọc cổ phiếu** (6 bước, nhắc kết quả không phải khuyến nghị và giới thiệu chế độ Thị trường giảm) và **Nhiệm vụ hàng ngày** (5 bước). Bước nào chưa hiện trên trang (ví dụ chưa có dữ liệu) được bỏ qua.
+
+### Sửa lỗi
+
+- Bấm **Hướng dẫn trang này** ở trang Sàng lọc khi có hàng trăm mã làm treo tab: khối "Mã bị loại theo lý do" tự dựng lại các dòng sau mỗi lượt kiểm tra thay đổi, còn hướng dẫn trang quan sát thay đổi DOM nên hai bên đuổi nhau mãi. Nay các dòng được dựng một lần cho mỗi kết quả và hướng dẫn trang chạy ngoài zone của Angular.
+
+---
+
+## [v2.147.0] — 2026-12-06 · Trợ lý AI tính phí lưu ký, phí chuyển nhượng và đọc hiệu suất hộ gia đình, lãi suất ngân hàng
+
+### Thêm mới
+
+- **4 công cụ MCP chỉ đọc**: `calculate_custody_fees`, `calculate_transfer_fees`, `get_household_performance`, `get_bank_rates`, dùng đúng phép tính của các màn hình web; hiệu suất hộ gia đình chỉ gộp danh mục của chính bạn.
+
+### Lưu ý
+
+- Bảng phí tham chiếu (văn bản tĩnh) và danh sách mẫu kế hoạch không có công cụ: phí đã tính bằng các công cụ calculate_*, mẫu kế hoạch chỉ soạn trên giao diện.
+
+---
+
+## [v2.146.0] — 2026-12-06 · Trợ lý AI đọc thêm tiện ích: thị trường, hồ sơ, routine, tài chính cá nhân, tiền tệ, stress test
+
+### Thêm mới
+
+- **16 công cụ MCP chỉ đọc** dùng đúng truy vấn của các màn hình web: `get_batch_prices`, `get_market_index`, `get_stock_detail`, `get_trading_history_summary`, `get_top_fluctuation`, `get_market_events`, `list_dossiers_needing_review`, `get_suggested_invalidation_rules`, `get_routine_history`, `list_routine_templates`, `get_suggested_routine_template`, `get_financial_profile`, `get_gold_prices`, `get_exchange_rates`, `convert_currency`, `get_stress_test`.
+- Dữ liệu cá nhân chỉ của chính bạn; stress test từ chối danh mục không phải của bạn. Lịch sử routine tối đa 365 ngày, nhiều mã một lần tối đa 50 mã.
+
+### Lưu ý
+
+- Tính phí, hiệu suất cả hộ gia đình, lãi suất ngân hàng và mẫu kế hoạch chưa có công cụ (đợt R3b).
+
+---
+
+## [v2.145.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
+
+### Thêm mới
+
+- **10 bài học** về khái niệm đầu tư (R và 1R, cắt lỗ đặt ở đâu, cỡ vị thế theo rủi ro, kỳ vọng EV, Kelly và một phần Kelly, kịch bản kết quả) và cách dùng ứng dụng (kế hoạch giao dịch, trang rủi ro, sàng lọc cổ phiếu, nhiệm vụ ngày), mỗi bài có câu hỏi kèm lời giải. Mọi con số và công thức khớp với cách ứng dụng tính.
+- **Tiến độ lưu theo tài khoản** (`GET /api/v1/lessons`, `POST /api/v1/lessons/{id}/complete`) và **chuỗi ngày học** (ngày lịch Việt Nam liên tiếp có ít nhất một bài xong). Không có lời nhắc.
+- **MCP `get_learning_progress`** (chỉ đọc): đã xong/tổng theo chủ đề, chuỗi ngày, bài tiếp theo.
+
+### Lưu ý
+
+- Chưa có giao diện học trong ứng dụng: mục "Bài học" ở trang Trợ giúp là bản sau.
 
 ---
 

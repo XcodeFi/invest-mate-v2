@@ -32,20 +32,24 @@ interface StrategyScore {
   totalTrades: number;
 }
 
+import { TOUR_ANCHORS } from '../../shared/tour/tour-anchors';
+import { TourButtonComponent } from '../../shared/tour/tour-button.component';
+
 @Component({
   selector: 'app-risk-dashboard',
   standalone: true,
-  imports: [SymbolLinkDirective, CommonModule, FormsModule, RouterModule, VndCurrencyPipe, AiChatPanelComponent],
+  imports: [TourButtonComponent, SymbolLinkDirective, CommonModule, FormsModule, RouterModule, VndCurrencyPipe, AiChatPanelComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
-      <div class="flex justify-between items-center mb-6">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Quản lý Rủi ro</h1>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <app-tour-button tourId="risk-dashboard"></app-tour-button>
           <button *ngIf="selectedPortfolioId" (click)="showAiPanel = true"
             class="bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg px-3 py-2 transition-colors flex items-center gap-1">
             🤖 AI Phân tích Rủi ro
           </button>
-          <select [(ngModel)]="selectedPortfolioId" (ngModelChange)="loadDashboard()"
+          <select [attr.data-tour]="TOUR_ANCHORS.riskDashboard.portfolioSelect" [(ngModel)]="selectedPortfolioId" (ngModelChange)="loadDashboard()"
             class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
             <option value="">-- Chọn danh mục --</option>
             <option *ngFor="let p of portfolios" [value]="p.id">{{ p.name }}</option>
@@ -89,7 +93,7 @@ interface StrategyScore {
         </div>
 
         <!-- Risk Health Bar -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.health" class="bg-white rounded-lg shadow p-6 mb-6">
           <div class="flex justify-between items-center mb-3">
             <h2 class="text-lg font-semibold">Sức khỏe rủi ro</h2>
             <span class="px-3 py-1 rounded-full text-sm font-bold"
@@ -281,7 +285,7 @@ interface StrategyScore {
           </div>
 
           <!-- Stop-Loss Status -->
-          <div class="bg-white rounded-lg shadow p-6">
+          <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.stopLoss" class="bg-white rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold mb-4">Trạng thái cắt lỗ</h2>
             <div class="grid grid-cols-3 gap-4 mb-4">
               <div class="text-center bg-blue-50 rounded-lg p-3">
@@ -357,7 +361,7 @@ interface StrategyScore {
 
         <!-- Risk Budget -->
         @if (riskBudget) {
-        <div class="bg-white rounded-xl shadow-sm border p-6 mb-6" [class.border-red-300]="riskBudget.isLocked" [class.border-gray-200]="!riskBudget.isLocked">
+        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.budget" class="bg-white rounded-xl shadow-sm border p-6 mb-6" [class.border-red-300]="riskBudget.isLocked" [class.border-gray-200]="!riskBudget.isLocked">
           <h3 class="text-lg font-semibold text-gray-900 mb-4">Ngân sách rủi ro hôm nay</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="text-center">
@@ -386,7 +390,7 @@ interface StrategyScore {
         }
 
         <!-- Stress Test / What-If -->
-        <div class="bg-white rounded-lg shadow p-6 mt-6">
+        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.stress" class="bg-white rounded-lg shadow p-6 mt-6">
           <h2 class="text-lg font-semibold mb-4">Stress Test — Mô phỏng kịch bản</h2>
           <p class="text-sm text-gray-500 mb-4">Ước tính ảnh hưởng lên danh mục nếu VNINDEX biến động mạnh (dựa trên beta ước tính)</p>
 
@@ -460,7 +464,7 @@ interface StrategyScore {
         </div>
 
         <!-- Risk Profile Setup -->
-        <div class="bg-white rounded-lg shadow p-6 mt-6">
+        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.profileSetup" class="bg-white rounded-lg shadow p-6 mt-6">
           <h2 class="text-lg font-semibold mb-4">Thiết lập hồ sơ rủi ro</h2>
           <p class="text-sm text-gray-500 mb-4">Đặt quy tắc quản lý rủi ro cứng — Kế hoạch giao dịch sẽ cảnh báo khi vi phạm</p>
 
@@ -535,6 +539,8 @@ interface StrategyScore {
   `
 })
 export class RiskDashboardComponent implements OnInit {
+  /** Mỏ neo tour hướng dẫn: mẫu gắn qua [attr.data-tour], tour-config.spec kiểm đủ. */
+  readonly TOUR_ANCHORS = TOUR_ANCHORS;
   portfolios: PortfolioSummary[] = [];
   selectedPortfolioId = '';
   showAiPanel = false;
