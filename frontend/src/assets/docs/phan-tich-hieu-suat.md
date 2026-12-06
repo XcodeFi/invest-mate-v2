@@ -25,8 +25,12 @@
 ### Tab Equity Curve
 
 Biểu đồ tăng trưởng vốn theo thời gian:
-- Line chart giá trị danh mục theo ngày
-- Bảng daily return và cumulative return
+- Line chart giá trị danh mục theo ngày (đường gấp khúc thật, không làm mượt)
+- Trỏ chuột (hoặc chạm) vào một điểm để xem đủ số liệu của snapshot đó: giá trị, tiền mặt, đầu tư, lãi/lỗ chưa thực hiện, lợi suất ngày, lợi suất tích luỹ
+- **Bấm vào một điểm** để mở snapshot của ngày đó ở trang Lịch sử snapshot (Tra cứu ngày)
+- Bảng bên dưới có thêm cột Tiền mặt, Đầu tư, Lãi/lỗ chưa thực hiện
+- Lợi suất ngày chưa loại trừ nạp/rút: ngày bạn nạp tiền, giá trị tăng nhưng đó không phải lãi
+- Thẻ **Tổng lợi nhuận** ở đầu trang tính cho **tất cả danh mục**, còn biểu đồ chỉ của danh mục đang chọn
 - Filter: 30D / 90D / 1Y / All
 
 ### Tab Monthly Returns
@@ -87,8 +91,9 @@ Theo dõi tăng trưởng kép trên Dashboard:
 
 ## Snapshots (`/snapshots`)
 
-Ảnh chụp danh mục hàng ngày:
+Ảnh chụp danh mục hàng ngày, dùng để "quay ngược thời gian":
 
-- Ghi lại giá trị, vị thế, P&L tại mỗi thời điểm
-- So sánh 2 snapshot → xem thay đổi
+- **Tra cứu ngày**: xem giá trị, tiền mặt, vị thế, tỷ trọng và P&L của một ngày
+- **So sánh**: đặt hai ngày cạnh nhau → xem thay đổi giá trị và chênh lệch lợi suất
+- Diễn biến theo thời gian (biểu đồ + bảng) nằm ở **Phân tích → Equity Curve**; trang này có liên kết sang đó, và bấm một điểm trên biểu đồ sẽ quay lại đây ở đúng ngày đó
 - Dữ liệu snapshot phục vụ equity curve và analytics
