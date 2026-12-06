@@ -862,6 +862,9 @@ export class RiskDashboardComponent implements OnInit {
       ...this.riskProfileForm,
       maxDailyTrades: this.riskProfileForm.maxDailyTrades ?? undefined,
       dailyLossLimitPercent: this.riskProfileForm.dailyLossLimitPercent ?? undefined,
+      // Form luôn nạp giá trị hiện có, nên ô trống = người dùng muốn "không giới hạn".
+      clearMaxDailyTrades: this.riskProfileForm.maxDailyTrades == null || undefined,
+      clearDailyLossLimit: this.riskProfileForm.dailyLossLimitPercent == null || undefined,
     }).subscribe({
       next: () => {
         this.savingProfile = false;

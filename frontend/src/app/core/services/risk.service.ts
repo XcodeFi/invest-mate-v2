@@ -28,6 +28,9 @@ export interface SetRiskProfileRequest {
   maxPortfolioRiskPercent?: number;
   maxDailyTrades?: number;
   dailyLossLimitPercent?: number;
+  /** true = bỏ giới hạn (về "không giới hạn"); không gửi kèm giá trị tương ứng. */
+  clearMaxDailyTrades?: boolean;
+  clearDailyLossLimit?: boolean;
 }
 
 // Stress Test

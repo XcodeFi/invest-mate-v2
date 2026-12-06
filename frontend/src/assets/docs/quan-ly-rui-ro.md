@@ -17,6 +17,8 @@ Thiết lập giới hạn rủi ro cá nhân:
 
 Hệ thống sẽ cảnh báo khi bạn vi phạm các giới hạn này.
 
+**Số lệnh tối đa/ngày** và **Giới hạn lỗ/ngày (%)** là hai giới hạn tuỳ chọn trong Risk Dashboard → hồ sơ rủi ro. Để trống rồi lưu nghĩa là **không giới hạn** (kể cả khi trước đó đã đặt một giá trị).
+
 ---
 
 ## Risk Dashboard (`/risk-dashboard`)

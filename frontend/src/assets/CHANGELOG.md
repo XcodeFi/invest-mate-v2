@@ -2,6 +2,13 @@
 
 ---
 
+## [v2.159.2] — 2026-12-06 · Bỏ được giới hạn số lệnh/ngày và lỗ/ngày của hồ sơ rủi ro
+
+### Sửa lỗi
+
+- Hồ sơ rủi ro: đã đặt "Số lệnh tối đa/ngày" hoặc "Giới hạn lỗ/ngày" thì xóa trống rồi lưu không có tác dụng (ô trống bị hiểu là giữ nguyên). Nay ô trống khi lưu nghĩa là **không giới hạn**: form gửi cờ xóa `ClearMaxDailyTrades` / `ClearDailyLossLimit`; server từ chối nếu gửi giá trị cùng cờ xóa của nó (ADR-0033). Client cũ không gửi cờ vẫn chạy như trước.
+---
+
 ## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
 
 ### Thay đổi

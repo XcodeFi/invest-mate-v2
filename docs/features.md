@@ -1259,7 +1259,7 @@ Mỗi node gồm:
 
 **Backend:**
 
-- RiskProfile mở rộng: `MaxDailyTrades`, `DailyLossLimitPercent`
+- RiskProfile mở rộng: `MaxDailyTrades`, `DailyLossLimitPercent`; bỏ giới hạn bằng cờ `ClearMaxDailyTrades` / `ClearDailyLossLimit` (ADR-0033)
 - `CheckRiskBudgetAsync` — đếm trades hôm nay, tính daily P&L
 - Endpoint: `GET /api/v1/risk/portfolio/{id}/budget`
 - `ITradeRepository.GetByPortfolioIdAndDateRangeAsync` — filter trades theo ngày

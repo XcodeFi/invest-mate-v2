@@ -61,4 +61,36 @@ public class RiskProfileExtendedTests
         profile.DefaultRiskRewardRatio.Should().Be(2.0m);
         profile.MaxDailyTrades.Should().Be(8);
     }
+
+    [Fact]
+    public void Update_ClearFlags_NullTheLimits()
+    {
+        var profile = new RiskProfile("port-1", "user-1", maxDailyTrades: 5, dailyLossLimitPercent: 3m);
+
+        profile.Update(clearMaxDailyTrades: true, clearDailyLossLimit: true);
+
+        profile.MaxDailyTrades.Should().BeNull();
+        profile.DailyLossLimitPercent.Should().BeNull();
+    }
+
+    [Fact]
+    public void Update_ClearFlagWinsOverValue()
+    {
+        var profile = new RiskProfile("port-1", "user-1", maxDailyTrades: 5);
+
+        profile.Update(maxDailyTrades: 9, clearMaxDailyTrades: true);
+
+        profile.MaxDailyTrades.Should().BeNull();
+    }
+
+    [Fact]
+    public void Update_NoFlag_KeepsLimitsWhenOmitted()
+    {
+        var profile = new RiskProfile("port-1", "user-1", maxDailyTrades: 5, dailyLossLimitPercent: 3m);
+
+        profile.Update(maxPositionSizePercent: 10m);
+
+        profile.MaxDailyTrades.Should().Be(5);
+        profile.DailyLossLimitPercent.Should().Be(3m);
+    }
 }

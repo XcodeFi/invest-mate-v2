@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FluentValidation;
 using MediatR;
 using InvestmentApp.Application.Interfaces;
 using InvestmentApp.Domain.Entities;
@@ -18,6 +19,23 @@ public class SetRiskProfileCommand : IRequest<string>
     public decimal? MaxPortfolioRiskPercent { get; set; }
     public int? MaxDailyTrades { get; set; }
     public decimal? DailyLossLimitPercent { get; set; }
+    /// <summary>true = bỏ giới hạn số lệnh/ngày (về "không giới hạn"). Không đi cùng <see cref="MaxDailyTrades"/>.</summary>
+    public bool ClearMaxDailyTrades { get; set; }
+    /// <summary>true = bỏ giới hạn lỗ/ngày. Không đi cùng <see cref="DailyLossLimitPercent"/>.</summary>
+    public bool ClearDailyLossLimit { get; set; }
+}
+
+public class SetRiskProfileCommandValidator : AbstractValidator<SetRiskProfileCommand>
+{
+    public SetRiskProfileCommandValidator()
+    {
+        RuleFor(x => x.ClearMaxDailyTrades)
+            .Must((c, clear) => !(clear && c.MaxDailyTrades.HasValue))
+            .WithMessage("Không thể vừa đặt số lệnh tối đa/ngày vừa yêu cầu bỏ giới hạn.");
+        RuleFor(x => x.ClearDailyLossLimit)
+            .Must((c, clear) => !(clear && c.DailyLossLimitPercent.HasValue))
+            .WithMessage("Không thể vừa đặt giới hạn lỗ/ngày vừa yêu cầu bỏ giới hạn.");
+    }
 }
 
 public class SetRiskProfileCommandHandler : IRequestHandler<SetRiskProfileCommand, string>
@@ -50,7 +68,9 @@ public class SetRiskProfileCommandHandler : IRequestHandler<SetRiskProfileComman
                 request.DefaultRiskRewardRatio,
                 request.MaxPortfolioRiskPercent,
                 request.MaxDailyTrades,
-                request.DailyLossLimitPercent);
+                request.DailyLossLimitPercent,
+                request.ClearMaxDailyTrades,
+                request.ClearDailyLossLimit);
             await _riskProfileRepository.UpsertAsync(existing, cancellationToken);
             return existing.Id;
         }

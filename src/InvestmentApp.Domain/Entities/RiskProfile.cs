@@ -52,15 +52,20 @@ public class RiskProfile : AggregateRoot
         decimal? defaultRiskRewardRatio = null,
         decimal? maxPortfolioRiskPercent = null,
         int? maxDailyTrades = null,
-        decimal? dailyLossLimitPercent = null)
+        decimal? dailyLossLimitPercent = null,
+        bool clearMaxDailyTrades = false,
+        bool clearDailyLossLimit = false)
     {
         if (maxPositionSizePercent.HasValue) MaxPositionSizePercent = maxPositionSizePercent.Value;
         if (maxSectorExposurePercent.HasValue) MaxSectorExposurePercent = maxSectorExposurePercent.Value;
         if (maxDrawdownAlertPercent.HasValue) MaxDrawdownAlertPercent = maxDrawdownAlertPercent.Value;
         if (defaultRiskRewardRatio.HasValue) DefaultRiskRewardRatio = defaultRiskRewardRatio.Value;
         if (maxPortfolioRiskPercent.HasValue) MaxPortfolioRiskPercent = maxPortfolioRiskPercent.Value;
-        if (maxDailyTrades.HasValue) MaxDailyTrades = maxDailyTrades.Value;
-        if (dailyLossLimitPercent.HasValue) DailyLossLimitPercent = dailyLossLimitPercent.Value;
+        // Cờ xóa thắng giá trị: null = "không giới hạn", không phân biệt được với "giữ nguyên" nếu thiếu cờ.
+        if (clearMaxDailyTrades) MaxDailyTrades = null;
+        else if (maxDailyTrades.HasValue) MaxDailyTrades = maxDailyTrades.Value;
+        if (clearDailyLossLimit) DailyLossLimitPercent = null;
+        else if (dailyLossLimitPercent.HasValue) DailyLossLimitPercent = dailyLossLimitPercent.Value;
         UpdatedAt = DateTime.UtcNow;
         IncrementVersion();
     }
