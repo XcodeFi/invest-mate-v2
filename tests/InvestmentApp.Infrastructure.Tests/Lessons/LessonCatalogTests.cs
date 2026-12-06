@@ -159,7 +159,13 @@ public class LessonCatalogTests
     {
         // "n/a" là của ô thông báo ngành ở trang Kế hoạch (trade-plan.component.ts sectorPercentText), không phải một cột của Risk Dashboard.
         AllText("doc-trang-rui-ro").Should().NotContain("n/a");
-        AllText("tao-ke-hoach-giao-dich").Should().Contain("n/a").And.Contain("ngành");
+        var plan = AllText("tao-ke-hoach-giao-dich");
+        plan.Should().Contain("n/a").And.Contain("ngành");
+        // RiskCalculationService.cs:434-443: mã chưa biết ngành thì ô thông báo KHÔNG hiện (trade-plan.component.ts:1748); "n/a" chỉ khi đã biết ngành nhưng tổng giá trị danh mục ≤ 0.
+        plan.Should().Contain("tổng giá trị danh mục chưa dương");
+        plan.Should().NotContain("thiếu thông tin ngành");
+        plan.Should().NotContain("chưa có thông tin ngành");
+        AllText("doc-trang-rui-ro").Should().Contain("trên 15% là **Drawdown cao**");
     }
 
     [Fact]
@@ -179,7 +185,7 @@ public class LessonCatalogTests
         text.Should().NotMatchRegex("các bước \"Trong phiên\" là tuỳ chọn");
         text.Should().Contain("DCA");
         text.Should().Contain("lần đầu").And.Contain("Onboarding");
-        text.Should().Contain("VN-Index").And.Contain("3%").And.Contain("Crisis");
+        text.Should().Contain("VN-Index giảm từ 3%").And.Contain("Crisis");
     }
 
     [Fact]
