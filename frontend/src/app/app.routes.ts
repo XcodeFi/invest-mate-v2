@@ -204,6 +204,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/help/help.component').then(m => m.HelpComponent)
   },
   {
+    path: 'help/lessons/:lessonId',
+    loadComponent: () => import('./features/help/lesson-player.component').then(m => m.LessonPlayerComponent)
+  },
+  {
     path: 'changelog',
     loadComponent: () => import('./features/changelog/changelog.component').then(m => m.ChangelogComponent),
     canActivate: [AdminGuard]

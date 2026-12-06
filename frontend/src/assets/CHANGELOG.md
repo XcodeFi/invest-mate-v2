@@ -2,6 +2,21 @@
 
 ---
 
+## [v2.150.0] — 2026-12-06 · Bài học: giao diện học trong trang Hướng dẫn
+
+### Thêm mới
+
+- Mục **Bài học** ở đầu trang **Hướng dẫn**: số bài đã xong, chuỗi ngày học, nút **Học tiếp** và danh sách bài; mỗi thẻ chủ đề ghi tiến độ bài học của chủ đề đó.
+- **Trình phát bài** (`/help/lessons/…`): từng bước một màn hình (đọc, câu hỏi, thử trên trang thật), chọn sai có lời giải và được chọn lại, màn **Đã xong** kèm chuỗi ngày và bài tiếp theo. Có chế độ tối và vừa màn hình điện thoại.
+- Bước **Thử trên trang thật**: chuyển tới trang rồi mở hướng dẫn của trang đó (nếu trang có); không bắt buộc.
+
+### Lưu ý
+
+- **Làm thử** đợi dữ liệu trang tải xong (mỏ neo "sẵn sàng" của từng trang, tối đa 8 giây) rồi mới mở tour, nên tour không bị cụt ở trang tải dữ liệu chậm. Trang Quản lý rủi ro chưa chọn danh mục sẽ đợi hết 8 giây rồi mở tour với số bước đang hiện.
+- Lỗi khi lưu tiến độ thì báo và cho lưu lại, không báo "Đã xong" giả. Không có lời nhắc học.
+
+---
+
 ## [v2.149.0] — 2026-12-06 · VN-Index: so sánh mã với thị trường (backend)
 
 ### Thêm mới

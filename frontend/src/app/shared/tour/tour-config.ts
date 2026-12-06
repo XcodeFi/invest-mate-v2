@@ -13,6 +13,11 @@ export interface TourDef {
   /** Tệp mã nguồn của component trang, tính từ src/app: spec kiểm mỏ neo được gắn ở đó. */
   page: string;
   title: string;
+  /**
+   * Mỏ neo chỉ hiện SAU khi dữ liệu trang tải xong (một trong các bước của tour). Có thì "Làm thử" đợi nó hiện rồi mới
+   * mở tour, vì trang tải chậm hiện mỏ neo đầu trước phần còn lại vài giây và tour mở sớm bị cụt. Không có = mọi mỏ neo hiện ngay.
+   */
+  readyAnchor?: string;
   steps: TourStep[];
 }
 
@@ -68,6 +73,7 @@ export const TOURS: Record<string, TourDef> = {
   'risk-dashboard': {
     route: 'risk-dashboard',
     page: 'features/risk-dashboard/risk-dashboard.component.ts',
+    readyAnchor: A.riskDashboard.health,
     title: 'Quản lý rủi ro',
     steps: [
       {
@@ -105,6 +111,7 @@ export const TOURS: Record<string, TourDef> = {
   screener: {
     route: 'screener',
     page: 'features/screener/screener.component.ts',
+    readyAnchor: A.screener.results,
     title: 'Sàng lọc cổ phiếu',
     steps: [
       {
@@ -142,6 +149,7 @@ export const TOURS: Record<string, TourDef> = {
   'daily-routine': {
     route: 'daily-routine',
     page: 'features/daily-routine/daily-routine.component.ts',
+    readyAnchor: A.dailyRoutine.history,
     title: 'Nhiệm vụ hàng ngày',
     steps: [
       {
