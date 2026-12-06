@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { InvestmentTreeService } from '../../../core/services/investment-tree.service';
+import { makeTreeDto } from '../../../shared/investment-tree/tree-test-data';
 import { MoodService, TodayMoodDto } from '../../../core/services/mood.service';
 import { TradeService } from '../../../core/services/trade.service';
 import { PatienceHeroComponent } from './patience-hero.component';
@@ -9,6 +11,7 @@ import { QUOTES } from './patience-quotes';
 describe('PatienceHeroComponent', () => {
   let moodService: jasmine.SpyObj<MoodService>;
   let tradeService: jasmine.SpyObj<TradeService>;
+  let treeService: jasmine.SpyObj<InvestmentTreeService>;
 
   function build(
     activity: { lastTradeDate: string | null; daysSince: number | null },
@@ -24,6 +27,8 @@ describe('PatienceHeroComponent', () => {
   beforeEach(async () => {
     moodService = jasmine.createSpyObj('MoodService', ['getToday', 'setMood', 'markOverride']);
     tradeService = jasmine.createSpyObj('TradeService', ['getLastActivity']);
+    treeService = jasmine.createSpyObj('InvestmentTreeService', ['getTree']);
+    treeService.getTree.and.returnValue(of(makeTreeDto()));
     moodService.setMood.and.returnValue(of(void 0));
     moodService.markOverride.and.returnValue(of(void 0));
 
@@ -33,6 +38,7 @@ describe('PatienceHeroComponent', () => {
         provideRouter([]),
         { provide: MoodService, useValue: moodService },
         { provide: TradeService, useValue: tradeService },
+        { provide: InvestmentTreeService, useValue: treeService },
       ],
     }).compileComponents();
   });
@@ -209,6 +215,67 @@ describe('PatienceHeroComponent', () => {
       fixture.componentInstance.choose('Fomo');
 
       expect(emitted[emitted.length - 1]).toEqual({ mood: 'Fomo', overrode: false });
+    });
+  });
+
+  describe('cây đầu tư', () => {
+    const idle = { lastTradeDate: null, daysSince: 3 };
+    const calmToday: TodayMoodDto = { mood: 'Calm', overrode: false };
+    const text = (f: ComponentFixture<PatienceHeroComponent>, test: string) =>
+      (f.nativeElement.querySelector(`[data-test="${test}"]`) as HTMLElement | null)?.textContent?.trim() ?? null;
+
+    it('thay cảnh câu cá bằng cây, bấm vào tranh sang trang Cây đầu tư', () => {
+      const f = build(idle, calmToday);
+      const link = f.nativeElement.querySelector('[data-test="tree-link"]') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('/investment-tree');
+      expect(link.querySelector('app-tree-scene')).not.toBeNull();
+      expect(f.nativeElement.querySelector('app-fishing-scene')).toBeNull();
+    });
+
+    it('in dòng trạng thái thật và một gợi ý có đường dẫn', () => {
+      treeService.getTree.and.returnValue(of(makeTreeDto({
+        twr12m: 12.5, mtdReturn: -8, vnIndexMtd: -10,
+        suggestion: { code: 'routine', text: 'Hoàn thành thói quen hôm nay', route: '/daily-routine' }
+      })));
+      const f = build(idle, calmToday);
+      expect(text(f, 'tree-status')).toBe('12 tháng +12,5% · Tháng này −8,0% (VN-Index −10,0%)');
+      const a = f.nativeElement.querySelector('a[data-test="tree-suggestion"]') as HTMLAnchorElement;
+      expect(a.getAttribute('href')).toBe('/daily-routine');
+      expect(a.textContent).toContain('Hoàn thành thói quen hôm nay');
+    });
+
+    it('gợi ý không có đường dẫn thì là chữ, không phải liên kết', () => {
+      const f = build(idle, calmToday);
+      expect(f.nativeElement.querySelector('a[data-test="tree-suggestion"]')).toBeNull();
+      expect(text(f, 'tree-suggestion')).toContain('Cây đang ổn');
+    });
+
+    it('cắt lỗ bị bỏ qua: nêu mã, không có dòng thời tiết', () => {
+      treeService.getTree.and.returnValue(of(makeTreeDto({ breachedSymbols: ['HPG'], weather: 'sunny', weatherTextSuppressed: true })));
+      const f = build(idle, calmToday);
+      expect(text(f, 'tree-status')).toContain('Cắt lỗ bị bỏ qua: HPG');
+      expect(text(f, 'tree-weather')).toBeNull();
+    });
+
+    it('dữ liệu cũ hiện huy hiệu có ngày', () => {
+      treeService.getTree.and.returnValue(of(makeTreeDto({ isStale: true, latestSnapshotDate: '2026-11-30T00:00:00Z' })));
+      expect(text(build(idle, calmToday), 'tree-stale')).toBe('Dữ liệu cũ (30/11)');
+    });
+
+    it('lấy cây lỗi: câu châm ngôn, tâm trạng, số ngày vẫn hiện; khu cây chỉ có một dòng báo', () => {
+      treeService.getTree.and.returnValue(throwError(() => new Error('boom')));
+      const f = build(idle, calmToday);
+      expect(text(f, 'patience-counter')).toContain('Đã 3 ngày chưa đặt lệnh');
+      expect(f.nativeElement.querySelector('[data-test="mood-current"]')).not.toBeNull();
+      expect(f.nativeElement.querySelector('[data-test="tree-scene"]')).toBeNull();
+      expect(text(f, 'tree-error')).toContain('Chưa tải được cây đầu tư');
+    });
+
+    it('tâm trạng có cảm xúc làm tối trời, không đổi dòng trạng thái', () => {
+      const calm = build(idle, calmToday);
+      const calmStatus = text(calm, 'tree-status');
+      const fomo = build(idle, { mood: 'Fomo', overrode: false });
+      expect(text(fomo, 'tree-status')).toBe(calmStatus);
     });
   });
 });

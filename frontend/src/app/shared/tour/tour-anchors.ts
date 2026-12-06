@@ -29,6 +29,12 @@ export const TOUR_ANCHORS = {
     excluded: 'screener-excluded',
     lookup: 'screener-lookup'
   },
+  investmentTree: {
+    scene: 'investment-tree-scene',
+    panels: 'investment-tree-panels',
+    fruit: 'investment-tree-fruit',
+    suggestion: 'investment-tree-suggestion'
+  },
   dailyRoutine: {
     templates: 'daily-routine-templates',
     streak: 'daily-routine-streak',

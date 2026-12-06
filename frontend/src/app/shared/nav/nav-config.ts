@@ -3,7 +3,7 @@
  * Nhóm theo thời điểm làm việc. Mọi trang vào được bằng URL cố định đều có một mục; trang có tham số (`:symbol`, `:id`) không nằm đây.
  *
  * Thêm route mới thì PHẢI thêm một mục vào đây (hoặc vào NAV_EXCLUDED_ROUTES kèm lý do): test `nav-config.spec.ts` đối chiếu với `app.routes.ts`.
- * Route chỉ chuyển hướng (`redirectTo`, ví dụ /position-sizing và /advanced-analytics) KHÔNG có mục: test cũng chặn điều đó.
+ * Route chỉ chuyển hướng (`redirectTo`, ví dụ /position-sizing, /advanced-analytics và /risk) KHÔNG có mục: test cũng chặn điều đó.
  */
 export interface NavItem {
   path: string;
@@ -26,6 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/dashboard', label: 'Tổng quan', icon: '📊' },
       { path: '/daily-routine', label: 'Nhiệm vụ ngày', icon: '📋' },
+      { path: '/investment-tree', label: 'Cây đầu tư', icon: '🌳' },
       { path: '/alerts', label: 'Cảnh báo', icon: '🔔' },
     ]
   },
@@ -55,8 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/pending-reviews', label: 'Chờ review', icon: '📝' },
       { path: '/campaign-analytics', label: 'Kỳ vọng & chiến dịch', icon: '🏆' },
-      { path: '/risk-dashboard', label: 'Rủi ro (bảng)', icon: '🛡️' },
-      { path: '/risk', label: 'Rủi ro chi tiết', icon: '⚠️' },
+      { path: '/risk-dashboard', label: 'Rủi ro', icon: '🛡️' },
       { path: '/mood-journal', label: 'Nhật ký tâm trạng', icon: '🎣' },
       { path: '/analytics', label: 'Phân tích', icon: '📈' },
       { path: '/journals', label: 'Nhật ký', icon: '📓' },
