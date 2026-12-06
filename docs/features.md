@@ -56,7 +56,7 @@ Flow 5 bước dẫn dắt giao dịch có kỷ luật:
 
 **Risk Alert Banner:**
 - Stop-loss proximity (≤5% → warning, ≤2% → danger)
-- Drawdown vượt ngưỡng (>10% → warning, >20% → danger)
+- Drawdown (sửa 2026-12-05 cho khớp mã; không có biểu ngữ cảnh báo drawdown riêng): Risk Dashboard thẻ sức khoẻ có ba dòng "Drawdown thấp / trung bình / cao" theo drawdown hiện tại cố định (>8% vàng, >15% đỏ; `risk-dashboard.component.ts:723-728`), còn "Drawdown hiện tại" là tên của ô giới hạn so với `maxDrawdownAlertPercent` người dùng đặt trong Hồ sơ rủi ro (`:710-713`); trang `/risk` tô đỏ drawdown TỐI ĐA (lịch sử) khi >10% (`risk.component.ts:51`); điểm sức khoẻ ở header trừ 15 khi drawdown tối đa >10% và 30 khi >20%, tính cho từng danh mục (mỗi danh mục vượt ngưỡng trừ một lần, cộng dồn; `header.component.ts:253-255`)
 - **Cảnh báo tập trung danh mục** (positionSizePercent > maxPositionSizePercent từ Risk Profile)
 
 **Market Overview Strip (v2.9):** 4 index cards (VN-INDEX, VN30, HNX, UPCOM) — giá, %, KL — dữ liệu real-time từ 24hmoney

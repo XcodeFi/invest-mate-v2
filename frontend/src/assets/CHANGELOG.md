@@ -2,6 +2,15 @@
 
 ---
 
+## [v2.144.1] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
+
+### Sửa lỗi
+
+- Tài liệu trợ giúp "Quản lý rủi ro" ghi cảnh báo drawdown ở mức trên 10% và trên 20%, nhưng thẻ sức khoẻ trên Risk Dashboard thực tế dùng **trên 8% (vàng) và trên 15% (đỏ)** theo **drawdown hiện tại**, còn mức trên 10% và trên 20% thuộc về **drawdown tối đa** (trang Rủi ro chi tiết và điểm sức khoẻ ở thanh trên). Tài liệu nay phân biệt hai loại drawdown và ghi đúng từng mức. Chỉ sửa tài liệu, ứng dụng không đổi.
+- Hai chỗ nêu chưa chính xác đã sửa: các dòng của thẻ sức khoẻ trên Risk Dashboard tên là **Drawdown thấp / trung bình / cao** ("Drawdown hiện tại" là tên ô giới hạn), và điểm sức khoẻ ở thanh trên cùng trừ **cho từng danh mục**: mỗi danh mục vượt ngưỡng trừ một lần, các lần cộng dồn.
+
+---
+
 ## [v2.144.0] — 2026-12-05 · Trợ lý AI đọc được ảnh chụp danh mục, chiến lược và back-test
 
 ### Thêm mới
