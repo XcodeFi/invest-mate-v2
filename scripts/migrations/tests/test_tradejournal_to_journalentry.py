@@ -320,6 +320,14 @@ class CliGuardTests(unittest.TestCase):
         self.assertTrue(a.apply)
 
 
+try:
+    import bson  # noqa: F401
+    HAVE_BSON = True
+except ImportError:      # bson ships with pymongo; the backup helpers need json_util
+    HAVE_BSON = False
+
+
+@unittest.skipUnless(HAVE_BSON, "needs pymongo's bson (pip install pymongo)")
 class BackupTests(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -358,6 +366,26 @@ class BackupTests(unittest.TestCase):
         j2.write_backup(f, self.plan)
         data = json.loads(f.read_text(encoding="utf-8"))
         data["mergedOriginals"][0].pop("Content")
+        f.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            j2.verify_backup(f, self.plan)
+
+    def test_backup_missing_a_merged_original_element_fails(self):
+        import json
+        f = self.dir / "b.json"
+        j2.write_backup(f, self.plan)
+        data = json.loads(f.read_text(encoding="utf-8"))
+        data["mergedOriginals"] = []
+        f.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            j2.verify_backup(f, self.plan)
+
+    def test_backup_with_a_changed_merged_original_id_fails(self):
+        import json
+        f = self.dir / "b.json"
+        j2.write_backup(f, self.plan)
+        data = json.loads(f.read_text(encoding="utf-8"))
+        data["mergedOriginals"][0]["_id"] = "changed"
         f.write_text(json.dumps(data), encoding="utf-8")
         with self.assertRaises(SystemExit):
             j2.verify_backup(f, self.plan)
@@ -429,6 +457,69 @@ class DryRunHarnessTests(unittest.TestCase):
         self.assertEqual({c[1] for c in calls}, {"find"}, calls)
         self.assertIn("personal journal text", buf.getvalue())
         self.assertNotIn("mongodb", buf.getvalue().lower())
+
+
+@unittest.skipUnless(HAVE_BSON, "needs pymongo's bson (pip install pymongo)")
+class ApplyOrderTests(unittest.TestCase):
+    def test_apply_writes_and_verifies_the_backup_before_the_first_insert(self):
+        import tempfile
+        events = []
+        existing = entry(id="e1", etype=POST_TRADE, trade_id="t1", content="Ghi tay")
+
+        class Rec:
+            def __init__(self, name, docs): self.name, self.docs = name, docs
+            def find(self, flt=None, *a, **k):
+                if flt and "$in" in (flt.get("_id") or {}):   # apply_plan's pre-check: none of the new ids exist yet
+                    return []
+                return list(self.docs)
+            def insert_many(self, docs): events.append("insert_many")
+            def replace_one(self, *a, **k): events.append("replace_one")
+            def count_documents(self, *a, **k): return 1
+
+        data = {"trade_journals": [journal(id="j1", trade="t1", reason="a"), journal(id="j2", trade="t2", review="b")],
+                "trades": [trade(), trade(id="t2")], "portfolios": [PF["pf1"]], "trade_plans": [],
+                "journal_entries": [existing]}
+        db = {n: Rec(n, d) for n, d in data.items()}
+        real_w, real_v = j2.write_backup, j2.verify_backup
+        j2.write_backup = lambda *a, **k: (events.append("write_backup"), real_w(*a, **k))[1]
+        j2.verify_backup = lambda *a, **k: (events.append("verify_backup"), real_v(*a, **k))[1]
+        try:
+            import contextlib, io
+            bk = Path(tempfile.mkdtemp()) / "backup.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                j2.main(["--env", "dev", "--apply", "--backup", str(bk)], db_factory=lambda a: db)
+        finally:
+            j2.write_backup, j2.verify_backup = real_w, real_v
+        self.assertEqual(events[:2], ["write_backup", "verify_backup"], events)
+        self.assertLess(events.index("verify_backup"), events.index("insert_many"))
+        self.assertLess(events.index("verify_backup"), events.index("replace_one"))
+
+    def test_a_failed_verification_means_no_write_at_all(self):
+        import tempfile
+        events = []
+
+        class Rec:
+            def __init__(self, docs): self.docs = docs
+            def find(self, flt=None, *a, **k):
+                if flt and "$in" in (flt.get("_id") or {}):
+                    return []
+                return list(self.docs)
+            def insert_many(self, docs): events.append("insert_many")
+            def replace_one(self, *a, **k): events.append("replace_one")
+
+        data = {"trade_journals": [journal(id="j1", review="a")], "trades": [trade()], "portfolios": [PF["pf1"]],
+                "trade_plans": [], "journal_entries": []}
+        db = {n: Rec(d) for n, d in data.items()}
+        real_v = j2.verify_backup
+        j2.verify_backup = lambda *a, **k: (_ for _ in ()).throw(SystemExit("mismatch"))
+        try:
+            import contextlib, io
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                j2.main(["--env", "dev", "--apply", "--backup", str(Path(tempfile.mkdtemp()) / "b.json")],
+                        db_factory=lambda a: db)
+        finally:
+            j2.verify_backup = real_v
+        self.assertEqual(events, [])
 
 
 if __name__ == "__main__":
