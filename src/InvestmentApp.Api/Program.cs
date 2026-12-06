@@ -376,6 +376,7 @@ builder.Services.Configure<TradingFeesConfig>(builder.Configuration.GetSection("
 builder.Services.AddScoped<IFeeConfiguration, FeeConfiguration>();
 builder.Services.AddScoped<IFeeCalculationService, FeeCalculationService>();
 builder.Services.AddScoped<InvestmentApp.Application.TradePlans.Services.PlanSnapshotCapture>();   // chụp MoodAtReady/KellyAtLock trước lần khớp đầu (FIFO #23 P1a, ADR-0025)
+builder.Services.AddScoped<InvestmentApp.Application.TradePlans.Services.PlanFillChain>();   // một chuỗi ghi lệnh khớp vào kế hoạch cho mọi đường (FIFO #35 E1)
 builder.Services.AddScoped<IPerformanceMetricsService, PerformanceMetricsService>();
 builder.Services.AddScoped<IStrategyPerformanceService, StrategyPerformanceService>();
 builder.Services.AddScoped<IAlertEvaluationService, AlertEvaluationService>();

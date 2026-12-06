@@ -229,7 +229,7 @@ public class McpToolDiscoveryTests
         schema["calculate_fees"].Should().NotContain("feeService");
 
         // create_trade → real args present; mediator/feeService/http/ct excluded.
-        schema["create_trade"].Should().Contain("symbol");
+        schema["create_trade"].Should().Contain("symbol").And.Contain("planId").And.Contain("lotNumber").And.Contain("exitLevel");   // E1: ghi lệnh + chuyển kế hoạch trong một lời gọi
         schema["create_trade"].Should().NotContain("feeService").And.NotContain("mediator");
 
         // move_stop_loss → dời SL cho kế hoạch đang giữ vị thế; không đi qua update_trade_plan

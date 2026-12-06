@@ -81,13 +81,8 @@ public class UpdateTradePlanStatusCommandHandler : IRequestHandler<UpdateTradePl
             case "executed":
                 if (string.IsNullOrEmpty(request.TradeId))
                     throw new ArgumentException("TradeId is required when marking as executed");
-                // Auto-chain: Draft → Ready → InProgress → Executed
-                if (_capture != null) await _capture.BeforeFillAsync(plan, cancellationToken);
-                if (plan.Status == TradePlanStatus.Draft)
-                    plan.MarkReady();
-                if (plan.Status == TradePlanStatus.Ready)
-                    plan.MarkInProgress();
-                plan.Execute(request.TradeId);
+                // Auto-chain Draft → Ready → InProgress → Executed: chuỗi dùng chung với CreateTrade(PlanId)/ExecuteLot/Link
+                await new PlanFillChain(_capture).ApplyAsync(plan, request.TradeId, null, 0m, cancellationToken);
                 // Link trade back to plan
                 if (linkedTrade != null)
                 {
