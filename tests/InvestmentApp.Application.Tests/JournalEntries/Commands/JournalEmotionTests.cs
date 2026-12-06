@@ -104,18 +104,6 @@ public class JournalEmotionTests
     }
 
     [Fact]
-    public void Update_UnknownEmotion_FailsValidation_NullKeepsOld()
-    {
-        new UpdateJournalEntryCommandValidator()
-            .Validate(new UpdateJournalEntryCommand { Id = "x", UserId = "u", EmotionalState = "Happy" })
-            .IsValid.Should().BeFalse();
-
-        new UpdateJournalEntryCommandValidator()
-            .Validate(new UpdateJournalEntryCommand { Id = "x", UserId = "u", EmotionalState = null })
-            .IsValid.Should().BeTrue();
-    }
-
-    [Fact]
     public async Task Create_Handler_StoresCanonicalEmotion()
     {
         var repo = new Mock<IJournalEntryRepository>();
@@ -160,5 +148,36 @@ public class JournalEmotionTests
         await handler.Handle(new UpdateJournalEntryCommand { Id = entry.Id, UserId = "u", EmotionalState = "Greedy" }, CancellationToken.None);
 
         entry.EmotionalState.Should().Be("Tham lam");
+    }
+
+    [Fact]
+    public async Task Update_UnchangedLegacyEmotion_PassesThroughUntouched()
+    {
+        // Dòng cũ lưu cảm xúc tự do ("Neutral"); client gửi lại đúng giá trị đó khi sửa tiêu đề → không được 400.
+        var entry = new JournalEntry("u", "FPT", JournalEntryType.Observation, "t", "c", emotionalState: "Neutral");
+        var repo = new Mock<IJournalEntryRepository>();
+        repo.Setup(r => r.GetByIdAsync(entry.Id, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
+        var handler = new UpdateJournalEntryCommandHandler(repo.Object);
+
+        var ok = await handler.Handle(new UpdateJournalEntryCommand { Id = entry.Id, UserId = "u", Title = "mới", EmotionalState = "Neutral" }, CancellationToken.None);
+
+        ok.Should().BeTrue();
+        entry.EmotionalState.Should().Be("Neutral");
+        entry.Title.Should().Be("mới");
+    }
+
+    [Fact]
+    public async Task Update_ChangedToInvalidEmotion_ThrowsValidation_AndStoresNothing()
+    {
+        var entry = new JournalEntry("u", "FPT", JournalEntryType.Observation, "t", "c", emotionalState: "Neutral");
+        var repo = new Mock<IJournalEntryRepository>();
+        repo.Setup(r => r.GetByIdAsync(entry.Id, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
+        var handler = new UpdateJournalEntryCommandHandler(repo.Object);
+
+        var act = () => handler.Handle(new UpdateJournalEntryCommand { Id = entry.Id, UserId = "u", EmotionalState = "Happy" }, CancellationToken.None);
+
+        await act.Should().ThrowAsync<FluentValidation.ValidationException>();
+        entry.EmotionalState.Should().Be("Neutral");
+        repo.Verify(r => r.UpdateAsync(It.IsAny<JournalEntry>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

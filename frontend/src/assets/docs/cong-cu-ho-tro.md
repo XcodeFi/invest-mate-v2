@@ -43,7 +43,7 @@ Các nhật ký ghi theo từng lệnh ở phiên bản trước hiện ở kh�
 
 ### AI phân tích nhật ký
 
-Nút **"AI Phân tích"** → AI đọc 20 nhật ký gần nhất (theo danh mục đang lọc) → phân tích:
+Nút **"AI Phân tích"** → AI đọc 20 nhật ký gần nhất (theo danh mục đang lọc; chọn một danh mục thì chỉ đọc mục gắn danh mục đó, mục không gắn danh mục chỉ vào lượt phân tích toàn bộ danh mục) → phân tích:
 - Xu hướng cảm xúc
 - Pattern hành vi (FOMO, revenge trading?)
 - Gợi ý cải thiện tâm lý giao dịch
