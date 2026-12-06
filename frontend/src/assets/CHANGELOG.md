@@ -2,6 +2,19 @@
 
 ---
 
+## [v2.146.0] — 2026-12-06 · Trợ lý AI đọc thêm tiện ích: thị trường, hồ sơ, routine, tài chính cá nhân, tiền tệ, stress test
+
+### Thêm mới
+
+- **16 công cụ MCP chỉ đọc** dùng đúng truy vấn của các màn hình web: `get_batch_prices`, `get_market_index`, `get_stock_detail`, `get_trading_history_summary`, `get_top_fluctuation`, `get_market_events`, `list_dossiers_needing_review`, `get_suggested_invalidation_rules`, `get_routine_history`, `list_routine_templates`, `get_suggested_routine_template`, `get_financial_profile`, `get_gold_prices`, `get_exchange_rates`, `convert_currency`, `get_stress_test`.
+- Dữ liệu cá nhân chỉ của chính bạn; stress test từ chối danh mục không phải của bạn. Lịch sử routine tối đa 365 ngày, nhiều mã một lần tối đa 50 mã.
+
+### Lưu ý
+
+- Tính phí, hiệu suất cả hộ gia đình, lãi suất ngân hàng và mẫu kế hoạch chưa có công cụ (đợt R3b).
+
+---
+
 ## [v2.145.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
 
 ### Thêm mới

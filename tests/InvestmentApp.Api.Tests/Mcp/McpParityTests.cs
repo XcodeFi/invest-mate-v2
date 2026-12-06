@@ -129,6 +129,22 @@ public class McpParityTests
         ["TradePlansController.GetCampaignAnalytics"] = new[] { "get_campaign_analytics" },
         ["TradePlansController.GetEstimateCalibration"] = new[] { "get_estimate_calibration" },
         ["TradesController.CreateTrade"] = new[] { "create_trade" },
+        ["MarketDataController.GetBatchPrices"] = new[] { "get_batch_prices" },
+        ["MarketDataController.GetMarketIndex"] = new[] { "get_market_index" },
+        ["MarketDataController.GetStockDetail"] = new[] { "get_stock_detail" },
+        ["MarketDataController.GetTopFluctuation"] = new[] { "get_top_fluctuation" },
+        ["MarketDataController.GetTradingHistorySummary"] = new[] { "get_trading_history_summary" },
+        ["MarketEventsController.GetMarketEvents"] = new[] { "get_market_events" },
+        ["CompanyDossiersController.NeedingReview"] = new[] { "list_dossiers_needing_review" },
+        ["CompanyDossiersController.SuggestedRules"] = new[] { "get_suggested_invalidation_rules" },
+        ["DailyRoutinesController.GetHistory"] = new[] { "get_routine_history" },
+        ["DailyRoutinesController.GetTemplates"] = new[] { "list_routine_templates" },
+        ["DailyRoutinesController.GetSuggestedTemplate"] = new[] { "get_suggested_routine_template" },
+        ["PersonalFinanceController.GetProfile"] = new[] { "get_financial_profile" },
+        ["PersonalFinanceController.GetGoldPrices"] = new[] { "get_gold_prices" },
+        ["CurrencyController.GetRates"] = new[] { "get_exchange_rates" },
+        ["CurrencyController.Convert"] = new[] { "convert_currency" },
+        ["RiskController.RunStressTest"] = new[] { "get_stress_test" },
         ["SnapshotsController.GetSnapshotAtDate"] = new[] { "get_snapshot_at_date" },
         ["SnapshotsController.GetSnapshotRange"] = new[] { "get_snapshot_range" },
         ["SnapshotsController.CompareSnapshots"] = new[] { "compare_snapshots" },
@@ -194,7 +210,7 @@ public class McpParityTests
         ["TradePlansController.UpdateReviewLessons"] = "human attestation: the user's own act",
     };
 
-    // Lát cắt: R1 trades, R3 utilities (đọc; R2 history đã xong); W1..W6 ghi (backlog, chưa xây).
+    // Lát cắt: R1 trades, R3 utilities (R3a xong, R3b còn: phí, household, bank-rates, template); W1..W6 ghi (backlog, chưa xây).
     private static readonly Dictionary<string, string> Pending = new()
     {
         ["AdvancedAnalyticsController.GetHouseholdPerformance"] = "R3-utilities",
@@ -204,32 +220,16 @@ public class McpParityTests
         ["AlertsController.MarkAsRead"] = "W1-alerts",
         ["BacktestsController.RunBacktest"] = "W5-backtest-run",
         ["CapitalFlowsController.RecordCapitalFlow"] = "W2-ledger",
-        ["CompanyDossiersController.NeedingReview"] = "R3-utilities",
-        ["CompanyDossiersController.SuggestedRules"] = "R3-utilities",
         ["CorporateActionsController.Create"] = "W2-ledger",
         ["CorporateActionsController.Settle"] = "W2-ledger",
-        ["CurrencyController.GetRates"] = "R3-utilities",
-        ["CurrencyController.Convert"] = "R3-utilities",
-        ["DailyRoutinesController.GetHistory"] = "R3-utilities",
-        ["DailyRoutinesController.GetTemplates"] = "R3-utilities",
-        ["DailyRoutinesController.GetSuggestedTemplate"] = "R3-utilities",
         ["FeesController.CalculateCustodyFees"] = "R3-utilities",
         ["FeesController.CalculateTransferFees"] = "R3-utilities",
         ["FeesController.GetFeeConfig"] = "R3-utilities",
-        ["MarketDataController.GetBatchPrices"] = "R3-utilities",
-        ["MarketDataController.GetMarketIndex"] = "R3-utilities",
-        ["MarketDataController.GetStockDetail"] = "R3-utilities",
-        ["MarketDataController.GetTopFluctuation"] = "R3-utilities",
-        ["MarketDataController.GetTradingHistorySummary"] = "R3-utilities",
         ["MarketEventsController.CreateMarketEvent"] = "W4-plan-leftovers",
-        ["MarketEventsController.GetMarketEvents"] = "R3-utilities",
-        ["PersonalFinanceController.GetProfile"] = "R3-utilities",
-        ["PersonalFinanceController.GetGoldPrices"] = "R3-utilities",
         ["PortfoliosController.CreatePortfolio"] = "W6-misc-writes",
         ["PortfoliosController.UpdatePortfolio"] = "W6-misc-writes",
         ["RiskController.SetRiskProfile"] = "W6-misc-writes",
         ["RiskController.SetStopLossTarget"] = "W6-misc-writes",
-        ["RiskController.RunStressTest"] = "R3-utilities",
         ["SnapshotsController.TakeSnapshot"] = "W6-misc-writes",
         ["StrategiesController.CreateStrategy"] = "W3-strategies-links",
         ["StrategiesController.UpdateStrategy"] = "W3-strategies-links",
@@ -334,7 +334,7 @@ public class McpParityTests
     public void Pending_count_is_pinned_so_closing_a_gap_is_deliberate()
     {
         // Mỗi PR thêm tool phải chuyển dòng Pending sang Covered VÀ hạ con số này; thêm dòng Pending mới cũng phải sửa nó.
-        Pending.Count.Should().Be(44, "22 đọc (R1..R3) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
+        Pending.Count.Should().Be(28, "6 đọc (R3b) + 22 ghi (W1..W6) tại thời điểm kiểm kê 2026-12-05");
     }
 
     [Fact]
