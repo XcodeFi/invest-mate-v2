@@ -95,4 +95,20 @@ public class IndexBarScalingTests
         InvestmentApp.Application.MarketData.Screener.MarketContextEvaluator.MinPlausibleIndexPoints.Should().Be(IndexBarScaling.MinPlausiblePoints);
         InvestmentApp.Application.MarketData.Screener.MarketContextEvaluator.MaxPlausibleIndexPoints.Should().Be(IndexBarScaling.MaxPlausiblePoints);
     }
+
+    [Fact]
+    public void a_zero_close_on_the_latest_bar_does_not_close_the_series_when_an_earlier_bar_is_valid()
+    {
+        var points = IndexBarScaling.ToPoints(new[] { Bar(0, 1_650_000m), Bar(1, 0m) });
+
+        points.Should().NotBeNull("nến mới nhất không có giá đóng thì lấy nến hợp lệ gần nhất để kiểm khoảng hợp lý, không đóng cả chuỗi");
+        points![0].Close.Should().Be(1650m);
+    }
+
+    [Fact]
+    public void when_every_close_is_zero_or_negative_there_are_no_points()
+    {
+        IndexBarScaling.ToPoints(new[] { Bar(0, 0m), Bar(1, 0m) }).Should().BeNull();
+        IndexBarScaling.ToPoints(new[] { Bar(0, -5m), Bar(1, 0m) }).Should().BeNull();
+    }
 }

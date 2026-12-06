@@ -254,6 +254,41 @@ public class SymbolVsMarketCalculatorTests
     }
 
     [Fact]
+    public void down_days_are_counted_over_the_last_250_returns_only_the_oldest_boundary_return_in_and_the_one_before_it_out()
+    {
+        var idx = Wave(251).ToList();      // 251 lợi suất: chỉ 250 lợi suất cuối được xét, lợi suất đầu (chỉ số 0) bị cắt
+        var stk = idx.ToList();
+        foreach (var k in new[] { 0, 1, 100, 120, 140, 160 }) { idx[k] = -0.02m; stk[k] = -0.03m; }
+
+        var res = Run(FromReturns("FPT", 100_000m, stk), FromReturns("VNINDEX", 1500m, idx));
+
+        res.AlignedSessions.Should().Be(252);
+        res.DownDays.Sessions.Should().Be(5, "lợi suất số 1 là biên cũ nhất còn trong 250, lợi suất số 0 đã ra ngoài");
+        res.DownDays.Shown.Should().BeTrue();
+        res.DownDays.AvgIndexReturnPct.Should().Be(-2m);
+        res.DownDays.AvgStockReturnPct.Should().Be(-3m);
+    }
+
+    [Fact]
+    public void exactly_two_common_bars_is_available_with_one_return_and_every_metric_says_not_enough_data()
+    {
+        var res = Run(FromReturns("FPT", 100_000m, new[] { 0.02m }), FromReturns("VNINDEX", 1500m, new[] { 0.01m }));
+
+        res.Available.Should().BeTrue("hai nến chung đã đủ để nối, khác một nến chung là no-stock-data");
+        res.UnavailableCode.Should().BeNull();
+        res.AlignedSessions.Should().Be(2);
+        res.OverlapReturns.Should().Be(1);
+        res.Return20.Note.Should().Be(SymbolVsMarketCalculator.InsufficientNote);
+        res.Return60.Note.Should().Be(SymbolVsMarketCalculator.InsufficientNote);
+        res.Correlation.Shown.Should().BeFalse();
+        res.Correlation.Note.Should().Be(SymbolVsMarketCalculator.InsufficientNote);
+        res.RelativeStrength20.Note.Should().Be(SymbolVsMarketCalculator.InsufficientNote);
+        res.DownDays.Shown.Should().BeFalse();
+        res.DownDays.Note.Should().Be(SymbolVsMarketCalculator.InsufficientNote);
+        res.Situation.Should().BeNull();
+    }
+
+    [Fact]
     public void exactly_minus_1_percent_is_not_a_down_day()
     {
         var idx = Wave(79).ToList();

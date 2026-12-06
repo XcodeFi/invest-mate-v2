@@ -66,6 +66,16 @@ public class GetSymbolVsMarketQueryHandlerTests
     }
 
     [Fact]
+    public async Task asks_the_provider_for_400_calendar_days_of_stock_bars_ending_now()
+    {
+        Market(); Stock(); Beta(1m);
+
+        await Sut().Handle(new GetSymbolVsMarketQuery { Symbol = "FPT" }, default);
+
+        _prices.Verify(p => p.GetHistoricalPricesAsync("FPT", Now.AddDays(-400), Now, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task reads_the_index_once_through_the_snapshot_never_a_second_index_fetch()
     {
         Market(); Stock(); Beta(1m);
