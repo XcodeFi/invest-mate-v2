@@ -500,7 +500,7 @@ Trên trang **Dòng thời gian** của một mã, nút **So với VN-Index** đ
 
 - Giá chuyển sang **thang phần trăm**: cả mã và VN-Index là % thay đổi kể từ phiên đầu của khung đang xem, nên hai đường xuất phát cùng một điểm 0% và đọc được trên **một trục**.
 - Đường MA/EMA và vạch giá kế hoạch, giao dịch **tạm ẩn** vì chúng là giá, đọc trên thang % sẽ sai. Tắt so sánh là chúng hiện lại.
-- Dưới biểu đồ có tầng **Sức mạnh tương đối**: giá mã chia cho điểm VN-Index, lấy 100 ở phiên đầu khung. Đường đi lên nghĩa là mã đang khoẻ hơn thị trường trong khung đó; đi xuống là yếu hơn; vạch 100 là bằng thị trường.
+- Dưới biểu đồ có tầng **Sức mạnh tương đối**: giá mã chia cho điểm VN-Index, lấy 100 ở phiên đầu khoảng đã chọn (không đổi khi kéo/zoom). Đường đi lên nghĩa là mã đang khoẻ hơn thị trường trong khung đó; đi xuống là yếu hơn; vạch 100 là bằng thị trường.
 - Nếu chưa có dữ liệu VN-Index, trang báo ngắn dưới nút và giữ nguyên giá của mã.
 
 ### Thẻ "So với thị trường"

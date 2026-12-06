@@ -37,7 +37,7 @@ describe('withRelativeStrengthPane', () => {
     expect(out.panes.length).toBe(2);
     expect(out.panes[0].title).toBe('RSI');
     const pane = out.panes[1];
-    expect(pane.title).toContain('Sức mạnh tương đối');
+    expect(pane.title).toBe('Sức mạnh tương đối (mã ÷ VN-Index, 100 = phiên đầu khoảng đã chọn)');
     expect(pane.lines[0].values[0]).toBeCloseTo(100, 6);
     expect(pane.lines[0].values[2]!).toBeCloseTo(110, 6);
     expect(pane.guides).toEqual([{ value: 100, label: 'Bằng thị trường' }]);

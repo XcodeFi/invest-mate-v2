@@ -27,7 +27,7 @@ export function withRelativeStrengthPane(layers: GroupLayers, dates: string[], c
   return {
     ...layers,
     panes: [...layers.panes, {
-      title: 'Sức mạnh tương đối (mã ÷ VN-Index, 100 = đầu khung)',
+      title: 'Sức mạnh tương đối (mã ÷ VN-Index, 100 = phiên đầu khoảng đã chọn)',
       lines: [{ label: `Mã ÷ ${COMPARE_LABEL}`, values }],
       guides: [{ value: 100, label: 'Bằng thị trường' }]
     }]

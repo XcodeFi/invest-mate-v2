@@ -340,17 +340,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     // ----- Đồng bộ trục thời gian + dòng đọc giá trị -----
     this.charts.forEach(chart => {
       chart.timeScale().fitContent();
-      chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
-        // mốc % của chú giải là phiên đầu của khung nhìn: kéo/zoom thì cập nhật lại số
-        if (range && this.compareValues && chart === this.charts[0]) this.updateReadouts(this.lastParam);
-        if (!range || this.syncing) return;
-        this.syncing = true;
-        try {
-          this.charts.forEach(other => { if (other !== chart) other.timeScale().setVisibleLogicalRange(range); });
-        } finally {
-          this.syncing = false;
-        }
-      });
+      chart.timeScale().subscribeVisibleLogicalRangeChange(range => this.onVisibleRange(chart, range));
       chart.subscribeCrosshairMove(param => {
         this.lastParam = param;
         this.updateReadouts(param);
@@ -377,6 +367,19 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     });
     this.observer.observe(host);
     this.fitHeights();
+  }
+
+  /** Khung nhìn của một tầng đổi (kéo/zoom): cập nhật mốc % của chú giải và đồng bộ sang các tầng còn lại. */
+  private onVisibleRange(chart: IChartApi, range: { from: number; to: number } | null): void {
+    // mốc % của chú giải là phiên đầu của khung nhìn: kéo/zoom thì cập nhật lại số
+    if (range && this.compareValues && chart === this.charts[0]) this.updateReadouts(this.lastParam);
+    if (!range || this.syncing) return;
+    this.syncing = true;
+    try {
+      this.charts.forEach(other => { if (other !== chart) other.timeScale().setVisibleLogicalRange(range); });
+    } finally {
+      this.syncing = false;
+    }
   }
 
   /**
