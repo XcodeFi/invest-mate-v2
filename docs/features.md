@@ -81,6 +81,7 @@ Module lập kế hoạch giao dịch đầy đủ: Auto-fill giá, Position Siz
 - **Điều chỉnh biến động**: Scale theo ATR percentile (ATR thấp → tăng size, ATR cao → giảm size)
 - Bảng so sánh tất cả mô hình: số CP, % danh mục, rủi ro. Click chọn để áp dụng.
 - API: `POST /api/v1/risk/position-sizing`
+- Trang riêng `/position-sizing` đã gỡ (2026-12-06): địa chỉ chỉ còn chuyển hướng sang `/trade-plan`; tính cỡ vị thế nằm trong Kế hoạch giao dịch và Wizard GD.
 
 **Advanced Stop Loss (5 phương pháp):**
 - **Cố định (nhập tay)**: Nhập SL trực tiếp
