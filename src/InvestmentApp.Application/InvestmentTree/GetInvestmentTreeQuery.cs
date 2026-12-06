@@ -106,12 +106,14 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
         {
             var w = await Safe(() => _returns.GetHouseholdReturnForWindowAsync(userId, windowFrom, windowTo, ct), "12m return", failures);
             dto.Twr12m = w?.ReturnPercent;
+            dto.Twr12mSuspect = IsBelowLongOnlyFloor(dto.Twr12m);
         }
         if (hasTrades)
         {
             var mtdFrom = TreeCalendar.StartOfMonth(today).AddDays(-1);
             var m = await Safe(() => _returns.GetHouseholdReturnForWindowAsync(userId, mtdFrom, today, ct), "month-to-date return", failures);
             dto.MtdReturn = m?.ReturnPercent;
+            dto.MtdSuspect = IsBelowLongOnlyFloor(dto.MtdReturn);
         }
 
         // Dữ liệu cũ: đóng băng, không ngoại suy
@@ -218,6 +220,9 @@ public class GetInvestmentTreeQueryHandler : IRequestHandler<GetInvestmentTreeQu
     }
 
     /// <summary>Kế hoạch tính là một cành khi đã Executed/Reviewed và lệnh MUA đầu tiên gắn với nó rơi vào cửa sổ 12 tháng (theo ngày lệnh, không theo ExecutedAt).</summary>
+    /// <summary>Người chỉ mua không thể lỗ quá 100%: thấp hơn thế là dữ liệu nạp/rút/snapshot lệch. Chỉ gắn cờ, không ẩn, không sửa số.</summary>
+    private static bool IsBelowLongOnlyFloor(decimal? percent) => percent < -100m;
+
     private static bool IsInWindow(TradePlan plan, List<Trade> ownedTrades, DateTime from, DateTime to)
     {
         if (plan.Status is not (TradePlanStatus.Executed or TradePlanStatus.Reviewed)) return false;

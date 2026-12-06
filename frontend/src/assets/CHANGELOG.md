@@ -8,6 +8,7 @@
 
 - Thêm `GET /api/v1/me/investment-tree` và công cụ MCP `get_investment_tree`: một bản số liệu duy nhất cho "cây đầu tư" (kích thước theo lợi suất 12 tháng đã loại nạp/rút, cành, rễ, lá, trái ngọt/trái rụng theo tháng-quý-năm, thời tiết thị trường, một gợi ý). Giao diện vẽ cây là bản sau.
 - Lợi suất TWR của hộ gia đình tính được theo cửa sổ thời gian; sự kiện bán đã chốt lãi/lỗ có thể liệt kê từng lệnh (số tổng không đổi).
+- Gắn cờ `twr12mSuspect`/`mtdSuspect` khi lợi suất thấp hơn −100% (người chỉ mua không thể lỗ quá mức đó, tức dữ liệu nạp/rút lệch): số vẫn trả nguyên, không ẩn, không sửa.
 ---
 
 ## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
