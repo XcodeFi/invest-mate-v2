@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.160.1] — 2026-12-06 · Chỉnh nhãn bảng vị thế ở trang chi tiết danh mục
+
+### Sửa lỗi
+
+- Bảng vị thế: tiêu đề đổi từ "Vị thế đang nắm giữ" thành "Vị thế" (bảng có cả vị thế đã đóng); hàng đã đóng có nhãn "Đã đóng". Cột "Lãi/Lỗ" đổi thành "Tổng lãi/lỗ" cho khớp với thẻ tổng lãi/lỗ và để không lẫn với "Lãi đã thực hiện".
+- Thẻ vị thế và giao dịch trên điện thoại: nhãn và giá trị bị dính nhau ("Số lượng:100") nay có khoảng trắng ("Số lượng: 100").
+---
+
 ## [v2.160.0] — 2026-12-06 · Cây đầu tư
 
 ### Thay đổi
@@ -24,6 +32,7 @@
 - Tương quan hiện **một** bảng với ngưỡng ghi rõ (|r| > 0,7 cao, > 0,5 trung bình), thay cho hai khối ngưỡng khác nhau.
 - Đổi danh mục hoặc tải lỗi: dữ liệu của danh mục trước bị xoá, ô hồ sơ không điền sẵn theo danh mục cũ.
 - Không đổi API.
+
 ---
 
 ## [v2.159.0] — 2026-12-06 · Ghi lệnh và chuyển kế hoạch trong một lời gọi; lệnh bán là lần thoát của kế hoạch
