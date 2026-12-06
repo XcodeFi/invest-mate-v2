@@ -3,9 +3,10 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  createChart, IChartApi, ISeriesApi, LineStyle, MouseEventParams, Time
+  createChart, IChartApi, ISeriesApi, LineStyle, MouseEventParams, PriceScaleMode, Time
 } from 'lightweight-charts';
-import { GroupLayers, IndicatorChartCandles, IndicatorChartMarker, LineLayer } from './indicator-chart.types';
+import { GroupLayers, IndicatorChartCandles, IndicatorChartCompareLine, IndicatorChartMarker, LineLayer } from './indicator-chart.types';
+import { alignCompare, formatPercent } from './compare-line';
 import { snapMarkers, toSeriesData } from './chart-markers';
 import { Theme, ThemeService } from '../../../core/services/theme.service';
 import { ensureContrastOnDark } from '../../theme/contrast';
@@ -57,7 +58,7 @@ const formatPrice = (v: number): string =>
 const PRICE_FORMAT = { type: 'custom' as const, formatter: formatAxisValue, minMove: 0.01 };
 
 /** Một mục chú giải: values để đọc giá trị theo phiên, valueEl là chỗ ghi giá trị (textContent). */
-interface ReadoutItem { values: (number | null)[]; valueEl: HTMLElement; }
+interface ReadoutItem { values: (number | null)[]; valueEl: HTMLElement; /** Có thì dùng thay cho cách ghi giá trị mặc định (chú giải % của đường so sánh). */ fmt?: (src: number) => string; }
 /** Hàng Mở/Cao/Thấp/Đóng của tầng giá: phần tử chứa bốn số và phần tử thay đổi (màu theo tăng/giảm). */
 interface OhlcRow { numbersEl: HTMLElement; changeEl: HTMLElement; }
 interface Readout { items: ReadoutItem[]; }
@@ -106,6 +107,8 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
    * vẫn là một giá trị mới nên chart đặt lại khoảng nhìn; nếu chỉ truyền chuỗi ngày thì Angular thấy giá trị không đổi và bỏ qua.
    */
   @Input() focusDate: ChartFocusRequest | null = null;
+  /** Đường so sánh (VN-Index...): có điểm khớp ngày thì tầng giá chuyển sang thang % một trục, ẩn MA/EMA và vạch giá; xem IndicatorChartCompareLine. */
+  @Input() compareLine: IndicatorChartCompareLine | null = null;
 
   @ViewChild('root', { static: true }) root!: ElementRef<HTMLDivElement>;
 
@@ -139,6 +142,19 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
   /** Dòng tooltip theo phiên (ngày YYYY-MM-DD) của các marker đang vẽ, và số marker đã đặt lên chuỗi giá. */
   private markerTooltips = new Map<string, string[]>();
   private appliedMarkers = 0;
+  /** Giá trị đường so sánh theo vị trí trong dates (null = đang không so sánh) và lần trỏ chuột gần nhất (để cập nhật chú giải % khi kéo/zoom). */
+  private compareValues: (number | null)[] | null = null;
+  private lastParam: MouseEventParams<Time> | null = null;
+
+  /** Đang vẽ chế độ so sánh % (có đường so sánh dùng được). */
+  get comparing(): boolean {
+    return this.compareValues !== null;
+  }
+
+  /** Chế độ thang giá của tầng giá (0 = thường, 2 = phần trăm); null khi chưa có biểu đồ. Dùng cho test. */
+  get priceScaleMode(): number | null {
+    return this.charts[0]?.priceScale('right').options().mode ?? null;
+  }
 
   /** Số marker đang đặt trên chuỗi giá (sau khi gắn vào phiên và bỏ marker nằm trước phiên đầu). */
   get markerCount(): number {
@@ -222,7 +238,10 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     const keepRange = this.savedRange !== null && this.timesKey === previousKey;
 
     const host = this.root.nativeElement;
-    const layers = this.layers ?? EMPTY_LAYERS;
+    const compare = alignCompare(this.dates, this.compareLine);
+    this.compareValues = compare;
+    // Đang so sánh theo %: MA/EMA và vạch giá kế hoạch/giao dịch có đơn vị giá, sẽ bị đọc nhầm thành % nên không vẽ.
+    const layers = compare ? { ...(this.layers ?? EMPTY_LAYERS), overlays: [], priceLines: [] } : (this.layers ?? EMPTY_LAYERS);
     const paneCount = layers.panes.length;
     const { price: priceHeight, pane: paneHeight } = computeHeights(paneCount);
 
@@ -252,6 +271,19 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     this.ohlc = this.addOhlcRow(priceBlock.legend);
     this.addCandleLegend(priceBlock.legend);
     const priceReadout: ReadoutItem[] = [];
+    if (compare) {
+      priceChart.priceScale('right').applyOptions({ mode: PriceScaleMode.Percentage });
+      const cmp = this.compareLine!;
+      const color = this.tone(palette.compare);
+      const series = priceChart.addLineSeries({
+        color, lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, priceFormat: PRICE_FORMAT
+      });
+      series.setData(this.lineData(times, compare));
+      const item = this.addLegendItem(priceBlock.legend, cmp.label, color, 'bar', compare);
+      item.fmt = src => this.comparePercentAt(src, compare);
+      priceReadout.push(item);
+      this.addCompareNote(priceBlock.legend);
+    }
     layers.overlays.forEach(line => {
       const series = priceChart.addLineSeries({
         color: this.tone(line.color ?? '#2563eb'), lineWidth: 2,
@@ -308,16 +340,9 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     // ----- Đồng bộ trục thời gian + dòng đọc giá trị -----
     this.charts.forEach(chart => {
       chart.timeScale().fitContent();
-      chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
-        if (!range || this.syncing) return;
-        this.syncing = true;
-        try {
-          this.charts.forEach(other => { if (other !== chart) other.timeScale().setVisibleLogicalRange(range); });
-        } finally {
-          this.syncing = false;
-        }
-      });
+      chart.timeScale().subscribeVisibleLogicalRangeChange(range => this.onVisibleRange(chart, range));
       chart.subscribeCrosshairMove(param => {
+        this.lastParam = param;
         this.updateReadouts(param);
         this.syncCrosshair(chart, param);
       });
@@ -342,6 +367,19 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     });
     this.observer.observe(host);
     this.fitHeights();
+  }
+
+  /** Khung nhìn của một tầng đổi (kéo/zoom): cập nhật mốc % của chú giải và đồng bộ sang các tầng còn lại. */
+  private onVisibleRange(chart: IChartApi, range: { from: number; to: number } | null): void {
+    // mốc % của chú giải là phiên đầu của khung nhìn: kéo/zoom thì cập nhật lại số
+    if (range && this.compareValues && chart === this.charts[0]) this.updateReadouts(this.lastParam);
+    if (!range || this.syncing) return;
+    this.syncing = true;
+    try {
+      this.charts.forEach(other => { if (other !== chart) other.timeScale().setVisibleLogicalRange(range); });
+    } finally {
+      this.syncing = false;
+    }
   }
 
   /**
@@ -447,8 +485,49 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     return { numbersEl, changeEl };
   }
 
+  /** Chỉ số (trong dates) của phiên đầu khung nhìn: mốc 0% của thang phần trăm. */
+  private firstVisibleSource(): number {
+    const range = this.charts[0]?.timeScale().getVisibleLogicalRange();
+    const k = range ? Math.min(this.sourceIndex.length - 1, Math.max(0, Math.ceil(range.from))) : 0;
+    return this.sourceIndex[k] ?? 0;
+  }
+
+  /** % thay đổi của mã (đóng cửa) từ phiên đầu khung nhìn tới `src`; null nếu thiếu mốc. */
+  private stockPercentAt(src: number): number | null {
+    const close = this.candles.close;
+    const base = close[this.firstVisibleSource()];
+    const v = close[src];
+    return base > 0 && Number.isFinite(v) ? (v / base - 1) * 100 : null;
+  }
+
+  /** Ghi chú % của đường so sánh tại `src`: mốc là giá trị đầu tiên có điểm từ phiên đầu khung nhìn (đúng cách thang % của biểu đồ chọn mốc). */
+  private comparePercentAt(src: number, values: (number | null)[]): string {
+    const v = values[src];
+    if (v === null || v === undefined) return '—';
+    let base: number | null = null;
+    for (let i = this.firstVisibleSource(); i < values.length; i++) {
+      if (values[i] !== null && values[i] !== undefined) { base = values[i]; break; }
+    }
+    return base !== null && base > 0 ? formatPercent((v / base - 1) * 100) : '—';
+  }
+
+  /** Dòng nhỏ nói rõ thang đang là %, vì MA/EMA và vạch giá đã được ẩn. */
+  private addCompareNote(legend: HTMLElement): void {
+    const note = document.createElement('span');
+    note.setAttribute('data-testid', 'compare-note');
+    note.className = 'min-w-0 max-w-full break-words text-gray-500';
+    note.textContent = 'Thang %: thay đổi từ phiên đầu khung nhìn; đã ẩn MA/EMA và vạch giá';
+    legend.appendChild(note);
+  }
+
   private updateOhlc(src: number): void {
     if (!this.ohlc) return;
+    if (this.compareValues) {
+      const pct = this.stockPercentAt(src);
+      this.ohlc.numbersEl.textContent = `${this.compareLine?.stockLabel ?? 'Mã'} ${pct === null ? '—' : formatPercent(pct)}`;
+      this.ohlc.changeEl.textContent = '';
+      return;
+    }
     const { open, high, low, close } = this.candles;
     this.ohlc.numbersEl.textContent =
       `Mở ${formatPrice(open[src])}  Cao ${formatPrice(high[src])}  Thấp ${formatPrice(low[src])}  Đóng ${formatPrice(close[src])}`;
@@ -583,7 +662,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     this.updateOhlc(src);
     this.readouts.forEach(r => r.items.forEach(item => {
       const v = item.values[src];
-      item.valueEl.textContent = v === null || v === undefined ? '—' : this.formatValue(v);
+      item.valueEl.textContent = item.fmt ? item.fmt(src) : (v === null || v === undefined ? '—' : this.formatValue(v));
     }));
   }
 
@@ -615,6 +694,8 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     this.sourceIndex = [];
     this.markerTooltips = new Map();
     this.appliedMarkers = 0;
+    this.compareValues = null;
+    this.lastParam = null;
     this.syncing = false;
     this.crosshairSyncing = false;
     const host = this.root?.nativeElement;

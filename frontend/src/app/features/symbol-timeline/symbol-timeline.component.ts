@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, Injector, OnInit, OnDestroy, inject } from '@angular/core';
 import { ThemeService } from '../../core/services/theme.service';
 import { ensureContrastOnDark } from '../../shared/theme/contrast';
 import { CommonModule } from '@angular/common';
@@ -37,6 +37,10 @@ import { dossierBadge, DossierAtTradeDto, DossierBadge } from './dossier-at-trad
 import { ThesisCardComponent } from './thesis-card.component';
 import { vnDay } from '../../shared/indicators/vn-date';
 import { buildEmotionPane, buildTimelineMarkers } from './timeline-markers';
+import { buildCompareLine, withRelativeStrengthPane } from './market-compare';
+import { MarketCompareCardComponent } from './market-compare-card.component';
+import { VsMarketService, SymbolVsMarket } from '../../core/services/vs-market.service';
+import { IndicatorChartCompareLine } from '../../shared/components/indicator-chart/indicator-chart.types';
 
 /**
  * Cửa sổ lịch sử cố định (tháng) để tính chỉ báo, KHÔNG phụ thuộc khoảng đang xem: EMA 200 và các chỉ báo đệ quy khác phụ thuộc điểm
@@ -80,7 +84,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
 @Component({
   selector: 'app-symbol-timeline',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ThesisCardComponent, VndCurrencyPipe, NumMaskDirective, AiChatPanelComponent,
+  imports: [CommonModule, FormsModule, RouterModule, ThesisCardComponent, MarketCompareCardComponent, VndCurrencyPipe, NumMaskDirective, AiChatPanelComponent,
     IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent, SymbolPickerComponent, ValuationCardComponent],
   template: `
     <!-- Chưa có mã (mở từ menu): chỉ chọn mã, không biểu đồ, không dòng thời gian, không nút thao tác, không gọi dữ liệu -->
@@ -300,6 +304,17 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
       <div class="flex flex-col min-[1025px]:flex-row gap-4 mb-4 items-start" data-testid="timeline-chart-row">
       <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 w-full min-w-0 min-[1025px]:flex-1" data-testid="timeline-chart-card">
         <app-indicator-group-bar [selected]="selectedGroup" (groupToggle)="toggleGroup($event)"></app-indicator-group-bar>
+        @if (!isIndex) {
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+            <button type="button" data-testid="compare-toggle" [attr.aria-pressed]="compareOn" (click)="toggleCompare()"
+              class="inline-flex items-center min-h-[44px] px-3 rounded-full border text-sm font-semibold cursor-pointer select-none"
+              [class.bg-blue-600]="compareOn" [class.border-blue-600]="compareOn" [class.text-white]="compareOn"
+              [class.bg-white]="!compareOn" [class.border-gray-300]="!compareOn" [class.text-gray-700]="!compareOn" [class.hover:bg-gray-100]="!compareOn">So với VN-Index</button>
+            @if (compareOn && compareUnavailable) {
+              <span class="text-xs text-amber-700" role="status" data-testid="compare-unavailable">Chưa có dữ liệu VN-Index để so sánh, biểu đồ giữ nguyên giá của mã.</span>
+            }
+          </div>
+        }
         @if (analysisFailed) {
           <p class="mb-2 text-xs text-amber-700" data-testid="timeline-analysis-error">Không tải được chỉ báo, thử lại sau</p>
         }
@@ -308,7 +323,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         } @else if (series && series.dates.length === 0) {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-empty">Không có dữ liệu giá trong khoảng này</p>
         } @else if (series) {
-          <app-indicator-chart [dates]="series.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="chartMarkers" [focusDate]="chartFocusDate"></app-indicator-chart>
+          <app-indicator-chart [dates]="series.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="chartMarkers" [focusDate]="chartFocusDate" [compareLine]="compareLine"></app-indicator-chart>
         } @else {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-loading">Đang tải biểu đồ...</p>
         }
@@ -323,6 +338,10 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         <p class="mt-2 text-xs text-gray-500" data-testid="timeline-marker-legend">
           Mốc trên biểu đồ: T = giao dịch (mũi tên lên là mua, xuống là bán), J = nhật ký, E = sự kiện, A = cảnh báo, H = hồ sơ công ty. Trỏ chuột vào phiên có mốc để xem chi tiết.
         </p>
+
+        @if (!isIndex) {
+          <app-market-compare-card [data]="vsMarket" [state]="vsState"></app-market-compare-card>
+        }
 
         <!-- Emotion Ribbon Legend -->
         <div class="flex gap-3 mt-3 flex-wrap text-xs" *ngIf="timeline?.emotionSummary">
@@ -748,6 +767,18 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
   chartMarkers: IndicatorChartMarker[] = [];
   readNowLines: string[] = [];
 
+  // So với VN-Index: nút bật tắt (nằm trên URL: cmp=1), thẻ "So với thị trường" lấy từ GET /market/{mã}/vs-market
+  private readonly injector = inject(Injector);
+  compareOn = false;
+  compareLine: IndicatorChartCompareLine | null = null;
+  /** Đã bật so sánh nhưng không có dữ liệu VN-Index dùng được (tải lỗi hoặc không có phiên nào trong khung nhìn). */
+  compareUnavailable = false;
+  private indexSeries: TechnicalSeries | null = null;
+  /** true khi đang tải chuỗi VN-Index; false khi đã xong (kể cả lỗi). Chuỗi chỉ tải một lần, lỗi thì lần bật sau tải lại. */
+  private indexLoading = false;
+  vsMarket: SymbolVsMarket | null = null;
+  vsState: 'loading' | 'ready' | 'error' = 'loading';
+
   // Derived
   topEmotion = '';
   emotionDistribution: { label: string; count: number; percent: number }[] = [];
@@ -787,6 +818,7 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     if (this.reviewTradeId) this.selectedRange = 12;
     if (!this.symbol) return;
     pushRecentSymbol(this.symbol);
+    this.loadVsMarket();
     // Trạng thái trang (range, grp, focus) nằm trên URL: đọc qua queryParamMap (không phải snapshot) để Back và link dán lại đúng trạng thái.
     // Lần phát đầu tiên áp dụng trạng thái ban đầu và tải dữ liệu; các lần sau chỉ áp dụng khoá nào ĐỔI.
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(q => this.onUrlState(parseTimelineQuery(q)));
@@ -814,6 +846,8 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
       this.selectedGroup = next.group ?? firstStarredGroup();
       this.focusDate = next.focus ?? null;
       this.scrollToFocus = this.focusDate !== null;
+      this.compareOn = next.compare === true && !this.isIndex;
+      if (this.compareOn) this.ensureIndexSeries();
       this.loadData();
       return;
     }
@@ -827,6 +861,9 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
       this.selectedGroup = next.group ?? null;
       if (!reload) this.refreshChart();
     }
+    if (next.compare !== prev.compare && !this.isIndex) {
+      this.setCompare(next.compare === true);
+    }
     if (next.focus !== prev.focus) {
       this.focusDate = next.focus ?? null;
       this.scrollToFocus = this.focusDate !== null;
@@ -837,14 +874,17 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
 
   /** Ghi range/grp/focus lên URL: merge để không đụng symbol và tradeId, replaceUrl để cú bấm trên biểu đồ không chất thêm mục lịch sử. */
   private writeUrlState(): void {
+    // cmp chỉ được ghi khi đang bật, hoặc để xoá khoá đang có trên URL; trang không so sánh thì không đụng khoá nào ngoài range/grp/focus
+    const compare = this.compareOn ? true : (this.urlState.compare ? false : undefined);
     this.urlState = {
       range: this.selectedRange,
       group: this.selectedGroup ?? undefined,
-      focus: this.focusDate ?? undefined
+      focus: this.focusDate ?? undefined,
+      compare: this.compareOn ? true : undefined
     };
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: buildTimelineQuery({ range: this.selectedRange, group: this.selectedGroup, focus: this.focusDate }),
+      queryParams: buildTimelineQuery({ range: this.selectedRange, group: this.selectedGroup, focus: this.focusDate, compare }),
       queryParamsHandling: 'merge',
       replaceUrl: true
     });
@@ -942,14 +982,52 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Ngày đầu của khoảng đang chọn (giờ Việt Nam), dùng chung cho cắt chuỗi mã và chuỗi VN-Index. */
+  private rangeFromDay(): string {
+    const from = new Date();
+    from.setMonth(from.getMonth() - this.selectedRange);
+    return vnDay(from);
+  }
+
   /** Cắt chuỗi đã tải theo khoảng đang chọn (tính theo ngày Việt Nam) rồi dựng lại biểu đồ. */
   private applyRange(): void {
     if (!this.fullSeries) return;
-    const from = new Date();
-    from.setMonth(from.getMonth() - this.selectedRange);
-    this.series = sliceSeriesFrom(this.fullSeries, vnDay(from));
+    this.series = sliceSeriesFrom(this.fullSeries, this.rangeFromDay());
     this.chartCandles = { open: this.series.open, high: this.series.high, low: this.series.low, close: this.series.close };
     this.refreshChart();
+  }
+
+  // ===== So với VN-Index =====
+
+  toggleCompare(): void {
+    this.setCompare(!this.compareOn);
+    this.writeUrlState();
+  }
+
+  private setCompare(on: boolean): void {
+    this.compareOn = on;
+    if (on) this.ensureIndexSeries();
+    this.refreshChart();
+  }
+
+  /** Chuỗi VN-Index (điểm chỉ số do backend quy đổi) cùng cửa sổ với chỉ báo; tải một lần khi cần, lỗi thì lần bật sau thử lại. */
+  private ensureIndexSeries(): void {
+    if (this.indexSeries || this.indexLoading) return;
+    this.indexLoading = true;
+    this.marketDataService.getTechnicalSeries('VNINDEX', INDICATOR_WINDOW_MONTHS).pipe(takeUntil(this.destroy$)).subscribe({
+      next: s => { this.indexSeries = s; this.indexLoading = false; this.refreshChart(); },
+      error: () => { this.indexSeries = null; this.indexLoading = false; this.refreshChart(); }
+    });
+  }
+
+  private loadVsMarket(): void {
+    if (this.isIndex) return;
+    this.vsState = 'loading';
+    // Lấy lúc dùng (không inject vào trường): spec dựng component thẳng bằng `new` + runInInjectionContext không có HttpClient, nên không được phân giải sớm.
+    this.injector.get(VsMarketService).getSymbolVsMarket(this.symbol).pipe(takeUntil(this.destroy$)).subscribe({
+      next: d => { this.vsMarket = d; this.vsState = 'ready'; },
+      error: () => { this.vsMarket = null; this.vsState = 'error'; }
+    });
   }
 
   // ===== Biểu đồ =====
@@ -975,7 +1053,10 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     const base = withPattern(layers, this.patternCandidate, series, this.showPattern);
     const items = this.timeline?.items ?? [];
     const emotionPane = buildEmotionPane(series.dates, items, EMOTION_COLORS, '#6b7280');
-    this.groupLayers = emotionPane ? { ...base, panes: [...base.panes, emotionPane] } : base;
+    const withEmotion = emotionPane ? { ...base, panes: [...base.panes, emotionPane] } : base;
+    this.compareLine = this.compareOn && !this.isIndex ? buildCompareLine(this.symbol, this.indexSeries, this.rangeFromDay()) : null;
+    this.compareUnavailable = this.compareOn && !this.indexLoading && !this.compareLine;
+    this.groupLayers = withRelativeStrengthPane(withEmotion, series.dates, series.close, this.compareLine);
     const trapMarkers = buildTrapMarkers(this.analysis?.trapEvents);
     this.trapCount = trapMarkers.length;
     this.chartMarkers = [...buildTimelineMarkers(items, {

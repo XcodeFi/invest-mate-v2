@@ -492,6 +492,34 @@ Hệ thống tính điểm tổng hợp dựa trên trọng số 5 nhóm chỉ b
 
 ---
 
+## So với VN-Index (trang Dòng thời gian mã)
+
+Trên trang **Dòng thời gian** của một mã, nút **So với VN-Index** đặt thị trường chung cạnh mã đang xem. Đây là bối cảnh để bạn tự cân nhắc, **không phải khuyến nghị mua hoặc bán**.
+
+### Biểu đồ khi bật so sánh
+
+- Giá chuyển sang **thang phần trăm**: cả mã và VN-Index là % thay đổi kể từ phiên đầu của khung đang xem, nên hai đường xuất phát cùng một điểm 0% và đọc được trên **một trục**.
+- Đường MA/EMA và vạch giá kế hoạch, giao dịch **tạm ẩn** vì chúng là giá, đọc trên thang % sẽ sai. Tắt so sánh là chúng hiện lại.
+- Dưới biểu đồ có tầng **Sức mạnh tương đối**: giá mã chia cho điểm VN-Index, lấy 100 ở phiên đầu khoảng đã chọn (không đổi khi kéo/zoom). Đường đi lên nghĩa là mã đang khoẻ hơn thị trường trong khung đó; đi xuống là yếu hơn; vạch 100 là bằng thị trường.
+- Nếu chưa có dữ liệu VN-Index, trang báo ngắn dưới nút và giữ nguyên giá của mã.
+
+### Thẻ "So với thị trường"
+
+| Dòng | Đọc như thế nào |
+|------|------------------|
+| Thị trường hiện tại | Trạng thái thuận, nghịch hay đi ngang theo quy tắc cố định, kèm số liệu tới phiên nào |
+| Lợi suất 20 và 60 phiên | Mã so với VN-Index và chênh bao nhiêu điểm %. Chưa đủ phiên chung thì ghi "chưa đủ dữ liệu" |
+| Sức mạnh tương đối 20 phiên | Tỷ lệ giá mã / VN-Index đổi bao nhiêu %: trong ±2% là tương đương |
+| Beta | Số do nhà cung cấp dữ liệu công bố, ghi rõ nguồn. **Beta không phải tương quan** |
+| Tương quan | Hai đường đi cùng chiều đến đâu trong tối đa 60 phiên (từ -1 đến 1), kèm **n** là số phiên đã dùng. Dưới 40 phiên chung thì ẩn |
+| Ngày VN-Index giảm hơn 1% | Mã thường giảm bao nhiêu vào những ngày đó, kèm n. Dưới 5 phiên thì không tính trung bình |
+
+- **Beta và tương quan khác nhau:** beta nói mã dao động mạnh hay yếu hơn thị trường; tương quan nói hai đường có đi cùng nhau hay không. Mã có thể có beta cao mà tương quan thấp.
+- **Câu tình huống** ghép trạng thái thị trường với sức mạnh tương đối theo luật cố định, ví dụ "Thị trường đang nghịch; mã này giảm ít hơn thị trường 20 phiên qua." Câu này chỉ mô tả, luôn kèm "không phải khuyến nghị".
+- Mở **Cách tính** trong thẻ để xem từng quy tắc. Số nào thiếu dữ liệu thì thẻ ẩn số đó và ghi lý do, không in 0.
+
+---
+
 ## Trạng thái thị trường
 
 Dựa trên ADX(14), hệ thống tự động phân loại:
