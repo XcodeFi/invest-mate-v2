@@ -304,7 +304,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
       <div class="flex flex-col min-[1025px]:flex-row gap-4 mb-4 items-start" data-testid="timeline-chart-row">
       <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 w-full min-w-0 min-[1025px]:flex-1" data-testid="timeline-chart-card">
         <app-indicator-group-bar [selected]="selectedGroup" (groupToggle)="toggleGroup($event)"></app-indicator-group-bar>
-        @if (!isIndexSymbol) {
+        @if (!isIndex) {
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
             <button type="button" data-testid="compare-toggle" [attr.aria-pressed]="compareOn" (click)="toggleCompare()"
               class="inline-flex items-center min-h-[44px] px-3 rounded-full border text-sm font-semibold cursor-pointer select-none"
@@ -339,7 +339,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
           Mốc trên biểu đồ: T = giao dịch (mũi tên lên là mua, xuống là bán), J = nhật ký, E = sự kiện, A = cảnh báo, H = hồ sơ công ty. Trỏ chuột vào phiên có mốc để xem chi tiết.
         </p>
 
-        @if (!isIndexSymbol) {
+        @if (!isIndex) {
           <app-market-compare-card [data]="vsMarket" [state]="vsState"></app-market-compare-card>
         }
 
@@ -778,8 +778,6 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
   private indexLoading = false;
   vsMarket: SymbolVsMarket | null = null;
   vsState: 'loading' | 'ready' | 'error' = 'loading';
-  /** VN-Index tự nó không phải mã để so với VN-Index: không nút, không thẻ. */
-  get isIndexSymbol(): boolean { return /^VN-?INDEX$/i.test(this.symbol); }
 
   // Derived
   topEmotion = '';
@@ -848,7 +846,7 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
       this.selectedGroup = next.group ?? firstStarredGroup();
       this.focusDate = next.focus ?? null;
       this.scrollToFocus = this.focusDate !== null;
-      this.compareOn = next.compare === true && !this.isIndexSymbol;
+      this.compareOn = next.compare === true && !this.isIndex;
       if (this.compareOn) this.ensureIndexSeries();
       this.loadData();
       return;
@@ -863,7 +861,7 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
       this.selectedGroup = next.group ?? null;
       if (!reload) this.refreshChart();
     }
-    if (next.compare !== prev.compare && !this.isIndexSymbol) {
+    if (next.compare !== prev.compare && !this.isIndex) {
       this.setCompare(next.compare === true);
     }
     if (next.focus !== prev.focus) {
@@ -1023,8 +1021,9 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
   }
 
   private loadVsMarket(): void {
-    if (this.isIndexSymbol) return;
+    if (this.isIndex) return;
     this.vsState = 'loading';
+    // Lấy lúc dùng (không inject vào trường): spec dựng component thẳng bằng `new` + runInInjectionContext không có HttpClient, nên không được phân giải sớm.
     this.injector.get(VsMarketService).getSymbolVsMarket(this.symbol).pipe(takeUntil(this.destroy$)).subscribe({
       next: d => { this.vsMarket = d; this.vsState = 'ready'; },
       error: () => { this.vsMarket = null; this.vsState = 'error'; }
@@ -1054,10 +1053,10 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     const base = withPattern(layers, this.patternCandidate, series, this.showPattern);
     const items = this.timeline?.items ?? [];
     const emotionPane = buildEmotionPane(series.dates, items, EMOTION_COLORS, '#6b7280');
-    const layers = emotionPane ? { ...base, panes: [...base.panes, emotionPane] } : base;
-    this.compareLine = this.compareOn && !this.isIndexSymbol ? buildCompareLine(this.symbol, this.indexSeries, this.rangeFromDay()) : null;
+    const withEmotion = emotionPane ? { ...base, panes: [...base.panes, emotionPane] } : base;
+    this.compareLine = this.compareOn && !this.isIndex ? buildCompareLine(this.symbol, this.indexSeries, this.rangeFromDay()) : null;
     this.compareUnavailable = this.compareOn && !this.indexLoading && !this.compareLine;
-    this.groupLayers = withRelativeStrengthPane(layers, series.dates, series.close, this.compareLine);
+    this.groupLayers = withRelativeStrengthPane(withEmotion, series.dates, series.close, this.compareLine);
     const trapMarkers = buildTrapMarkers(this.analysis?.trapEvents);
     this.trapCount = trapMarkers.length;
     this.chartMarkers = [...buildTimelineMarkers(items, {

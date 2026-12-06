@@ -69,6 +69,27 @@ describe('MarketCompareCardComponent', () => {
     expect(text('mc-corr')).toContain('n = 60');
   });
 
+  it('mã mới có 21 đến 60 phiên chung: từng dòng tự ghi "chưa đủ dữ liệu" kèm n, dòng đủ dữ liệu vẫn hiện số, không dòng nào in 0 hay NaN', () => {
+    const none = { stockPct: null, indexPct: null, differencePoints: null };
+    render(full({
+      alignedSessions: 35, overlapReturns: 34,
+      return20: { stockPct: 2.5, indexPct: 1, differencePoints: 1.5, note: null },
+      return60: { ...none, note: 'chưa đủ dữ liệu' },
+      correlation: { value: null, sessions: 34, shown: false, note: 'chưa đủ dữ liệu' },
+      relativeStrength20: { changePct: 1.4, trend: 'tuong-duong', trendLabel: 'Tương đương thị trường', note: null },
+      downDays: { sessions: 1, shown: false, avgStockReturnPct: null, avgIndexReturnPct: null, note: 'chưa đủ phiên' }
+    }));
+    expect(text('mc-ret20')).toContain('+2,50%');
+    expect(text('mc-ret60')).toContain('chưa đủ dữ liệu');
+    expect(text('mc-corr')).toContain('chưa đủ dữ liệu');
+    expect(text('mc-corr')).toContain('n = 34');
+    expect(text('mc-rs')).toContain('Tương đương thị trường');
+    expect(text('mc-down')).toContain('1 phiên');
+    expect(text('mc-down')).toContain('chưa đủ');
+    const all = ['mc-ret60', 'mc-corr', 'mc-down'].map(text).join(' ');
+    expect(all).not.toMatch(/NaN|undefined|null|0,00/);
+  });
+
   it('beta: câu nguồn của backend đã nói "không phải tương quan" thì không lặp lại, không dấu chấm thừa', () => {
     render(full({ beta: { value: 0.59, source: 'Beta do nhà cung cấp dữ liệu (24hmoney) công bố; không tự tính và không phải tương quan.', note: null } }));
     const t = text('mc-beta');

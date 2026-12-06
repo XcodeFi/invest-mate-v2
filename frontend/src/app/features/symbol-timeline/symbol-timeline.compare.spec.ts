@@ -162,6 +162,18 @@ describe('SymbolTimelineComponent — so với VN-Index', () => {
     expect(chart().layers.overlays.length).toBeGreaterThan(0);
   });
 
+  it('vạch giá (mốc hỗ trợ/kháng cự, kế hoạch, giao dịch) bị ẩn khi đang so sánh và hiện lại khi tắt', () => {
+    setup({ query: { grp: 'moc-gia' } });
+    const priceLineItems = () => el().querySelectorAll('[data-testid="price-line-item"]').length;
+    expect(chart().layers.priceLines.length).toBeGreaterThan(0);
+    expect(priceLineItems()).toBeGreaterThan(0);
+    toggle();
+    expect(chart().compareLine).not.toBeNull();
+    expect(priceLineItems()).toBe(0);
+    toggle();
+    expect(priceLineItems()).toBeGreaterThan(0);
+  });
+
   it('thẻ "So với thị trường" lấy vs-market của mã một lần và hiện số liệu', () => {
     setup();
     expect(vsSpy.getSymbolVsMarket).toHaveBeenCalledOnceWith('VNM');
