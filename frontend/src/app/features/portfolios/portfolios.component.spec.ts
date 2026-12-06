@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PortfoliosComponent } from './portfolios.component';
 import { PortfolioService, PortfolioSummary } from '../../core/services/portfolio.service';
@@ -34,8 +34,13 @@ describe('PortfoliosComponent: thẻ danh mục', () => {
   });
 
   it('nút "Chi tiết" dẫn tới /portfolios/:id', () => {
+    const router = TestBed.inject(Router);
+    const nav = spyOn(router, 'navigateByUrl').and.resolveTo(true);
     const btn = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(b => b.textContent!.trim() === 'Chi tiết') as HTMLElement;
 
-    expect(btn.getAttribute('ng-reflect-router-link') ?? btn.outerHTML).toContain('p1');
+    btn.click();
+
+    expect(nav).toHaveBeenCalledTimes(1);
+    expect(router.serializeUrl(nav.calls.mostRecent().args[0] as any)).toBe('/portfolios/p1');
   });
 });
