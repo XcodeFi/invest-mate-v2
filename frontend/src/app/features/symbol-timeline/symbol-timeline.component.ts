@@ -685,7 +685,7 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
   get isIndex(): boolean { return isIndexSymbol(this.symbol); }
   readonly indexEventsNote = INDEX_EVENTS_NOTE;
   /**
-   * Khoảng xem bắt đầu trước nến đầu của nguồn (quá 7 ngày, bỏ qua cuối tuần/lễ): nói thật là nguồn chỉ có từ ngày đó, không để
+   * Khoảng xem bắt đầu trước nến đầu của nguồn hơn 7 ngày (dung sai cho cuối tuần/lễ): nói thật là nguồn chỉ có từ ngày đó, không để
    * người dùng tưởng đã xem đủ 3 hay 5 năm. Chuỗi rỗng hoặc chưa tải thì không có ghi chú.
    */
   get firstBarNote(): string {
@@ -694,7 +694,7 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     const start = new Date();
     start.setMonth(start.getMonth() - this.selectedRange);
     const firstDay = vnDay(first);
-    if (firstDay <= vnDay(new Date(start.getTime() - 7 * 86400000))) return '';
+    if (firstDay <= vnDay(new Date(start.getTime() + 7 * 86400000))) return '';   // nến đầu muộn hơn đầu khoảng tối đa 7 ngày (cuối tuần, lễ): vẫn là phủ đủ
     const [y, m, d] = firstDay.split('-');
     return `Nguồn chỉ có dữ liệu từ ${d}/${m}/${y}`;
   }

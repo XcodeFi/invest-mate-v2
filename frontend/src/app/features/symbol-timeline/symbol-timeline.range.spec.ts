@@ -99,6 +99,22 @@ describe('SymbolTimelineComponent — khoảng 3N và 5N, ghi chú nến đầu'
     expect(note()).toBeNull();
   });
 
+  // Nến đầu cách đầu khoảng 3N đúng `k` ngày về sau (k = 1: lệch một ngày; ≤ 7: cuối tuần/lễ liền nhau; 8: quá dung sai).
+  const startOf3N = () => { const s = new Date(); s.setMonth(s.getMonth() - 36); return s; };
+  const firstBarAfterStart = (k: number) => Math.round((Date.now() - startOf3N().getTime()) / 86400000) - k;
+
+  [1, 3, 7].forEach(k => it(`3N: nến đầu chỉ muộn hơn đầu khoảng ${k} ngày (trong dung sai 7 ngày) thì KHÔNG ghi chú`, () => {
+    setup(firstBarAfterStart(k), { range: '3N' });
+
+    expect(note()).toBeNull();
+  }));
+
+  it('3N: nến đầu muộn hơn đầu khoảng 8 ngày (quá dung sai) thì có ghi chú', () => {
+    setup(firstBarAfterStart(8), { range: '3N' });
+
+    expect(note()).not.toBeNull();
+  });
+
   it('khoảng ngắn nằm gọn trong chuỗi thì không có ghi chú dù chuỗi ngắn hơn 5 năm', () => {
     setup(400, { range: '1T' });
 
