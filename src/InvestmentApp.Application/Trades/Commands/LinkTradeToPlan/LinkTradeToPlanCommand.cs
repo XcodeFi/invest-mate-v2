@@ -50,11 +50,30 @@ public class LinkTradeToPlanCommandHandler : IRequestHandler<LinkTradeToPlanComm
             await new PlanFillChain(_capture).ApplyAsync(plan, trade.Id, null, trade.Price, cancellationToken);
 
         // Link trade → plan
+        var previousPlanId = trade.TradePlanId;
         trade.LinkTradePlan(plan.Id);
         await _tradeRepository.UpdateAsync(trade, cancellationToken);
 
         if (planChanged)
-            await _tradePlanRepository.UpdateAsync(plan, cancellationToken);
+        {
+            try
+            {
+                await _tradePlanRepository.UpdateAsync(plan, cancellationToken);
+            }
+            catch
+            {
+                // Không có giao dịch Mongo: lưu kế hoạch lỗi thì trả lệnh về kế hoạch cũ để lệnh không nằm lại ở một kế hoạch
+                // chưa ghi nhận nó, rồi ném lại lỗi gốc (cùng ý bù trừ với CreateTrade(PlanId)).
+                try
+                {
+                    if (previousPlanId == null) trade.UnlinkTradePlan();
+                    else trade.LinkTradePlan(previousPlanId);
+                    await _tradeRepository.UpdateAsync(trade, CancellationToken.None);
+                }
+                catch { /* bù trừ tốt nhất có thể; lỗi gốc mới là thứ cần báo */ }
+                throw;
+            }
+        }
 
         return true;
     }
