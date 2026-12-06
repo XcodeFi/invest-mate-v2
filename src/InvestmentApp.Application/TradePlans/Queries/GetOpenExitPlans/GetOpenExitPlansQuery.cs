@@ -65,7 +65,8 @@ public class GetOpenExitPlansQueryHandler : IRequestHandler<GetOpenExitPlansQuer
         var candidates = (await _planRepository.GetOpenByPortfolioIdAsync(request.PortfolioId, cancellationToken))
             .Where(p => p.UserId == request.UserId
                 && string.Equals(p.Symbol, symbol, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(p.Direction, "Buy", StringComparison.OrdinalIgnoreCase)
+                // Hướng rỗng/null (kế hoạch cũ) là Mua, cùng luật với CreateTrade và RiskCalculationService: chỉ loại Bán.
+                && !string.Equals(p.Direction, "Sell", StringComparison.OrdinalIgnoreCase)
                 && p.Status is TradePlanStatus.InProgress or TradePlanStatus.Executed)
             .OrderBy(p => p.CreatedAt)
             .ToList();

@@ -702,5 +702,26 @@ describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
       first.next([plan('stale')]);
       expect(component.exitPlans.map(p => p.planId)).toEqual(['new']);
     });
+
+    it('lệnh bán đi qua bộ chọn kế hoạch thì KHÔNG gửi lotNumber, kể cả khi URL mang lô', () => {
+      sell({ lotNumber: '2' });
+      planService.getOpenForExit.and.returnValue(of([plan('a')]));
+      component.loadExitPlans();
+      component.onSubmit();
+      expect(sent().planId).toBe('a');
+      expect(sent().lotNumber).toBeUndefined();
+    });
+
+    it('lỗi muộn của mã cũ (token cũ) không hiện thông báo lỗi cho mã mới', () => {
+      sell();
+      const first = new Subject<any[]>();
+      planService.getOpenForExit.and.returnValue(first);
+      component.loadExitPlans();
+      planService.getOpenForExit.and.returnValue(of([plan('new')]));
+      component.loadExitPlans();
+      first.error(new Error('x'));
+      expect(component.exitPlansError).toBe('');
+      expect(component.exitPlans.map(p => p.planId)).toEqual(['new']);
+    });
   });
 });

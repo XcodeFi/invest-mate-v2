@@ -93,6 +93,41 @@ public class GetOpenExitPlansQueryHandlerTests
         await act.Should().ThrowAsync<ArgumentException>();
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("buy")]
+    public async Task Legacy_plan_without_a_direction_counts_as_buy_and_is_listed(string? direction)
+    {
+        var plan = Add(status: "inprogress");
+        typeof(TradePlan).GetProperty(nameof(TradePlan.Direction))!.SetValue(plan, direction);
+
+        (await Run()).Select(x => x.PlanId).Should().Equal(plan.Id);
+    }
+
+    [Theory]
+    [InlineData("Sell")]
+    [InlineData("sell")]
+    [InlineData("SELL")]
+    public async Task Sell_plan_is_never_listed_whatever_the_casing(string direction)
+    {
+        var plan = Add(status: "inprogress");
+        typeof(TradePlan).GetProperty(nameof(TradePlan.Direction))!.SetValue(plan, direction);
+
+        (await Run()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Missing_portfolio_is_refused_with_ArgumentException()
+    {
+        _portfolioRepo.Setup(r => r.GetByIdAsync("ghost", It.IsAny<CancellationToken>())).ReturnsAsync((Portfolio?)null);
+
+        var act = async () => await _handler.Handle(
+            new GetOpenExitPlansQuery { UserId = "user1", PortfolioId = "ghost", Symbol = "VNM" }, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
     [Fact]
     public async Task Foreign_users_plan_in_the_list_is_not_returned()
     {
