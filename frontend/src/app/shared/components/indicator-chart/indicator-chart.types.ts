@@ -62,3 +62,21 @@ export interface IndicatorChartMarker {
   text: string;
   tooltip?: string[];
 }
+
+/** Một điểm của đường so sánh: `time` là ngày ISO (lấy 10 ký tự đầu), `value` là giá trị gốc (điểm chỉ số...), KHÔNG phải %: biểu đồ tự quy về % khi vẽ. */
+export interface CompareLinePoint {
+  time: string;
+  value: number;
+}
+
+/**
+ * Đường so sánh đặt lên tầng giá (ví dụ VN-Index so với mã đang xem). Có điểm hợp lệ thì tầng giá chuyển sang thang phần trăm
+ * (cả mã và đường so sánh cùng là % thay đổi từ phiên đầu khung nhìn, MỘT trục): ẩn đường MA/EMA và vạch giá của kế hoạch/giao dịch
+ * vì chúng sẽ bị đọc nhầm thành %. Không có điểm khớp ngày nào thì coi như không so sánh.
+ */
+export interface IndicatorChartCompareLine {
+  label: string;
+  /** Tên mã hiện trên dòng chú giải % của nến (mặc định "Mã"). */
+  stockLabel?: string;
+  points: CompareLinePoint[];
+}

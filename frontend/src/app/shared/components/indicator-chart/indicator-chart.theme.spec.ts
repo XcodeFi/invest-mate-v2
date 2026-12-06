@@ -3,7 +3,7 @@ import { ChartColors, chartColors } from './indicator-chart.theme';
 
 /** Mọi màu CHỮ của biểu đồ (nhãn đường ngang, nhãn marker, chữ trên khung giá) phải đạt AA (>= 4,5:1) so với nền biểu đồ của CHÍNH chế độ đó. */
 describe('indicator-chart.theme: màu chữ đạt tương phản AA ở cả hai giao diện', () => {
-  const TEXT_TOKENS: (keyof ChartColors)[] = ['text', 'trapBull', 'trapBear', 'lineLoss', 'lineProfit', 'lineEntry', 'lineFib', 'lineSwing'];
+  const TEXT_TOKENS: (keyof ChartColors)[] = ['text', 'trapBull', 'trapBear', 'lineLoss', 'lineProfit', 'lineEntry', 'lineFib', 'lineSwing', 'compare'];
 
   for (const theme of ['light', 'dark'] as const) {
     for (const token of TEXT_TOKENS) {
