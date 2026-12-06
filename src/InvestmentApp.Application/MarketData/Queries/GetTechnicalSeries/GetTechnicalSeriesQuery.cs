@@ -9,7 +9,7 @@ public class GetTechnicalSeriesQuery : IRequest<TechnicalSeriesResult>
     public string Symbol { get; set; } = null!;
 
     /// <summary>
-    /// Số tháng lịch sử dùng để tính chỉ báo (mặc định 12, kẹp trong 3 đến 36). Trang xem khoảng ngắn xin dài hơn khoảng hiển thị
+    /// Số tháng lịch sử dùng để tính chỉ báo (mặc định 12, kẹp trong 3 đến 60). Trang xem khoảng ngắn xin dài hơn khoảng hiển thị
     /// để chỉ báo có đủ dữ liệu khởi động rồi mới cắt theo khoảng.
     /// </summary>
     public int Months { get; set; } = 12;
@@ -44,7 +44,7 @@ public class GetTechnicalSeriesQueryHandler : IRequestHandler<GetTechnicalSeries
     public async Task<TechnicalSeriesResult> Handle(GetTechnicalSeriesQuery request, CancellationToken ct)
     {
         var symbol = request.Symbol.ToUpperInvariant().Trim();
-        var result = await _technicalService.GetSeriesAsync(symbol, Math.Clamp(request.Months, 3, 36), ct);
+        var result = await _technicalService.GetSeriesAsync(symbol, Math.Clamp(request.Months, 3, 60), ct);
         await AttachFlowAsync(result, symbol, ct);
         return result;
     }

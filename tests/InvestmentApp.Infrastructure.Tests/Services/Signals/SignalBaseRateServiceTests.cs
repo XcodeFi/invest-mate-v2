@@ -182,6 +182,43 @@ public class SignalBaseRateServiceTests
     }
 
     [Fact]
+    public void pool_only_sees_the_same_four_years_as_the_symbol_setup_view()
+    {
+        // Nguồn nay cho 5 năm, nhưng bài đếm theo mã chỉ xin SignalSetupService.HistoryYears: tỉ lệ nền phải cùng khoảng đó, không dùng cả chuỗi.
+        SignalSetupService.HistoryYears.Should().Be(4);
+        var longSeries = Snapshot("VNM", 11, 1800, Today.AddDays(-1));
+        var cutoff = Today.AddYears(-SignalSetupService.HistoryYears);
+        longSeries.Bars.First().Date.Should().BeBefore(cutoff, "fixture phải dài hơn 4 năm");
+        int Trades(IEnumerable<StockPriceData> bars) => PullbackBacktest.Run(bars.Select(b => new Bar(b.Date, b.Open, b.High, b.Low, b.Close)).ToList(), MarketRules.For("HOSE"))
+            .Trades.Count(t => t.Completed && t.R != null);
+        var expected = Trades(longSeries.Bars.Where(b => b.Date >= cutoff));
+        var whole = Trades(longSeries.Bars);
+        whole.Should().NotBe(expected, "nếu bằng nhau thì test không phân biệt được cắt hay không cắt");
+
+        var pooled = SignalBaseRateService.Pool(new[] { (AdjustedPriceSeriesSnapshot?)longSeries }, NowUtc);
+
+        pooled.N.Should().Be(expected);
+    }
+
+    [Fact]
+    public void pool_clip_is_inclusive_of_the_bar_exactly_four_years_back()
+    {
+        // 251 nến: một nến trước mốc (phải bị bỏ), một nến ĐÚNG mốc (phải được giữ), 249 nến gần đây. Đủ MinBars = 250 chỉ khi mốc tính là trong khoảng.
+        var cutoff = Today.AddYears(-SignalSetupService.HistoryYears);
+        var raw = Snapshot("VNM", 11, 251, Today.AddDays(-1)).Bars;
+        var dated = raw.Select((b, i) =>
+        {
+            b.Date = i == 0 ? cutoff.AddDays(-1) : i == 1 ? cutoff : Today.AddDays(-1 - (250 - i));
+            return b;
+        }).ToList();
+        var snapshot = new AdjustedPriceSeriesSnapshot("VNM", Today, dated);
+
+        var pooled = SignalBaseRateService.Pool(new[] { (AdjustedPriceSeriesSnapshot?)snapshot }, NowUtc);
+
+        pooled.K.Should().Be(1, "nến đúng mốc 4 năm vẫn nằm trong khoảng nên đủ 250 nến; nến trước mốc thì không");
+    }
+
+    [Fact]
     public void pool_takes_AsOf_from_the_latest_bar_across_symbols()
     {
         var older = Snapshot("VNM", 11, 1000, Today.AddDays(-4));

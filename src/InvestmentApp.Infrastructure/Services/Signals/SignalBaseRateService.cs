@@ -54,7 +54,9 @@ public class SignalBaseRateService : ISignalBaseRateService
             if (snapshot == null) continue;
 
             // Cùng luật với S1: bỏ nến hôm nay còn đang hình thành (trước 15:00 giờ VN); nến cuối quá cũ thì mã không dùng được
-            var bars = FormingBar.DropIfForming(snapshot.Bars.OrderBy(b => b.Date).ToList(), b => b.Date, now);
+            // Chỉ HistoryYears năm gần nhất: cùng khoảng với bài đếm theo mã (nguồn có thể cho dài hơn).
+            var from = vnDay.AddYears(-SignalSetupService.HistoryYears);
+            var bars = FormingBar.DropIfForming(snapshot.Bars.Where(b => b.Date.Date >= from).OrderBy(b => b.Date).ToList(), b => b.Date, now);
             if (bars.Count < SignalSetupService.MinBars || bars.Any(b => !b.IsAdjusted)) continue;
             var last = bars[^1].Date.Date;
             if ((vnDay - last).TotalDays > SignalSetupService.MaxStaleCalendarDays) continue;

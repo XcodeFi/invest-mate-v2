@@ -96,7 +96,7 @@ describe('SignalSetupsPanelComponent', () => {
   it('n below 30 shows only the counts line and the "not enough sample" sentence, no win rate or EV', () => {
     render({ symbol: 'FPT', data: data() });
 
-    expect(txt('signal-counts')).toBe('11 tín hiệu, 7 lệnh hoàn tất trong 3 năm. Chưa đủ mẫu để thống kê riêng mã này (cần ≥ 30).');
+    expect(txt('signal-counts')).toBe('11 tín hiệu, 7 lệnh hoàn tất trong tối đa 4 năm. Chưa đủ mẫu để thống kê riêng mã này (cần ≥ 30).');
     expect(q('signal-stats')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Tỉ lệ thắng');
     expect(fixture.nativeElement.textContent).not.toContain('EV');
@@ -111,7 +111,7 @@ describe('SignalSetupsPanelComponent', () => {
       })
     });
 
-    expect(txt('signal-counts')).toBe('11 tín hiệu, 32 lệnh hoàn tất trong 3 năm.');
+    expect(txt('signal-counts')).toBe('11 tín hiệu, 32 lệnh hoàn tất trong tối đa 4 năm.');
     const stats = txt('signal-stats');
     expect(stats).toContain('50%');
     expect(stats).toContain('33%');

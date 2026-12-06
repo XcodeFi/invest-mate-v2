@@ -303,7 +303,7 @@ public class CurrentScenarioBuilderTests
 
         st.OwnEpisodes.Count.Should().Be(1);
         st.OwnEpisodes.Dates.Should().Equal(Day0.AddDays(60));
-        st.OwnEpisodes.Note.Should().Be("Số lần trong chuỗi giá đã lưu (khoảng 3 năm): quá ít để tính tỉ lệ nên chỉ đếm.");
+        st.OwnEpisodes.Note.Should().Be("Số lần trong chuỗi giá đã lưu (khoảng 3 năm; dài hơn chỉ khi API xin months trên 36): quá ít để tính tỉ lệ nên chỉ đếm.");
     }
 
     [Fact]

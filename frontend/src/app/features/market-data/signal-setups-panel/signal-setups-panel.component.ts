@@ -103,7 +103,7 @@ export class SignalSetupsPanelComponent {
   }
 
   countsLine(s: SignalSetup): string {
-    const base = `${s.signals} tín hiệu, ${s.completed} lệnh hoàn tất trong 3 năm.`;
+    const base = `${s.signals} tín hiệu, ${s.completed} lệnh hoàn tất trong tối đa 4 năm.`;
     return s.sampleSufficient ? base : `${base} Chưa đủ mẫu để thống kê riêng mã này (cần ≥ ${s.minSample}).`;
   }
 

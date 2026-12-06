@@ -47,6 +47,18 @@ public class SignalSetupServiceTests
 
     private static readonly DateTime Today = new(2026, 11, 30);
 
+    [Fact]
+    public async Task asks_the_provider_for_exactly_the_last_history_years_ending_today()
+    {
+        Prices(Series(745, Today.AddDays(-1)));
+        Exchange("HOSE");
+
+        await Sut().GetSignalSetupsAsync("FPT");
+
+        SignalSetupService.HistoryYears.Should().Be(4);
+        _prices.Verify(p => p.GetHistoricalPricesAsync("FPT", Today.AddYears(-4), Today, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     // ───── không đủ dữ liệu: mặc định không có thống kê ─────
 
     [Fact]

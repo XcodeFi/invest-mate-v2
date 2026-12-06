@@ -188,7 +188,7 @@ export const TOURS: Record<string, TourDef> = {
       {
         anchor: A.symbolTimeline.range,
         title: 'Khoảng thời gian',
-        body: 'Chọn khoảng xem (1, 3, 6 tháng...). Biểu đồ, các mốc nhật ký, giao dịch, sự kiện và danh sách bên dưới đều đổi theo khoảng này.'
+        body: 'Chọn khoảng xem (từ 1 tháng đến 5 năm). Biểu đồ, các mốc nhật ký, giao dịch, sự kiện và danh sách bên dưới đều đổi theo khoảng này.'
       },
       {
         anchor: A.symbolTimeline.groupBar,

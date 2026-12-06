@@ -40,8 +40,10 @@ public class GetTechnicalSeriesQueryHandlerTests
     [InlineData(1, 3)]
     [InlineData(0, 3)]
     [InlineData(-5, 3)]
-    [InlineData(100, 36)]
-    public async Task Handle_PassesRequestedMonthsClampedToThreeThroughThirtySix(int requested, int expected)
+    [InlineData(60, 60)]
+    [InlineData(61, 60)]
+    [InlineData(100, 60)]
+    public async Task Handle_PassesRequestedMonthsClampedToThreeThroughSixty(int requested, int expected)
     {
         var service = new Mock<ITechnicalIndicatorService>();
         service.Setup(s => s.GetSeriesAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(new TechnicalSeriesResult());

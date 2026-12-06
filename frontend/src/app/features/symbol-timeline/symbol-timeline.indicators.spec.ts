@@ -133,7 +133,7 @@ describe('SymbolTimelineComponent — chỉ báo theo nhóm trên biểu đồ',
   it('asks for one fixed indicator window whatever the range, then shows only the chosen range', () => {
     setup();   // khoảng mặc định 3 tháng
 
-    expect(marketSpy.getTechnicalSeries).toHaveBeenCalledWith('VNM', 36);
+    expect(marketSpy.getTechnicalSeries).toHaveBeenCalledWith('VNM', 60);
     expect(marketSpy.getTechnicalAnalysis).toHaveBeenCalledWith('VNM');   // phân tích dùng cửa sổ mặc định: mốc hỗ trợ/kháng cự trong 12 tháng như trang Thị trường
     const dates = chart().dates;
     expect(dates.length).toBeGreaterThan(80);
@@ -162,7 +162,7 @@ describe('SymbolTimelineComponent — chỉ báo theo nhóm trên biểu đồ',
     // cùng một cửa sổ cho mọi khoảng và cho analysis, nên giá trị phiên cuối không phụ thuộc khoảng đang xem
     const seriesMonths = marketSpy.getTechnicalSeries.calls.allArgs().map(a => a[1]);
     const analysisMonths = marketSpy.getTechnicalAnalysis.calls.allArgs().map(a => a[1]);
-    expect(new Set(seriesMonths)).toEqual(new Set([36]));
+    expect(new Set(seriesMonths)).toEqual(new Set([60]));
     expect(new Set(analysisMonths)).toEqual(new Set([undefined]));   // không truyền months
     expect(new Set(seen).size).toBe(1);
     expect(seen[0]).toBe(112);   // = ema20 của analysis (backend tính chỉ báo trên cùng một lịch sử cho mọi months)
@@ -190,7 +190,7 @@ describe('SymbolTimelineComponent — chỉ báo theo nhóm trên biểu đồ',
 
     expect(marketSpy.getTechnicalSeries).toHaveBeenCalledTimes(1);
     expect(marketSpy.getTechnicalAnalysis).toHaveBeenCalledTimes(1);
-    expect(marketSpy.getTechnicalSeries.calls.mostRecent().args).toEqual(['VNM', 36]);
+    expect(marketSpy.getTechnicalSeries.calls.mostRecent().args).toEqual(['VNM', 60]);
     expect(marketSpy.getTechnicalAnalysis.calls.mostRecent().args).toEqual(['VNM']);
     expect(chart().dates.length).toBeGreaterThan(80);   // đã quay lại 3T từ cùng một chuỗi
   });

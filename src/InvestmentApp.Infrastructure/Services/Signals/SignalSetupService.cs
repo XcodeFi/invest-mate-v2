@@ -16,6 +16,9 @@ public class SignalSetupService : ISignalSetupService
     /// <summary>Số nến tối thiểu để thống kê (≈ 1 năm giao dịch). Mã mới lên sàn chưa đủ thì không có số liệu.</summary>
     public const int MinBars = 250;
 
+    /// <summary>Số năm lịch sử mà bài đếm theo mã xin và mà tỉ lệ nền VN30 cũng chỉ được dùng (cùng một khoảng, kể cả khi nguồn cho nhiều năm hơn).</summary>
+    public const int HistoryYears = 4;
+
     /// <summary>Nến cuối cũ hơn bấy nhiêu NGÀY LỊCH (giờ Việt Nam) thì coi là cũ. Ngày lịch, không phải ngày làm việc: nghỉ Tết liền vài ngày vẫn bình thường.</summary>
     public const int MaxStaleCalendarDays = 10;
 
@@ -50,7 +53,7 @@ public class SignalSetupService : ISignalSetupService
         if (_cache.TryGetValue(key, out CachedSetups? cached) && cached != null && _time.GetUtcNow() < cached.Until)
             return cached.Dto;
 
-        var prices = await _prices.GetHistoricalPricesAsync(symbol, today.AddYears(-4), today, cancellationToken);
+        var prices = await _prices.GetHistoricalPricesAsync(symbol, today.AddYears(-HistoryYears), today, cancellationToken);
         // Nến của hôm nay còn đang hình thành trước 15:00 giờ VN: không phải phiên đã đóng, bỏ khỏi mọi tính toán (tránh tín hiệu ma).
         var bars = FormingBar.DropIfForming(prices.OrderBy(p => p.Date).ToList(), p => p.Date, _time.GetUtcNow());
 

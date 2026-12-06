@@ -128,14 +128,14 @@ Thẻ **🧭 Luận điểm** nằm cạnh biểu đồ (dưới biểu đồ tr
 
 ### Quay lại đúng chỗ đang xem
 
-Khoảng thời gian (1T/3T/6T/1N), nhóm chỉ báo đang chọn và mục bạn vừa bấm trong danh sách được ghi lên **địa chỉ trang** (ví dụ `?range=6T&grp=xu-huong&focus=2026-11-20`). Bấm Back, tải lại trang hoặc gửi link cho chính mình thì trang mở lại đúng khoảng, đúng nhóm chỉ báo và đúng mục đó (được cuộn tới). Từ trang **Hồ sơ công ty** có nút **📈 Dòng thời gian** sang đây, và ở đầu trang này có chip **🏢 Hồ sơ công ty** để quay lại.
+Khoảng thời gian (1T/3T/6T/1N/3N/5N), nhóm chỉ báo đang chọn và mục bạn vừa bấm trong danh sách được ghi lên **địa chỉ trang** (ví dụ `?range=6T&grp=xu-huong&focus=2026-11-20`). Bấm Back, tải lại trang hoặc gửi link cho chính mình thì trang mở lại đúng khoảng, đúng nhóm chỉ báo và đúng mục đó (được cuộn tới). Từ trang **Hồ sơ công ty** có nút **📈 Dòng thời gian** sang đây, và ở đầu trang này có chip **🏢 Hồ sơ công ty** để quay lại.
 
 ### Biểu đồ chỉ báo trên dòng thời gian
 Biểu đồ ở đầu trang giống trang **Phân tích thị trường**: bấm một nhóm chỉ báo (Tổng hợp, Xu hướng, Động lượng, Biến động, Dòng tiền, Mốc giá) để vẽ nhóm đó, bấm lại để bỏ. Dưới biểu đồ có khối **📖 Cách đọc** của nhóm đang chọn (đọc hướng dẫn đầy đủ ở mục Phân tích thị trường).
 - Nến là nến thật đã điều chỉnh theo sự kiện quyền (cổ tức, chia thưởng, phát hành thêm). Nếu thấy ghi chú "chưa điều chỉnh" hoặc "cập nhật tới ngày …" thì nguồn dữ liệu đang có sự cố.
 - **Mốc trên biểu đồ:** T = giao dịch (mũi tên lên là mua, xuống là bán), J = nhật ký, E = sự kiện, A = cảnh báo, H = hồ sơ công ty. Ngày không có phiên (cuối tuần, lễ) thì mốc nằm ở phiên liền trước. Trỏ chuột vào phiên có mốc để xem chi tiết.
 - **Giá giao dịch là giá gốc.** Nến đã điều chỉnh nên có thể thấp hơn giá bạn đã khớp nếu sau đó có cổ tức, chia thưởng hoặc phát hành thêm. Khi giá bạn khớp nằm ngoài khoảng giá của phiên đó trên biểu đồ, mốc ghi "(giá gốc)": vị trí mốc vẫn đúng ngày, chỉ mặt bằng giá khác nhau. Nhãn này đến từ việc so giá giao dịch với khoảng giá của phiên, nên một điều chỉnh nhỏ (ví dụ cổ tức tiền mặt nhỏ) có thể không hiện nhãn.
-- Các nút **1T / 3T / 6T / 1N** đổi khoảng hiển thị; chỉ báo luôn được tính trên cùng một lịch sử dài (36 tháng) rồi mới cắt, nên đầu khoảng không bị trống và giá trị phiên cuối (kể cả EMA 200) không đổi khi đổi khoảng, và giống trang Phân tích thị trường. Các mốc hỗ trợ, kháng cự và Fibonacci vẫn là mốc trong 12 tháng gần nhất.
+- Các nút **1T / 3T / 6T / 1N / 3N / 5N** đổi khoảng hiển thị (3N là 3 năm, 5N là 5 năm nếu nguồn có đủ). Nếu nguồn chưa có đủ lịch sử cho khoảng đang chọn, trang ghi **"Nguồn chỉ có dữ liệu từ dd/mm/yyyy"** (ngày nến đầu tiên) thay vì để bạn tưởng đã xem đủ. Chỉ báo luôn được tính trên cùng một lịch sử dài (tối đa 60 tháng) rồi mới cắt, nên đầu khoảng không bị trống và giá trị phiên cuối (kể cả EMA 200) không đổi khi đổi khoảng. Vì lịch sử dài hơn (60 tháng), giá trị chỉ báo ở đây có thể lệch rất nhỏ so với trang Phân tích thị trường, nơi chỉ báo tính từ 36 tháng. Các mốc hỗ trợ, kháng cự và Fibonacci vẫn là mốc trong 12 tháng gần nhất.
 - Tầng **Cảm xúc** (cột màu ở dưới cùng) xuất hiện khi bạn có nhật ký ghi cảm xúc: độ cao cột là mức tự tin, màu là cảm xúc.
 
 ### Đánh giá sau khi bán (post-trade review)

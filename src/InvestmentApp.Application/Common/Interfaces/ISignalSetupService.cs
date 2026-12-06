@@ -1,7 +1,7 @@
 namespace InvestmentApp.Application.Interfaces;
 
 /// <summary>
-/// Lịch sử của các setup tín hiệu trên MỘT mã: setup xuất hiện bao nhiêu lần trong 3 năm qua và các lệnh mô phỏng theo luật thị trường
+/// Lịch sử của các setup tín hiệu trên MỘT mã: setup xuất hiện bao nhiêu lần trong tối đa 4 năm qua và các lệnh mô phỏng theo luật thị trường
 /// Việt Nam kết thúc ra sao. Không xếp hạng, không dự báo. Dưới 30 lệnh đã đóng thì chỉ có số lượng.
 /// </summary>
 public interface ISignalSetupService
