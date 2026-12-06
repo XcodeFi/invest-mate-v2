@@ -98,4 +98,17 @@ describe('RiskProfileFormComponent: một form đủ 7 trường', () => {
 
     expect(n).toBe(1);
   });
+
+  it('chọn mẫu rủi ro áp cả giới hạn ngành của mẫu, giữ các ô còn lại', () => {
+    const c = fixture.componentInstance;
+    c.applyRiskTemplate({
+      id: 't1', name: 'Cân bằng', description: '', sortOrder: 2, maxPositionSizePercent: 15, maxSectorExposurePercent: 28,
+      maxDrawdownAlertPercent: 10, defaultRiskRewardRatio: 3, maxPortfolioRiskPercent: 2
+    } as any);
+
+    expect(c.form.maxSectorExposurePercent).toBe(28);
+    expect(c.form.maxPositionSizePercent).toBe(15);
+    expect(c.form.maxDailyTrades).toBe(4);
+    expect(c.form.dailyLossLimitPercent).toBe(1.5);
+  });
 });

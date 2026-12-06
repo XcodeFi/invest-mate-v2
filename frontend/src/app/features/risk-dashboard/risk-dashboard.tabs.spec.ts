@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { BehaviorSubject, EMPTY, Subject, of } from 'rxjs';
+import { BehaviorSubject, EMPTY, Subject, of, throwError } from 'rxjs';
 import { RiskDashboardComponent } from './risk-dashboard.component';
 import { RiskService } from '../../core/services/risk.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
@@ -165,5 +165,68 @@ describe('RiskDashboardComponent: bốn tab theo ?tab=', () => {
 
     expect(component.loading).toBeTrue();
     expect(el().textContent).toContain('Đang tải');
+  });
+
+  it('đổi A→B mà B lỗi: không còn dữ liệu của A trên màn hình, ô hồ sơ không điền sẵn theo A', () => {
+    setup(null);
+    const risk = TestBed.inject(RiskService) as jasmine.SpyObj<RiskService>;
+    const summary = { totalValue: 111, positionCount: 0, valueAtRisk95: 0, largestPositionPercent: 0, positions: [] };
+    (risk.getPortfolioRiskSummary as jasmine.Spy).and.returnValue(of(summary));
+    (risk.getDrawdown as jasmine.Spy).and.returnValue(of({ maxDrawdownPercent: 0, currentDrawdownPercent: 0 }));
+    (risk.getCorrelation as jasmine.Spy).and.returnValue(of({ pairs: [] }));
+    (risk.getStopLossTargets as jasmine.Spy).and.returnValue(of({ items: [] }));
+    (risk.getRiskProfile as jasmine.Spy).and.returnValue(of({ maxPositionSizePercent: 20, maxDrawdownAlertPercent: 15 }));
+
+    component.selectedPortfolioId = 'A';
+    component.loadDashboard();
+    expect(component.riskSummary).not.toBeNull();
+    expect(component.riskProfile).not.toBeNull();
+
+    (risk.getPortfolioRiskSummary as jasmine.Spy).and.returnValue(throwError(() => new Error('boom')));
+    component.selectedPortfolioId = 'B';
+    component.loadDashboard();
+
+    expect(component.riskSummary).toBeNull();
+    expect(component.drawdownResult).toBeNull();
+    expect(component.correlationMatrix).toBeNull();
+    expect(component.slTargets).toBeNull();
+    expect(component.riskProfile).toBeNull();
+    expect(component.loading).toBeFalse();
+  });
+
+  it('đổi danh mục: dữ liệu của danh mục cũ bị xoá ngay khi bắt đầu tải (không hiện tạm số của A dưới tên B)', () => {
+    setup(null);
+    const risk = TestBed.inject(RiskService) as jasmine.SpyObj<RiskService>;
+    (risk.getPortfolioRiskSummary as jasmine.Spy).and.returnValue(of({ totalValue: 111, positionCount: 0, valueAtRisk95: 0, largestPositionPercent: 0, positions: [] }));
+    (risk.getDrawdown as jasmine.Spy).and.returnValue(of({ maxDrawdownPercent: 0, currentDrawdownPercent: 0 }));
+    (risk.getCorrelation as jasmine.Spy).and.returnValue(of({ pairs: [] }));
+    (risk.getStopLossTargets as jasmine.Spy).and.returnValue(of({ items: [] }));
+    (risk.getRiskProfile as jasmine.Spy).and.returnValue(of({ maxPositionSizePercent: 20, maxDrawdownAlertPercent: 15 }));
+    component.selectedPortfolioId = 'A';
+    component.loadDashboard();
+
+    (risk.getPortfolioRiskSummary as jasmine.Spy).and.returnValue(new Subject<any>());
+    component.selectedPortfolioId = 'B';
+    component.loadDashboard();
+
+    expect(component.riskSummary).toBeNull();
+    expect(component.riskProfile).toBeNull();
+  });
+
+  it('làm mới im lặng (loadDashboard(true)) giữ dữ liệu cũ trong lúc tải', () => {
+    setup(null);
+    const risk = TestBed.inject(RiskService) as jasmine.SpyObj<RiskService>;
+    (risk.getPortfolioRiskSummary as jasmine.Spy).and.returnValue(of({ totalValue: 111, positionCount: 0, valueAtRisk95: 0, largestPositionPercent: 0, positions: [] }));
+    (risk.getDrawdown as jasmine.Spy).and.returnValue(of({ maxDrawdownPercent: 0, currentDrawdownPercent: 0 }));
+    (risk.getCorrelation as jasmine.Spy).and.returnValue(of({ pairs: [] }));
+    (risk.getStopLossTargets as jasmine.Spy).and.returnValue(of({ items: [] }));
+    (risk.getRiskProfile as jasmine.Spy).and.returnValue(of({ maxPositionSizePercent: 20, maxDrawdownAlertPercent: 15 }));
+    component.selectedPortfolioId = 'A';
+    component.loadDashboard();
+
+    (risk.getPortfolioRiskSummary as jasmine.Spy).and.returnValue(new Subject<any>());
+    component.loadDashboard(true);
+
+    expect(component.riskSummary).not.toBeNull();
   });
 });

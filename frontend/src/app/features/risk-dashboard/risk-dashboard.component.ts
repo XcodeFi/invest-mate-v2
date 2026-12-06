@@ -614,6 +614,14 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
   }
 
   /** `silent`: làm mới sau khi lưu / dời SL — không bật "Đang tải..." để các panel đang mở (biểu mẫu, thông báo đã lưu) không bị dựng lại. */
+  private clearLoadedData(): void {
+    this.riskSummary = null;
+    this.drawdownResult = null;
+    this.correlationMatrix = null;
+    this.slTargets = null;
+    this.riskProfile = null;
+  }
+
   loadDashboard(silent = false): void {
     if (!this.selectedPortfolioId) return;
     if (!silent) this.loading = true;
@@ -622,6 +630,10 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
     // nếu không phản hồi chậm của danh mục cũ ghi đè danh mục mới.
     this.loadSubs.unsubscribe();
     const subs = this.loadSubs = new Subscription();
+
+    // Tải đầy đủ (đổi danh mục, vào trang): bỏ dữ liệu của lần trước để không hiện số của danh mục cũ dưới tên danh mục mới,
+    // và để ô hồ sơ không điền sẵn theo danh mục cũ. Làm mới im lặng giữ nguyên dữ liệu cũ trong lúc tải.
+    if (!silent) this.clearLoadedData();
 
     subs.add(forkJoin({
       risk: this.riskService.getPortfolioRiskSummary(this.selectedPortfolioId),
@@ -675,7 +687,10 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
 
         this.loading = false;
       },
-      error: () => this.loading = false
+      error: () => {
+        this.clearLoadedData();
+        this.loading = false;
+      }
     }));
 
     // Load strategy scores
