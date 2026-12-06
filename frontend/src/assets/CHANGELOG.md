@@ -2,6 +2,19 @@
 
 ---
 
+## [v2.153.0] — 2026-12-06 · Hướng dẫn trang và bài học cho "So với VN-Index"
+
+### Thêm mới
+
+- Nút **Hướng dẫn trang này** trên trang Dòng thời gian của mã: tour 5 bước (khoảng thời gian, nhóm chỉ báo, biểu đồ, nút **So với VN-Index**, thẻ **So với thị trường**). Trang VN-Index không có nút so sánh và thẻ nên hai bước đó tự bỏ qua.
+- Bài học **Mã và thị trường: beta, tương quan, sức mạnh tương đối** (4 phút, 4 câu hỏi, bước "Làm thử" mở đúng tour trên). Các con số trong bài (20/60 phiên, tương quan từ 40 phiên, dải ±2%, ngày VN-Index giảm hơn 1% từ 5 phiên) khớp mã tính của thẻ.
+
+### Sửa lỗi
+
+- Chủ đề Phân tích thị trường: câu tình huống mẫu nay đúng câu thật của thẻ (trước đó ví dụ "giảm ít hơn thị trường" không phải chữ ứng dụng in ra).
+
+---
+
 ## [v2.152.0] — 2026-12-06 · Dòng thời gian mã: so với VN-Index trên biểu đồ và thẻ "So với thị trường"
 
 ### Thêm mới

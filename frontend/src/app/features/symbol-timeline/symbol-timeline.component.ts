@@ -39,6 +39,8 @@ import { vnDay } from '../../shared/indicators/vn-date';
 import { buildEmotionPane, buildTimelineMarkers } from './timeline-markers';
 import { buildCompareLine, withRelativeStrengthPane } from './market-compare';
 import { MarketCompareCardComponent } from './market-compare-card.component';
+import { TourButtonComponent } from '../../shared/tour/tour-button.component';
+import { TOUR_ANCHORS } from '../../shared/tour/tour-anchors';
 import { VsMarketService, SymbolVsMarket } from '../../core/services/vs-market.service';
 import { IndicatorChartCompareLine } from '../../shared/components/indicator-chart/indicator-chart.types';
 
@@ -84,7 +86,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
 @Component({
   selector: 'app-symbol-timeline',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ThesisCardComponent, MarketCompareCardComponent, VndCurrencyPipe, NumMaskDirective, AiChatPanelComponent,
+  imports: [TourButtonComponent, CommonModule, FormsModule, RouterModule, ThesisCardComponent, MarketCompareCardComponent, VndCurrencyPipe, NumMaskDirective, AiChatPanelComponent,
     IndicatorChartComponent, IndicatorGroupBarComponent, IndicatorGuideComponent, SeriesAdjustedNotesComponent, PatternCardComponent, PatternStatsCardComponent, CurrentScenarioCardComponent, TrendTemplateCardComponent, SymbolPickerComponent, ValuationCardComponent],
   template: `
     <!-- Chưa có mã (mở từ menu): chỉ chọn mã, không biểu đồ, không dòng thời gian, không nút thao tác, không gọi dữ liệu -->
@@ -103,6 +105,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-medium hover:bg-indigo-100">
               🏢 Hồ sơ công ty
             </a>
+            <app-tour-button tourId="symbol-timeline"></app-tour-button>
           </div>
           <p class="text-sm text-gray-500 mt-1" *ngIf="timeline">
             {{ timeline.items.length }} sự kiện
@@ -111,7 +114,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         </div>
         <div class="flex gap-2 flex-wrap">
           <!-- Date range -->
-          <div class="flex gap-1">
+          <div class="flex gap-1" [attr.data-tour]="TOUR_ANCHORS.symbolTimeline.range">
             <button *ngFor="let r of dateRanges" (click)="setDateRange(r.months)"
               [class]="selectedRange === r.months
                 ? 'px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white'
@@ -303,10 +306,12 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
       <!-- Thẻ Luận điểm đứng cạnh biểu đồ khi màn rộng hơn 1024px, xếp dưới biểu đồ khi từ 1024px trở xuống -->
       <div class="flex flex-col min-[1025px]:flex-row gap-4 mb-4 items-start" data-testid="timeline-chart-row">
       <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 w-full min-w-0 min-[1025px]:flex-1" data-testid="timeline-chart-card">
-        <app-indicator-group-bar [selected]="selectedGroup" (groupToggle)="toggleGroup($event)"></app-indicator-group-bar>
+        <div [attr.data-tour]="TOUR_ANCHORS.symbolTimeline.groupBar">
+          <app-indicator-group-bar [selected]="selectedGroup" (groupToggle)="toggleGroup($event)"></app-indicator-group-bar>
+        </div>
         @if (!isIndex) {
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-            <button type="button" data-testid="compare-toggle" [attr.aria-pressed]="compareOn" (click)="toggleCompare()"
+            <button type="button" data-testid="compare-toggle" [attr.data-tour]="TOUR_ANCHORS.symbolTimeline.compareToggle" [attr.aria-pressed]="compareOn" (click)="toggleCompare()"
               class="inline-flex items-center min-h-[44px] px-3 rounded-full border text-sm font-semibold cursor-pointer select-none"
               [class.bg-blue-600]="compareOn" [class.border-blue-600]="compareOn" [class.text-white]="compareOn"
               [class.bg-white]="!compareOn" [class.border-gray-300]="!compareOn" [class.text-gray-700]="!compareOn" [class.hover:bg-gray-100]="!compareOn">So với VN-Index</button>
@@ -323,7 +328,9 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         } @else if (series && series.dates.length === 0) {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-empty">Không có dữ liệu giá trong khoảng này</p>
         } @else if (series) {
-          <app-indicator-chart [dates]="series.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="chartMarkers" [focusDate]="chartFocusDate" [compareLine]="compareLine"></app-indicator-chart>
+          <div [attr.data-tour]="TOUR_ANCHORS.symbolTimeline.chart">
+            <app-indicator-chart [dates]="series.dates" [candles]="chartCandles" [layers]="groupLayers" [markers]="chartMarkers" [focusDate]="chartFocusDate" [compareLine]="compareLine"></app-indicator-chart>
+          </div>
         } @else {
           <p class="text-sm text-gray-500 py-8 text-center" data-testid="timeline-chart-loading">Đang tải biểu đồ...</p>
         }
@@ -340,7 +347,9 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
         </p>
 
         @if (!isIndex) {
-          <app-market-compare-card [data]="vsMarket" [state]="vsState"></app-market-compare-card>
+          <div [attr.data-tour]="TOUR_ANCHORS.symbolTimeline.compareCard">
+            <app-market-compare-card [data]="vsMarket" [state]="vsState"></app-market-compare-card>
+          </div>
         }
 
         <!-- Emotion Ribbon Legend -->
@@ -667,6 +676,7 @@ const EMOTIONS = ['Tự tin', 'Bình tĩnh', 'Hào hứng', 'Lo lắng', 'Sợ h
   `
 })
 export class SymbolTimelineComponent implements OnInit, OnDestroy {
+  readonly TOUR_ANCHORS = TOUR_ANCHORS;
   symbol = '';
   /** VN-Index: chỉ có biểu đồ và chỉ báo, không phải thứ giao dịch nên ẩn nhật ký, hồ sơ, luận điểm, định giá, kịch bản. */
   get isIndex(): boolean { return isIndexSymbol(this.symbol); }
