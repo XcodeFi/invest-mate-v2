@@ -157,7 +157,13 @@ export class RiskProfileFormComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['riskProfile']) this.form = this.fromProfile(this.riskProfile);
+    const change = changes['riskProfile'];
+    const portfolioChanged = !!changes['portfolioId'] && !changes['portfolioId'].firstChange;
+    if (!change) return;
+    // Hồ sơ mới cùng danh mục (vd. sau khi sửa SL, trang cha làm mới im lặng): nếu người dùng đang gõ dở thì giữ ô của họ,
+    // chỉ nhận bản mới khi form chưa bị sửa so với bản cũ. Đổi danh mục thì luôn reset (không mang ô của danh mục cũ sang).
+    const untouched = JSON.stringify(this.form) === JSON.stringify(this.fromProfile(change.previousValue ?? null));
+    if (change.firstChange || portfolioChanged || untouched) this.form = this.fromProfile(this.riskProfile);
   }
 
   applyRiskTemplate(tpl: RiskProfileTemplate): void {

@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, ChangeDetectorRef, inject } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { PortfolioService, PortfolioSummary } from '../../core/services/portfolio.service';
 import { RiskService, RiskProfile, PortfolioRiskSummary, DrawdownResult, CorrelationMatrix, StopLossTargetsResponse, CorrelationPair, StopLossTargetItem, PortfolioOptimizationResult, ConcentrationAlert, SectorExposure, CorrelationWarning, TrailingStopAlertsResult, TrailingStopAlert, StressTestResult, RiskBudgetStatus } from '../../core/services/risk.service';
 import { StrategyService, Strategy, StrategyPerformance } from '../../core/services/strategy.service';
@@ -522,6 +522,8 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private unregisterTourTabs: (() => void) | null = null;
   private querySub: { unsubscribe(): void } | null = null;
+  /** Các yêu cầu của lần tải mới nhất; lần tải sau huỷ lần trước (xem loadDashboard). */
+  private loadSubs = new Subscription();
 
   readonly tabs = RISK_TABS;
   /** Phần đang mở của trang, lấy từ ?tab= (thiếu hoặc sai thì Tổng quan). */
@@ -593,6 +595,7 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.loadSubs.unsubscribe();
     this.querySub?.unsubscribe();
     this.unregisterTourTabs?.();
   }
@@ -615,7 +618,12 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
     if (!this.selectedPortfolioId) return;
     if (!silent) this.loading = true;
 
-    forkJoin({
+    // Chỉ lần tải mới nhất được ghi vào màn hình: huỷ mọi yêu cầu còn treo của lần trước (đổi danh mục giữa chừng, làm mới chồng nhau),
+    // nếu không phản hồi chậm của danh mục cũ ghi đè danh mục mới.
+    this.loadSubs.unsubscribe();
+    const subs = this.loadSubs = new Subscription();
+
+    subs.add(forkJoin({
       risk: this.riskService.getPortfolioRiskSummary(this.selectedPortfolioId),
       drawdown: this.riskService.getDrawdown(this.selectedPortfolioId),
       correlation: this.riskService.getCorrelation(this.selectedPortfolioId),
@@ -653,7 +661,7 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
         this.closestSLPercent = this.nearestSLItems.length > 0 ? this.nearestSLItems[0].distancePercent : 0;
 
         // Load risk profile
-        this.riskService.getRiskProfile(this.selectedPortfolioId).subscribe({
+        subs.add(this.riskService.getRiskProfile(this.selectedPortfolioId).subscribe({
           next: (profile) => {
             this.riskProfile = profile;
             this.buildCompliance(risk, profile);
@@ -663,19 +671,19 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
             this.riskProfile = null;
             this.calculateHealthScore(risk, drawdown, null);
           }
-        });
+        }));
 
         this.loading = false;
       },
       error: () => this.loading = false
-    });
+    }));
 
     // Load strategy scores
     this.loadStrategyScores();
 
     // Load portfolio optimization
     this.optimizationLoading = true;
-    this.riskService.getPortfolioOptimization(this.selectedPortfolioId).subscribe({
+    subs.add(this.riskService.getPortfolioOptimization(this.selectedPortfolioId).subscribe({
       next: (data) => {
         this.optimization = data;
         this.optimizationLoading = false;
@@ -684,19 +692,19 @@ export class RiskDashboardComponent implements OnInit, OnDestroy {
         this.optimization = null;
         this.optimizationLoading = false;
       }
-    });
+    }));
 
     // Load trailing stop alerts
-    this.riskService.getTrailingStopAlerts(this.selectedPortfolioId).subscribe({
+    subs.add(this.riskService.getTrailingStopAlerts(this.selectedPortfolioId).subscribe({
       next: (data) => this.trailingStopAlerts = data,
       error: () => this.trailingStopAlerts = null
-    });
+    }));
 
     // Load risk budget
-    this.riskService.getRiskBudget(this.selectedPortfolioId).subscribe({
+    subs.add(this.riskService.getRiskBudget(this.selectedPortfolioId).subscribe({
       next: (budget) => this.riskBudget = budget,
       error: () => this.riskBudget = null
-    });
+    }));
   }
 
   buildCompliance(risk: PortfolioRiskSummary, profile: RiskProfile): void {

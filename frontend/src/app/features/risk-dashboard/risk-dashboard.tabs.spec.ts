@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { BehaviorSubject, EMPTY, of } from 'rxjs';
+import { BehaviorSubject, EMPTY, Subject, of } from 'rxjs';
 import { RiskDashboardComponent } from './risk-dashboard.component';
 import { RiskService } from '../../core/services/risk.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
@@ -129,6 +129,32 @@ describe('RiskDashboardComponent: bốn tab theo ?tab=', () => {
     expect(component.loading).toBeFalse();
     expect(panel('profile')).toBe(profilePanel);
     expect(visiblePanels()).toEqual(['profile']);
+  });
+
+  it('đổi danh mục giữa lúc đang tải: phản hồi cũ về muộn không ghi đè phản hồi của danh mục mới', () => {
+    setup(null);
+    const risk = TestBed.inject(RiskService) as jasmine.SpyObj<RiskService>;
+    const old$ = new Subject<any>();
+    const new$ = new Subject<any>();
+    const summary = (value: number) => ({ totalValue: value, positionCount: 0, valueAtRisk95: 0, largestPositionPercent: 0, positions: [] });
+    const quiet = (s: jasmine.Spy, v: any) => s.and.returnValue(of(v));
+    quiet(risk.getDrawdown as any, { maxDrawdownPercent: 0, currentDrawdownPercent: 0 });
+    quiet(risk.getCorrelation as any, { pairs: [] });
+    quiet(risk.getStopLossTargets as any, { items: [] });
+    quiet(risk.getRiskProfile as any, { maxPositionSizePercent: 20, maxDrawdownAlertPercent: 15 });
+    (risk.getPortfolioRiskSummary as jasmine.Spy).and.callFake((id: string) => id === 'p1' ? old$ : new$);
+
+    component.selectedPortfolioId = 'p1';
+    component.loadDashboard();
+    component.selectedPortfolioId = 'p2';
+    component.loadDashboard();
+
+    new$.next(summary(222)); new$.complete();
+    old$.next(summary(111)); old$.complete();
+
+    expect(component.overview.totalValue).toBe(222);
+    expect(component.riskSummary?.totalValue).toBe(222);
+    expect(component.loading).toBeFalse();
   });
 
   it('đổi danh mục (loadDashboard() không tham số) vẫn hiện "Đang tải..."', () => {

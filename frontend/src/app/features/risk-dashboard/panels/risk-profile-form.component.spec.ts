@@ -52,6 +52,32 @@ describe('RiskProfileFormComponent: một form đủ 7 trường', () => {
     });
   });
 
+  it('hồ sơ nhận bản mới cùng danh mục (sau khi sửa SL) khi đang có ô chưa lưu: giữ ô đang nhập, không reset', () => {
+    fixture.componentInstance.form.maxSectorExposurePercent = 50;   // đang gõ dở, chưa lưu
+
+    fixture.componentRef.setInput('riskProfile', { ...profile, maxDailyTrades: 9 });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.form.maxSectorExposurePercent).toBe(50);
+  });
+
+  it('chưa sửa gì thì nhận bản hồ sơ mới từ server', () => {
+    fixture.componentRef.setInput('riskProfile', { ...profile, maxDailyTrades: 9 });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.form.maxDailyTrades).toBe(9);
+  });
+
+  it('đổi sang danh mục khác thì reset form dù có ô chưa lưu (không mang ô của danh mục cũ sang)', () => {
+    fixture.componentInstance.form.maxSectorExposurePercent = 50;
+
+    fixture.componentRef.setInput('portfolioId', 'p2');
+    fixture.componentRef.setInput('riskProfile', { ...profile, portfolioId: 'p2', maxSectorExposurePercent: 33 });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.form.maxSectorExposurePercent).toBe(33);
+  });
+
   it('ô giới hạn tuỳ chọn để trống thì không gửi (giữ nguyên), và nhãn không hứa "Không giới hạn"', () => {
     fixture.componentInstance.form.maxDailyTrades = null;
     fixture.componentInstance.form.dailyLossLimitPercent = null;
