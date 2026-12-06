@@ -1,6 +1,6 @@
 import { routes } from './app.routes';
 
-describe('app.routes: hai địa chỉ cũ chỉ còn chuyển hướng (dấu trang cũ không hỏng)', () => {
+describe('app.routes: các địa chỉ cũ chỉ còn chuyển hướng (dấu trang cũ không hỏng)', () => {
   const find = (path: string) => routes.find(r => r.path === path);
 
   it('/advanced-analytics chuyển sang /analytics, không còn tải component', () => {
@@ -15,6 +15,14 @@ describe('app.routes: hai địa chỉ cũ chỉ còn chuyển hướng (dấu t
     const r = find('position-sizing')!;
 
     expect(r.redirectTo).toBe('/trade-plan');
+    expect(r.pathMatch).toBe('full');
+    expect(r.loadComponent).toBeUndefined();
+  });
+
+  it('/risk chuyển sang /risk-dashboard, không còn tải component riêng', () => {
+    const r = find('risk')!;
+
+    expect(r.redirectTo).toBe('/risk-dashboard');
     expect(r.pathMatch).toBe('full');
     expect(r.loadComponent).toBeUndefined();
   });

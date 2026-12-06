@@ -842,7 +842,7 @@ Ownership khóa theo `sub` = chủ khóa ở tầng handler. Tài liệu 5 nhóm
 | `/trade-plan` | `TradePlanComponent` | Lập kế hoạch + Template |
 | `/market-data` | `MarketDataComponent` | Dữ liệu thị trường |
 | `/analytics` | `AnalyticsComponent` | Phân tích danh mục |
-| `/risk` | `RiskComponent` | Thiết lập Risk Profile |
+| `/risk` | (chuyển hướng) | → `/risk-dashboard`; Hồ sơ rủi ro, SL/TP, tương quan, drawdown nay là các tab của trang Rủi ro (`?tab=positions|portfolio|profile`) |
 | `/risk-dashboard` | `RiskDashboardComponent` | Risk monitoring |
 | `/monthly-review` | `MonthlyReviewComponent` | Báo cáo tháng tự động |
 | `/strategies` | `StrategiesComponent` | Thư viện chiến lược |
