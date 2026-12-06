@@ -33,6 +33,9 @@ public class FeesAnalyticsReadToolsTests
     [Theory]
     [InlineData(null, SecurityType.Stock, "VND")]
     [InlineData("bond", SecurityType.Bond, "VND")]
+    [InlineData(" bond ", SecurityType.Bond, "VND")]
+    [InlineData("", SecurityType.Stock, "VND")]
+    [InlineData("  ", SecurityType.Stock, "VND")]
     public async Task CalculateTransferFees_ParsesSecurityAndDefaultsCurrency(string? security, SecurityType expected, string currency)
     {
         McpTestContext.Capture<TransferFeesResult, CalculateTransferFeesQuery>(_mediator, out var sent, null!);

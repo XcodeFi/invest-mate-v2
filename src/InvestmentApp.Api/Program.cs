@@ -191,6 +191,9 @@ builder.Services.AddScoped<IImpersonationAuditRepository, ImpersonationAuditRepo
 builder.Services.AddScoped<IFinancialProfileRepository, FinancialProfileRepository>();
 builder.Services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
 builder.Services.AddScoped<IMoodCheckInRepository, MoodCheckInRepository>();
+builder.Services.AddScoped<InvestmentApp.Application.Lessons.ILessonProgressRepository, LessonProgressRepository>();
+// Danh mục bài học nhúng: nạp một lần, hỏng thì nổ lúc khởi động (ADR-0030).
+builder.Services.AddSingleton<InvestmentApp.Application.Lessons.ILessonCatalog>(new InvestmentApp.Infrastructure.Lessons.LessonCatalog());
 builder.Services.AddScoped<IMarketClosureRepository, MarketClosureRepository>();
 
 // Configure Services

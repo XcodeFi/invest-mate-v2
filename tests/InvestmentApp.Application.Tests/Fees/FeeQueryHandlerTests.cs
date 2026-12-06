@@ -48,6 +48,22 @@ public class FeeQueryHandlerTests
     }
 
     [Fact]
+    public async Task TransferFees_TotalKeepsTheTransferCurrencyWhenNotVnd()
+    {
+        var svc = new Mock<IFeeCalculationService>();
+        var amount = new Money(1000, "USD");
+        var fee = new Money(2, "USD"); var vat = new Money(0.2m, "USD");
+        svc.Setup(s => s.CalculateTransferFee(amount, SecurityType.Stock)).Returns(fee);
+        svc.Setup(s => s.CalculateVAT(fee, "TransferFee")).Returns(vat);
+
+        var r = await new CalculateTransferFeesQueryHandler(svc.Object)
+            .Handle(new CalculateTransferFeesQuery { TransferAmount = 1000, Currency = "USD" }, default);
+
+        r.TransferAmount.Should().Be(amount);
+        r.TotalFee.Should().Be(new Money(2.2m, "USD"));
+    }
+
+    [Fact]
     public async Task HouseholdPerformance_DelegatesWithTheCallersUserId()
     {
         var svc = new Mock<ICashFlowAdjustedReturnService>();

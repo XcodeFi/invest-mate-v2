@@ -2,7 +2,7 @@
 
 ---
 
-## [v2.146.0] — 2026-12-06 · Trợ lý AI tính phí lưu ký, phí chuyển nhượng và đọc hiệu suất hộ gia đình, lãi suất ngân hàng
+## [v2.147.0] — 2026-12-06 · Trợ lý AI tính phí lưu ký, phí chuyển nhượng và đọc hiệu suất hộ gia đình, lãi suất ngân hàng
 
 ### Thêm mới
 
@@ -11,6 +11,29 @@
 ### Lưu ý
 
 - Bảng phí tham chiếu (văn bản tĩnh) và danh sách mẫu kế hoạch không có công cụ: phí đã tính bằng các công cụ calculate_*, mẫu kế hoạch chỉ soạn trên giao diện.
+
+---
+
+## [v2.145.0] — 2026-12-05 · Bài học: nền tảng phía máy chủ (danh mục, tiến độ, chuỗi ngày, MCP)
+
+### Thêm mới
+
+- **10 bài học** về khái niệm đầu tư (R và 1R, cắt lỗ đặt ở đâu, cỡ vị thế theo rủi ro, kỳ vọng EV, Kelly và một phần Kelly, kịch bản kết quả) và cách dùng ứng dụng (kế hoạch giao dịch, trang rủi ro, sàng lọc cổ phiếu, nhiệm vụ ngày), mỗi bài có câu hỏi kèm lời giải. Mọi con số và công thức khớp với cách ứng dụng tính.
+- **Tiến độ lưu theo tài khoản** (`GET /api/v1/lessons`, `POST /api/v1/lessons/{id}/complete`) và **chuỗi ngày học** (ngày lịch Việt Nam liên tiếp có ít nhất một bài xong). Không có lời nhắc.
+- **MCP `get_learning_progress`** (chỉ đọc): đã xong/tổng theo chủ đề, chuỗi ngày, bài tiếp theo.
+
+### Lưu ý
+
+- Chưa có giao diện học trong ứng dụng: mục "Bài học" ở trang Trợ giúp là bản sau.
+
+---
+
+## [v2.144.1] — 2026-12-05 · Trợ giúp: sửa ngưỡng drawdown trên trang Rủi ro cho đúng với ứng dụng
+
+### Sửa lỗi
+
+- Tài liệu trợ giúp "Quản lý rủi ro" ghi cảnh báo drawdown ở mức trên 10% và trên 20%, nhưng thẻ sức khoẻ trên Risk Dashboard thực tế dùng **trên 8% (vàng) và trên 15% (đỏ)** theo **drawdown hiện tại**, còn mức trên 10% và trên 20% thuộc về **drawdown tối đa** (trang Rủi ro chi tiết và điểm sức khoẻ ở thanh trên). Tài liệu nay phân biệt hai loại drawdown và ghi đúng từng mức. Chỉ sửa tài liệu, ứng dụng không đổi.
+- Hai chỗ nêu chưa chính xác đã sửa: các dòng của thẻ sức khoẻ trên Risk Dashboard tên là **Drawdown thấp / trung bình / cao** ("Drawdown hiện tại" là tên ô giới hạn), và điểm sức khoẻ ở thanh trên cùng trừ **cho từng danh mục**: mỗi danh mục vượt ngưỡng trừ một lần, các lần cộng dồn.
 
 ---
 

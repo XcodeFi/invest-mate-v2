@@ -67,6 +67,8 @@ public class McpToolDiscoveryTests
         "get_valuation_picture",
         // Tâm trạng tự chấm (ADR-0013): chỉ đọc lịch sử
         "get_mood_history",
+        // Bài học: chỉ đọc (hoàn thành bài cần người dùng trả lời trong giao diện, ADR-0030)
+        "get_learning_progress",
         // Routine hàng ngày: chỉ đọc, không tạo ngày
         "get_daily_routine"
     };
@@ -131,12 +133,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_109_Tools()
+    public void Registers_All_110_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(109);
+        (ReadTools.Length + WriteTools.Length).Should().Be(110);
     }
 
     [Fact]
@@ -387,6 +389,8 @@ public class McpToolDiscoveryTests
         Required(schema["get_signal_setups"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["get_mood_history"]).Should().BeEmpty("from và to đều tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");
         Required(schema["set_today_mood"]).Should().BeEquivalentTo(new[] { "mood" });
+        Required(schema["get_learning_progress"]).Should().BeEmpty("topicId là tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");
+        schema["get_learning_progress"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should().Contain("topicId");
         Required(schema["screen_stocks"]).Should().BeEmpty("mọi tham số của screen_stocks đều tuỳ chọn (thiếu `= null` thì SDK đẩy vào required)");
         schema["screen_stocks"].GetProperty("properties").EnumerateObject().Select(p => p.Name).Should()
             .Contain(new[] { "floors", "includeUpcom", "minAdtv", "minPrice", "minCap", "minRoe", "maxPe", "minRs3m", "skipQualityLayer", "includeExcluded", "excludedSkip", "excludedTake", "lookupSymbol", "characterTags", "preset" });
