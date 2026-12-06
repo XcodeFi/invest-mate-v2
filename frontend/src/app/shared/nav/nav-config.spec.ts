@@ -62,7 +62,8 @@ describe('nav-config: một cấu hình duy nhất cho menu trái và menu đi�
     expect(group('/pending-reviews')).toBe('ĐÁNH GIÁ');
     expect(group('/campaign-analytics')).toBe('ĐÁNH GIÁ');
     expect(group('/risk-dashboard')).toBe('ĐÁNH GIÁ');
-    expect(group('/monthly-review')).toBe('ĐÁNH GIÁ');
+    expect(group('/monthly-review')).toBeUndefined();   // đã gộp vào Phân tích → Theo tháng
+    expect(group('/analytics')).toBe('ĐÁNH GIÁ');
     expect(group('/portfolios')).toBe('TIỀN & TÀI SẢN');
     expect(group('/capital-flows')).toBe('TIỀN & TÀI SẢN');
     expect(group('/personal-finance')).toBe('TIỀN & TÀI SẢN');

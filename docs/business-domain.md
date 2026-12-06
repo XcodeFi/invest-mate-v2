@@ -535,7 +535,7 @@ Chỉ hành động **ký** (`Confirm()`, qua `POST /company-dossiers/{symbol}/c
 | `/snapshots` | Lịch sử | Ảnh chụp & so sánh danh mục |
 | `/market-data` | Thị trường | Chỉ số thị trường, tra cứu cổ phiếu chi tiết, **phân tích kỹ thuật (EMA/RSI/MACD/Volume/S&R)**, **AI đánh giá nhanh mã (fundamental + technical)**, tìm kiếm mã, top biến động, bảng giá nhanh, lịch sử giá |
 | `/backtesting` | Kiểm thử | Mô phỏng chiến lược |
-| `/monthly-review` | Tổng kết tháng | Review hiệu suất hàng tháng |
+| `/analytics?tab=monthly` | Phân tích → Theo tháng | Lợi nhuận hàng tháng + AI Tổng kết (`/monthly-review` chuyển hướng về đây) |
 | `/ai-settings` | Cài đặt AI | Provider (Claude/Gemini), API keys, model, thống kê sử dụng |
 | `/campaign-analytics` | Phân tích chiến dịch | Tổng hợp hiệu suất cross-plan: summary cards, so sánh, best/worst, lessons feed (P0.7) |
 | `/personal-finance` | Tài chính cá nhân | Net worth cards + **Net Worth = Assets − Debt** card + health score 0-100 (4 rules incl. high-interest consumer debt) + accounts CRUD (incl. Gold auto-calc) + **debts CRUD** + settings (Tier 3) |

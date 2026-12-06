@@ -40,17 +40,11 @@ Ma trận Năm × Tháng — color-coded:
 - Đỏ = tháng thua lỗ
 - Đậm hơn = biên độ lớn hơn
 
----
+**Bấm vào một ô tháng** để chọn tháng đó (mặc định là tháng mới nhất có dữ liệu). Phía trên bảng có hàng chỉ số: tháng đang chọn, số tháng lãi, số tháng lỗ, tháng tốt nhất, tháng tệ nhất.
 
-## Báo cáo tháng (`/monthly-review`)
+**AI Tổng kết**: nút "🤖 AI Tổng kết Tháng M/YYYY" gửi tháng đang chọn cho AI để phân tích xu hướng, điểm mạnh/yếu và gợi ý cải thiện.
 
-Tổng kết hiệu suất giao dịch tự động theo tháng:
-
-- Số giao dịch (thắng / thua)
-- Win rate, P&L tuyệt đối và %
-- Max drawdown trong tháng
-- So sánh với tháng trước
-- **AI tổng kết**: Nút "AI Tổng kết" → AI phân tích xu hướng, điểm mạnh/yếu, gợi ý cải thiện
+> Trang "Báo cáo tháng" cũ đã gộp vào đây: đường dẫn `/monthly-review` tự chuyển tới Phân tích → Theo tháng.
 
 ---
 
