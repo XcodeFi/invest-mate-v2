@@ -966,11 +966,13 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
     const series = this.series;
     if (!series) return;
 
-    const base = withPattern(
-      this.analysis
-        ? buildGroupLayers(this.selectedGroup, series, this.analysis)
-        : { overlays: [], panes: [], priceLines: [], notes: [] } as GroupLayers,
-      this.patternCandidate, series, this.showPattern);
+    // VN-Index không phải thứ để giao dịch: bỏ gợi ý giá vào / cắt lỗ / chốt lời (đường giá, câu đọc, ghi chú "chưa có gợi ý"); điểm Confluence và phần còn lại của Tổng hợp giữ nguyên.
+    const analysis = this.analysis && this.isIndex
+      ? { ...this.analysis, suggestedEntry: undefined, suggestedStopLoss: undefined, suggestedTarget: undefined }
+      : this.analysis;
+    let layers = analysis ? buildGroupLayers(this.selectedGroup, series, analysis) : { overlays: [], panes: [], priceLines: [], notes: [] } as GroupLayers;
+    if (this.isIndex && this.selectedGroup === 'tong-hop') layers = { ...layers, notes: [] };
+    const base = withPattern(layers, this.patternCandidate, series, this.showPattern);
     const items = this.timeline?.items ?? [];
     const emotionPane = buildEmotionPane(series.dates, items, EMOTION_COLORS, '#6b7280');
     this.groupLayers = emotionPane ? { ...base, panes: [...base.panes, emotionPane] } : base;
@@ -980,7 +982,7 @@ export class SymbolTimelineComponent implements OnInit, OnDestroy {
       adjusted: series.adjusted, bars: { dates: series.dates, low: series.low, high: series.high },
       dossierLabel: a => this.dossierMarkerLabel(a)
     }), ...trapMarkers];
-    this.readNowLines = this.selectedGroup && this.analysis ? readNow(this.selectedGroup, series, this.analysis) : [];
+    this.readNowLines = this.selectedGroup && analysis ? readNow(this.selectedGroup, series, analysis) : [];
   }
 
   // ===== Filters =====

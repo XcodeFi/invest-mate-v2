@@ -36,6 +36,7 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
   let market: jasmine.SpyObj<MarketDataService>;
   let events: jasmine.SpyObj<MarketEventService>;
   let navigate: jasmine.Spy;
+  let component: SymbolTimelineComponent;
 
   function setup(symbol: string) {
     TestBed.resetTestingModule();
@@ -44,7 +45,7 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
     market.getTechnicalSeries.and.callFake(() => of(series(symbol.toUpperCase())));
     market.getTechnicalAnalysis.and.callFake(() => of({
       symbol: symbol.toUpperCase(), currentPrice: 1650, supportLevels: [1600], resistanceLevels: [1700], suggestedEntry: 1650, suggestedStopLoss: 1600, suggestedTarget: 1700,
-      overallSignal: 'neutral', overallSignalVi: 'TRUNG LẬP', currentScenario: scenario(),
+      overallSignal: 'neutral', overallSignalVi: 'TRUNG LẬP', currentScenario: scenario(), confluenceScore: 72,
     } as unknown as TechnicalAnalysis));
     const journal = jasmine.createSpyObj<JournalEntryService>('JournalEntryService', ['getTimeline', 'create']);
     journal.getTimeline.and.callFake(() => of({ symbol: symbol.toUpperCase(), items: [], holdingPeriods: [], emotionSummary: null, behavioralPatterns: [] } as any));
@@ -62,6 +63,7 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
     });
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(SymbolTimelineComponent);
+    component = fixture.componentInstance;
     fixture.detectChanges();
     fixture.detectChanges();
   }
@@ -134,6 +136,19 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
     expect(navigate).not.toHaveBeenCalledWith(['/symbol-timeline', jasmine.anything()], jasmine.anything());
   });
 
+  it('in Tổng hợp the index shows no entry / stop-loss / target: no price lines on the chart, no "Gợi ý của hệ thống" sentence, but the confluence score stays', () => {
+    setup('VNINDEX');
+    openGroup('tong-hop');
+
+    const text = (el().textContent ?? '').replace(/\s+/g, ' ');
+    expect(component.groupLayers.priceLines.map(l => l.label)).not.toContain('Giá vào');
+    expect(component.groupLayers.priceLines.map(l => l.label)).not.toContain('Cắt lỗ');
+    expect(component.groupLayers.priceLines.map(l => l.label)).not.toContain('Chốt lời');
+    expect(component.groupLayers.notes).not.toContain('Chưa có gợi ý giao dịch');
+    expect(text).not.toContain('Gợi ý của hệ thống');
+    expect(text).toContain('Điểm Confluence 72');
+  });
+
   it('leaves a normal stock exactly as before: all actions, cards and no index note', () => {
     setup('FPT');
     openGroup('tong-hop');
@@ -147,6 +162,8 @@ describe('SymbolTimelineComponent: VN-Index như một mã', () => {
     expect(el().querySelector('app-valuation-card')).not.toBeNull();
     expect(q('scenario-card')).not.toBeNull();
     expect(q('index-events-note')).toBeNull();
+    expect(component.groupLayers.priceLines.map(l => l.label)).toEqual(['Giá vào', 'Cắt lỗ', 'Chốt lời']);
+    expect((el().textContent ?? '').replace(/\s+/g, ' ')).toContain('Gợi ý của hệ thống');
     expect((el().textContent ?? '').replace(/\s+/g, ' ')).toContain('Hãy ghi nhật ký đầu tiên');
   });
 });
