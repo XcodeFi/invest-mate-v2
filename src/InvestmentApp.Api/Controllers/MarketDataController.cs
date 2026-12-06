@@ -15,6 +15,9 @@ using InvestmentApp.Application.MarketData.Queries.ScreenStocks;
 using InvestmentApp.Application.MarketData.Screener;
 using InvestmentApp.Application.MarketData.Queries.GetTechnicalAnalysis;
 using InvestmentApp.Application.MarketData.Queries.GetTechnicalSeries;
+using InvestmentApp.Application.MarketData.Index;
+using InvestmentApp.Application.MarketData.Queries.GetSymbolVsMarket;
+using InvestmentApp.Application.MarketData.Queries.GetVnIndexOverview;
 using InvestmentApp.Application.Interfaces;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -156,6 +159,33 @@ public class MarketDataController : ControllerBase
         var query = new GetMarketOverviewQuery();
         var result = await _mediator.Send(query);
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Trạng thái VN-Index (bối cảnh thị trường theo quy tắc cố định) kèm sự kiện gần đây ghi cho chỉ số (FIFO #30). Bối cảnh quan sát, không phải khuyến nghị.
+    /// </summary>
+    [HttpGet("index-overview")]
+    [ProducesResponseType(typeof(VnIndexOverview), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetVnIndexOverview(CancellationToken ct)
+        => Ok(await _mediator.Send(new GetVnIndexOverviewQuery(), ct));
+
+    /// <summary>
+    /// So một mã với VN-Index trên nến ngày căn theo ngày: lợi suất 20 và 60 phiên, beta của nguồn, tương quan, sức mạnh tương đối, hành vi ngày chỉ số giảm mạnh, một câu bối cảnh (FIFO #30).
+    /// Mỗi số kèm quy tắc cố định; thiếu dữ liệu thì ẩn số. Không phải khuyến nghị.
+    /// </summary>
+    [HttpGet("{symbol}/vs-market")]
+    [ProducesResponseType(typeof(SymbolVsMarket), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetSymbolVsMarket(string symbol, CancellationToken ct)
+    {
+        try
+        {
+            return Ok(await _mediator.Send(new GetSymbolVsMarketQuery { Symbol = symbol }, ct));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>

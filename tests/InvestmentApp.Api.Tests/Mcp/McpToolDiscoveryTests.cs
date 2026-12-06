@@ -41,6 +41,8 @@ public class McpToolDiscoveryTests
         "list_market_closures",
         // Dữ liệu thị trường công khai và phân tích kỹ thuật (đợt 1 MCP cho các tính năng)
         "get_stock_price", "get_price_history", "get_market_overview", "search_stocks",
+        // VN-Index và so sánh mã với thị trường (FIFO #30 PR-A)
+        "get_vnindex_overview", "get_symbol_vs_market",
         "get_technical_analysis", "get_technical_series",
         // Rủi ro mở rộng + kỳ vọng theo R (đợt 2 MCP cho các tính năng)
         "get_risk_profile", "get_drawdown", "get_correlation", "get_portfolio_optimization",
@@ -125,12 +127,12 @@ public class McpToolDiscoveryTests
     }
 
     [Fact]
-    public void Registers_All_94_Tools()
+    public void Registers_All_96_Tools()
     {
         var names = Tools().Select(t => t.ProtocolTool.Name).ToHashSet();
         foreach (var name in ReadTools.Concat(WriteTools))
             names.Should().Contain(name);
-        (ReadTools.Length + WriteTools.Length).Should().Be(94);
+        (ReadTools.Length + WriteTools.Length).Should().Be(96);
     }
 
     [Fact]
@@ -380,6 +382,8 @@ public class McpToolDiscoveryTests
         Required(schema["get_stock_price"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["get_price_history"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["get_market_overview"]).Should().BeEmpty();
+        Required(schema["get_vnindex_overview"]).Should().BeEmpty();
+        Required(schema["get_symbol_vs_market"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["search_stocks"]).Should().BeEquivalentTo(new[] { "keyword" });
         Required(schema["get_technical_analysis"]).Should().BeEquivalentTo(new[] { "symbol" });
         Required(schema["get_technical_series"]).Should().BeEquivalentTo(new[] { "symbol" });

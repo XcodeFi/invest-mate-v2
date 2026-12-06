@@ -1,6 +1,7 @@
 using System.Globalization;
 using InvestmentApp.Application.Common;
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.MarketData.Index;
 
 namespace InvestmentApp.Application.MarketData.Screener;
 
@@ -61,9 +62,9 @@ public sealed class MarketContext
 /// </summary>
 public static class MarketContextEvaluator
 {
-    public const decimal ProviderPriceScale = 1000m;
-    public const decimal MinPlausibleIndexPoints = 200m;
-    public const decimal MaxPlausibleIndexPoints = 5000m;
+    public const decimal ProviderPriceScale = IndexBarScaling.ProviderPriceScale;
+    public const decimal MinPlausibleIndexPoints = IndexBarScaling.MinPlausiblePoints;
+    public const decimal MaxPlausibleIndexPoints = IndexBarScaling.MaxPlausiblePoints;
     public const int MinSessions = 55;
     public const int MaxLastBarAgeDays = 4;
     public const int ShortWindow = 20;
@@ -87,9 +88,10 @@ public static class MarketContextEvaluator
 
         if (ordered.Count < MinSessions) return MarketContext.Unavailable("short-history");
 
-        var closes = ordered.Select(b => b.Close / ProviderPriceScale).ToList();
+        var scaled = IndexBarScaling.ToPoints(ordered);
+        if (scaled == null) return MarketContext.Unavailable("scale-out-of-range");
+        var closes = scaled.Select(b => b.Close).ToList();
         var close = closes[^1];
-        if (close < MinPlausibleIndexPoints || close > MaxPlausibleIndexPoints) return MarketContext.Unavailable("scale-out-of-range");
 
         var n = closes.Count;
         var sma20 = Average(closes, n - ShortWindow, ShortWindow);
