@@ -2,6 +2,14 @@
 
 ---
 
+## [v2.155.2] — 2026-12-06 · Gỡ hai trang đã chết (mã nguồn)
+
+### Thay đổi
+
+- Gỡ mã nguồn hai trang không còn ai mở: **Phân tích nâng cao** (`/advanced-analytics`) và **Tính cỡ vị thế** (`/position-sizing`). Hai địa chỉ cũ **vẫn chuyển hướng** sang Phân tích (`/analytics`) và Kế hoạch giao dịch (`/trade-plan`), nên dấu trang cũ không hỏng. Người dùng không thấy khác biệt; các dịch vụ dùng chung (`advanced-analytics.service`, `risk.service`) giữ nguyên vì nơi khác còn dùng.
+
+---
+
 ## [v2.155.1] — 2026-12-06 · Sửa % hiện lớn gấp 100 lần ở trang Lịch sử snapshot
 
 ### Sửa lỗi
