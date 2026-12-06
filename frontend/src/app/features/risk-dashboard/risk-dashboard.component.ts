@@ -1,14 +1,21 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Subscription, forkJoin } from 'rxjs';
 import { PortfolioService, PortfolioSummary } from '../../core/services/portfolio.service';
-import { RiskService, RiskProfile, PortfolioRiskSummary, DrawdownResult, CorrelationPair, StopLossTargetItem, PortfolioOptimizationResult, ConcentrationAlert, SectorExposure, CorrelationWarning, TrailingStopAlertsResult, TrailingStopAlert, StressTestResult, RiskBudgetStatus } from '../../core/services/risk.service';
+import { RiskService, RiskProfile, PortfolioRiskSummary, DrawdownResult, CorrelationMatrix, StopLossTargetsResponse, CorrelationPair, StopLossTargetItem, PortfolioOptimizationResult, ConcentrationAlert, SectorExposure, CorrelationWarning, TrailingStopAlertsResult, TrailingStopAlert, StressTestResult, RiskBudgetStatus } from '../../core/services/risk.service';
 import { StrategyService, Strategy, StrategyPerformance } from '../../core/services/strategy.service';
 import { VndCurrencyPipe } from '../../shared/pipes/vnd-currency.pipe';
 import { AiChatPanelComponent } from '../../shared/components/ai-chat-panel/ai-chat-panel.component';
 import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directive';
+import { TourService } from '../../core/services/tour.service';
+import { RiskPositionsPanelComponent } from './panels/risk-positions-panel.component';
+import { RiskSltpPanelComponent } from './panels/risk-sltp-panel.component';
+import { RiskDrawdownPanelComponent } from './panels/risk-drawdown-panel.component';
+import { RiskCorrelationPanelComponent } from './panels/risk-correlation-panel.component';
+import { RiskProfileFormComponent } from './panels/risk-profile-form.component';
+import { parseRiskTab, RISK_TABS, RiskTab } from './risk-tabs';
 
 interface RiskOverview {
   totalValue: number;
@@ -38,7 +45,8 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
 @Component({
   selector: 'app-risk-dashboard',
   standalone: true,
-  imports: [TourButtonComponent, SymbolLinkDirective, CommonModule, FormsModule, RouterModule, VndCurrencyPipe, AiChatPanelComponent],
+  imports: [TourButtonComponent, SymbolLinkDirective, CommonModule, FormsModule, RouterModule, VndCurrencyPipe, AiChatPanelComponent,
+    RiskPositionsPanelComponent, RiskSltpPanelComponent, RiskDrawdownPanelComponent, RiskCorrelationPanelComponent, RiskProfileFormComponent],
   template: `
     <div class="container mx-auto px-4 py-6">
       <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
@@ -64,6 +72,22 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
       <div *ngIf="selectedPortfolioId && loading" class="text-center py-16 text-gray-400">Đang tải...</div>
 
       <div *ngIf="selectedPortfolioId && !loading">
+        <!-- Tabs -->
+        <div class="bg-white rounded-lg shadow mb-6">
+          <div class="border-b border-gray-200 overflow-x-auto scrollbar-hide">
+            <nav class="flex space-x-4 px-4 min-w-max" role="tablist" aria-label="Các phần của trang rủi ro">
+              <button *ngFor="let t of tabs" type="button" role="tab" [attr.data-testid]="'risk-tab-' + t.key"
+                [attr.aria-selected]="tab === t.key" (click)="setTab(t.key)"
+                [class.border-blue-500]="tab === t.key" [class.text-blue-600]="tab === t.key"
+                [class.border-transparent]="tab !== t.key" [class.text-gray-500]="tab !== t.key"
+                class="py-3 px-1 border-b-2 font-medium text-sm whitespace-nowrap min-h-[44px]">
+                {{ t.label }}
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <div role="tabpanel" data-testid="risk-panel-overview" [class.hidden]="tab !== 'overview'">
         <!-- Top Row: Risk Overview Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div class="bg-white rounded-lg shadow p-4">
@@ -122,6 +146,142 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
           </div>
         </div>
 
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <!-- Risk Profile Compliance -->
+          <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-lg font-semibold mb-4">Tuân thủ hồ sơ rủi ro</h2>
+            <div *ngIf="!riskProfile" class="text-center py-4 text-gray-400">Chưa thiết lập hồ sơ rủi ro</div>
+            <div *ngIf="riskProfile" class="space-y-3">
+              <div *ngFor="let item of complianceItems" class="flex items-center justify-between">
+                <div class="flex-1">
+                  <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-600">{{ item.label }}</span>
+                    <span class="font-medium" [class.text-green-600]="item.ok" [class.text-red-600]="!item.ok">
+                      {{ item.current | number:'1.1-1' }}% / {{ item.limit | number:'1.1-1' }}%
+                    </span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="h-2 rounded-full"
+                      [style.width.%]="Math.min((item.current / item.limit) * 100, 100)"
+                      [class.bg-green-500]="item.ok" [class.bg-red-500]="!item.ok"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stop-Loss Status -->
+          <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.stopLoss" class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-lg font-semibold mb-4">Trạng thái cắt lỗ</h2>
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div class="text-center bg-blue-50 rounded-lg p-3">
+                <div class="text-2xl font-bold text-blue-700">{{ overview.activeSLCount }}</div>
+                <div class="text-xs text-blue-500">Đang hoạt động</div>
+              </div>
+              <div class="text-center bg-red-50 rounded-lg p-3">
+                <div class="text-2xl font-bold text-red-700">{{ overview.triggeredSLCount }}</div>
+                <div class="text-xs text-red-500">Đã kích hoạt</div>
+              </div>
+              <div class="text-center bg-yellow-50 rounded-lg p-3">
+                <div class="text-2xl font-bold text-yellow-700">{{ closestSLPercent | number:'1.1-1' }}%</div>
+                <div class="text-xs text-yellow-500">Cắt lỗ gần nhất</div>
+              </div>
+            </div>
+            <div *ngIf="nearestSLItems.length > 0" class="space-y-2">
+              <div class="text-xs font-medium text-gray-500 uppercase">Vị thế gần mức cắt lỗ nhất</div>
+              <div *ngFor="let item of nearestSLItems" class="flex justify-between items-center text-sm bg-gray-50 rounded p-2">
+                <span class="font-medium" [appSymbolLink]="item.symbol">{{ item.symbol }}</span>
+                <span class="text-red-600">{{ item.distancePercent | number:'1.1-1' }}% tới mức cắt lỗ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk Budget -->
+        @if (riskBudget) {
+        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.budget" class="bg-white rounded-xl shadow-sm border p-6 mb-6" [class.border-red-300]="riskBudget.isLocked" [class.border-gray-200]="!riskBudget.isLocked">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4">Ngân sách rủi ro hôm nay</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="text-center">
+              <div class="text-2xl font-bold" [class.text-red-600]="riskBudget.isLocked" [class.text-gray-900]="!riskBudget.isLocked">
+                {{ riskBudget.tradesToday }}{{ riskBudget.maxDailyTrades ? '/' + riskBudget.maxDailyTrades : '' }}
+              </div>
+              <div class="text-sm text-gray-500">Số lệnh hôm nay</div>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl font-bold" [class.text-red-600]="riskBudget.dailyPnl < 0" [class.text-emerald-600]="riskBudget.dailyPnl >= 0">
+                {{ riskBudget.dailyPnl | number:'1.0-0' }}
+              </div>
+              <div class="text-sm text-gray-500">P&L hôm nay{{ riskBudget.dailyLossLimitPercent ? ' (giới hạn ' + riskBudget.dailyLossLimitPercent + '%)' : '' }}</div>
+            </div>
+            <div class="text-center">
+              @if (riskBudget.isLocked) {
+                <div class="text-lg font-bold text-red-600">Tạm khóa</div>
+                <div class="text-xs text-red-500">{{ riskBudget.lockReason }}</div>
+              } @else {
+                <div class="text-lg font-bold text-emerald-600">Bình thường</div>
+                <div class="text-xs text-gray-500">Tiếp tục giao dịch</div>
+              }
+            </div>
+          </div>
+        </div>
+        }
+
+        </div>
+
+        <div role="tabpanel" data-testid="risk-panel-positions" [class.hidden]="tab !== 'positions'">
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <app-risk-positions-panel [riskSummary]="riskSummary" [riskProfile]="riskProfile" (changed)="loadDashboard(true)"></app-risk-positions-panel>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <app-risk-sltp-panel [portfolioId]="selectedPortfolioId" [slTargets]="slTargets" [riskSummary]="riskSummary" (changed)="loadDashboard(true)"></app-risk-sltp-panel>
+        </div>
+
+        <!-- Trailing Stop Monitoring -->
+        <div *ngIf="trailingStopAlerts && trailingStopAlerts.alerts.length > 0" class="bg-white rounded-lg shadow p-6 mb-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-semibold">Giám sát Trailing Stop</h2>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold">
+                {{ trailingStopAlerts.totalActiveTrailingStops }} hoạt động
+              </span>
+              <span *ngIf="trailingStopAlerts.alertCount > 0"
+                class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">
+                {{ trailingStopAlerts.alertCount }} cảnh báo
+              </span>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div *ngFor="let alert of trailingStopAlerts.alerts"
+              class="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg gap-2"
+              [class.bg-red-50]="alert.severity === 'danger'"
+              [class.bg-yellow-50]="alert.severity === 'warning'"
+              [class.bg-green-50]="alert.severity === 'safe'">
+              <div class="flex items-center gap-3">
+                <span class="font-bold" [appSymbolLink]="alert.symbol">{{ alert.symbol }}</span>
+                <span class="text-sm text-gray-600">Giá: {{ alert.currentPrice | number:'1.0-0' }}</span>
+                <span class="text-sm text-gray-600">TS: {{ alert.trailingStopPrice | number:'1.0-0' }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-medium"
+                  [class.text-red-700]="alert.severity === 'danger'"
+                  [class.text-yellow-700]="alert.severity === 'warning'"
+                  [class.text-green-700]="alert.severity === 'safe'">
+                  {{ alert.distancePercent | number:'1.1-1' }}% tới trigger
+                </span>
+                <span *ngIf="alert.shouldUpdatePrice"
+                  class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                  Nâng TS → {{ alert.newTrailingStopPrice | number:'1.0-0' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        </div>
+
+        <div role="tabpanel" data-testid="risk-panel-portfolio" [class.hidden]="tab !== 'portfolio'">
         <!-- Portfolio Optimizer -->
         <div class="bg-white rounded-lg shadow p-6 mb-6" *ngIf="optimization">
           <div class="flex justify-between items-center mb-4">
@@ -188,21 +348,6 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
             </div>
           </div>
 
-          <!-- Correlation Warnings (from optimization) -->
-          <div *ngIf="optimization.correlationWarnings.length > 0" class="mb-4">
-            <h3 class="text-sm font-medium text-gray-600 mb-2">Cặp tương quan cao</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div *ngFor="let w of optimization.correlationWarnings"
-                class="flex justify-between items-center p-2 rounded-lg text-sm"
-                [class.bg-red-50]="w.riskLevel === 'high'" [class.bg-yellow-50]="w.riskLevel === 'medium'">
-                <span class="font-medium">{{ w.symbol1 }} — {{ w.symbol2 }}</span>
-                <span class="font-bold" [class.text-red-700]="w.riskLevel === 'high'" [class.text-yellow-700]="w.riskLevel === 'medium'">
-                  {{ w.correlation | number:'1.2-2' }}
-                </span>
-              </div>
-            </div>
-          </div>
-
           <!-- Recommendations -->
           <div *ngIf="optimization.recommendations.length > 0">
             <h3 class="text-sm font-medium text-gray-600 mb-2">Gợi ý tối ưu</h3>
@@ -219,117 +364,15 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
           Đang phân tích tối ưu hóa danh mục...
         </div>
 
-        <!-- Trailing Stop Monitoring -->
-        <div *ngIf="trailingStopAlerts && trailingStopAlerts.alerts.length > 0" class="bg-white rounded-lg shadow p-6 mb-6">
-          <div class="flex justify-between items-center mb-4">
-            <h2 class="text-lg font-semibold">Giám sát Trailing Stop</h2>
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold">
-                {{ trailingStopAlerts.totalActiveTrailingStops }} hoạt động
-              </span>
-              <span *ngIf="trailingStopAlerts.alertCount > 0"
-                class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">
-                {{ trailingStopAlerts.alertCount }} cảnh báo
-              </span>
-            </div>
-          </div>
-          <div class="space-y-2">
-            <div *ngFor="let alert of trailingStopAlerts.alerts"
-              class="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg gap-2"
-              [class.bg-red-50]="alert.severity === 'danger'"
-              [class.bg-yellow-50]="alert.severity === 'warning'"
-              [class.bg-green-50]="alert.severity === 'safe'">
-              <div class="flex items-center gap-3">
-                <span class="font-bold" [appSymbolLink]="alert.symbol">{{ alert.symbol }}</span>
-                <span class="text-sm text-gray-600">Giá: {{ alert.currentPrice | number:'1.0-0' }}</span>
-                <span class="text-sm text-gray-600">TS: {{ alert.trailingStopPrice | number:'1.0-0' }}</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-medium"
-                  [class.text-red-700]="alert.severity === 'danger'"
-                  [class.text-yellow-700]="alert.severity === 'warning'"
-                  [class.text-green-700]="alert.severity === 'safe'">
-                  {{ alert.distancePercent | number:'1.1-1' }}% tới trigger
-                </span>
-                <span *ngIf="alert.shouldUpdatePrice"
-                  class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
-                  Nâng TS → {{ alert.newTrailingStopPrice | number:'1.0-0' }}
-                </span>
-              </div>
-            </div>
-          </div>
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <app-risk-correlation-panel [correlationMatrix]="correlationMatrix"></app-risk-correlation-panel>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <!-- Risk Profile Compliance -->
-          <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-lg font-semibold mb-4">Tuân thủ hồ sơ rủi ro</h2>
-            <div *ngIf="!riskProfile" class="text-center py-4 text-gray-400">Chưa thiết lập hồ sơ rủi ro</div>
-            <div *ngIf="riskProfile" class="space-y-3">
-              <div *ngFor="let item of complianceItems" class="flex items-center justify-between">
-                <div class="flex-1">
-                  <div class="flex justify-between text-sm mb-1">
-                    <span class="text-gray-600">{{ item.label }}</span>
-                    <span class="font-medium" [class.text-green-600]="item.ok" [class.text-red-600]="!item.ok">
-                      {{ item.current | number:'1.1-1' }}% / {{ item.limit | number:'1.1-1' }}%
-                    </span>
-                  </div>
-                  <div class="w-full bg-gray-200 rounded-full h-2">
-                    <div class="h-2 rounded-full"
-                      [style.width.%]="Math.min((item.current / item.limit) * 100, 100)"
-                      [class.bg-green-500]="item.ok" [class.bg-red-500]="!item.ok"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Stop-Loss Status -->
-          <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.stopLoss" class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-lg font-semibold mb-4">Trạng thái cắt lỗ</h2>
-            <div class="grid grid-cols-3 gap-4 mb-4">
-              <div class="text-center bg-blue-50 rounded-lg p-3">
-                <div class="text-2xl font-bold text-blue-700">{{ overview.activeSLCount }}</div>
-                <div class="text-xs text-blue-500">Đang hoạt động</div>
-              </div>
-              <div class="text-center bg-red-50 rounded-lg p-3">
-                <div class="text-2xl font-bold text-red-700">{{ overview.triggeredSLCount }}</div>
-                <div class="text-xs text-red-500">Đã kích hoạt</div>
-              </div>
-              <div class="text-center bg-yellow-50 rounded-lg p-3">
-                <div class="text-2xl font-bold text-yellow-700">{{ closestSLPercent | number:'1.1-1' }}%</div>
-                <div class="text-xs text-yellow-500">Cắt lỗ gần nhất</div>
-              </div>
-            </div>
-            <div *ngIf="nearestSLItems.length > 0" class="space-y-2">
-              <div class="text-xs font-medium text-gray-500 uppercase">Vị thế gần mức cắt lỗ nhất</div>
-              <div *ngFor="let item of nearestSLItems" class="flex justify-between items-center text-sm bg-gray-50 rounded p-2">
-                <span class="font-medium" [appSymbolLink]="item.symbol">{{ item.symbol }}</span>
-                <span class="text-red-600">{{ item.distancePercent | number:'1.1-1' }}% tới mức cắt lỗ</span>
-              </div>
-            </div>
-          </div>
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+          <app-risk-drawdown-panel [drawdownResult]="drawdownResult"></app-risk-drawdown-panel>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Correlation Warnings -->
-          <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-lg font-semibold mb-4">Cảnh báo tương quan <sup class="text-amber-400 font-bold">6</sup></h2>
-            <div *ngIf="highCorrelationPairs.length === 0" class="text-center py-4 text-gray-400">
-              Không có cặp tương quan cao
-            </div>
-            <div class="space-y-2">
-              <div *ngFor="let pair of highCorrelationPairs"
-                class="flex justify-between items-center bg-red-50 rounded-lg p-3">
-                <span class="font-medium text-sm">{{ pair.symbol1 }} - {{ pair.symbol2 }}</span>
-                <span class="text-red-700 font-bold">{{ pair.correlation | number:'1.2-2' }}</span>
-              </div>
-            </div>
-            <div *ngIf="highCorrelationPairs.length > 0" class="mt-3 text-xs text-gray-500">
-              Cặp có tương quan > 0.7 làm tăng rủi ro tập trung
-            </div>
-          </div>
-
+        <div class="grid grid-cols-1 gap-6 mb-6">
           <!-- Strategy Scorecard -->
           <div class="bg-white rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold mb-4">Điểm chiến lược</h2>
@@ -359,35 +402,12 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
           </div>
         </div>
 
-        <!-- Risk Budget -->
-        @if (riskBudget) {
-        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.budget" class="bg-white rounded-xl shadow-sm border p-6 mb-6" [class.border-red-300]="riskBudget.isLocked" [class.border-gray-200]="!riskBudget.isLocked">
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">Ngân sách rủi ro hôm nay</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="text-center">
-              <div class="text-2xl font-bold" [class.text-red-600]="riskBudget.isLocked" [class.text-gray-900]="!riskBudget.isLocked">
-                {{ riskBudget.tradesToday }}{{ riskBudget.maxDailyTrades ? '/' + riskBudget.maxDailyTrades : '' }}
-              </div>
-              <div class="text-sm text-gray-500">Số lệnh hôm nay</div>
-            </div>
-            <div class="text-center">
-              <div class="text-2xl font-bold" [class.text-red-600]="riskBudget.dailyPnl < 0" [class.text-emerald-600]="riskBudget.dailyPnl >= 0">
-                {{ riskBudget.dailyPnl | number:'1.0-0' }}
-              </div>
-              <div class="text-sm text-gray-500">P&L hôm nay{{ riskBudget.dailyLossLimitPercent ? ' (giới hạn ' + riskBudget.dailyLossLimitPercent + '%)' : '' }}</div>
-            </div>
-            <div class="text-center">
-              @if (riskBudget.isLocked) {
-                <div class="text-lg font-bold text-red-600">Tạm khóa</div>
-                <div class="text-xs text-red-500">{{ riskBudget.lockReason }}</div>
-              } @else {
-                <div class="text-lg font-bold text-emerald-600">Bình thường</div>
-                <div class="text-xs text-gray-500">Tiếp tục giao dịch</div>
-              }
-            </div>
-          </div>
         </div>
-        }
+
+        <div role="tabpanel" data-testid="risk-panel-profile" [class.hidden]="tab !== 'profile'">
+        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.profileSetup" class="bg-white rounded-lg shadow p-6 mt-6">
+          <app-risk-profile-form [portfolioId]="selectedPortfolioId" [riskProfile]="riskProfile" (profileSaved)="loadDashboard(true)"></app-risk-profile-form>
+        </div>
 
         <!-- Stress Test / What-If -->
         <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.stress" class="bg-white rounded-lg shadow p-6 mt-6">
@@ -463,60 +483,6 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
           </div>
         </div>
 
-        <!-- Risk Profile Setup -->
-        <div [attr.data-tour]="TOUR_ANCHORS.riskDashboard.profileSetup" class="bg-white rounded-lg shadow p-6 mt-6">
-          <h2 class="text-lg font-semibold mb-4">Thiết lập hồ sơ rủi ro</h2>
-          <p class="text-sm text-gray-500 mb-4">Đặt quy tắc quản lý rủi ro cứng — Kế hoạch giao dịch sẽ cảnh báo khi vi phạm</p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Max vị thế (%)</label>
-              <input [(ngModel)]="riskProfileForm.maxPositionSizePercent" type="number" step="1" min="1" max="100"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-              <div class="text-xs text-gray-400 mt-1">Tỷ trọng tối đa 1 CP</div>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Max rủi ro/lệnh (%)</label>
-              <input [(ngModel)]="riskProfileForm.maxPortfolioRiskPercent" type="number" step="0.5" min="0.5" max="10"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-              <div class="text-xs text-gray-400 mt-1">% vốn rủi ro mỗi lệnh</div>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Cảnh báo sụt giảm tối đa (%)</label>
-              <input [(ngModel)]="riskProfileForm.maxDrawdownAlertPercent" type="number" step="1" min="5" max="50"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-              <div class="text-xs text-gray-400 mt-1">Ngưỡng cảnh báo sụt giảm</div>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">R:R tối thiểu</label>
-              <input [(ngModel)]="riskProfileForm.defaultRiskRewardRatio" type="number" step="0.5" min="1" max="10"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-              <div class="text-xs text-gray-400 mt-1">Tỷ lệ Risk/Reward tối thiểu</div>
-            </div>
-            <!-- Số lệnh tối đa/ngày -->
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Số lệnh tối đa/ngày</label>
-              <input type="number" [(ngModel)]="riskProfileForm.maxDailyTrades" placeholder="Không giới hạn"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            </div>
-            <!-- Giới hạn lỗ/ngày (%) -->
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Giới hạn lỗ/ngày (%)</label>
-              <input type="number" [(ngModel)]="riskProfileForm.dailyLossLimitPercent" placeholder="Không giới hạn" step="0.5"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            </div>
-          </div>
-
-          <div class="mt-4 flex items-center gap-3">
-            <button (click)="saveRiskProfile()"
-              class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"
-              [disabled]="savingProfile">
-              {{ savingProfile ? 'Đang lưu...' : 'Lưu hồ sơ rủi ro' }}
-            </button>
-            <span *ngIf="profileSaved" class="text-sm text-green-600 font-medium">Đã lưu thành công!</span>
-          </div>
-        </div>
-
         <!-- Glossary -->
         <div class="mt-6 rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-500 space-y-1">
           <div class="font-medium text-gray-600 mb-1">Giải thích thuật ngữ</div>
@@ -527,6 +493,8 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
           <div><sup class="text-violet-400 font-bold">5</sup> <strong>Beta:</strong> Hệ số đo độ nhạy cảm của cổ phiếu so với VN-Index. Beta = 1.5 → CP tăng/giảm ~1.5% khi VNIndex thay đổi 1%.</div>
           <div><sup class="text-amber-400 font-bold">6</sup> <strong>Tương quan (Correlation):</strong> Mức độ hai CP biến động cùng chiều. Từ -1 (hoàn toàn ngược chiều) đến +1 (hoàn toàn cùng chiều). Correlation &gt; 0.7 = rủi ro tập trung, nếu một cổ giảm thì cổ kia cũng giảm theo.</div>
         </div>
+        </div>
+
       </div>
     </div>
 
@@ -538,7 +506,7 @@ import { TourButtonComponent } from '../../shared/tour/tour-button.component';
     </app-ai-chat-panel>
   `
 })
-export class RiskDashboardComponent implements OnInit {
+export class RiskDashboardComponent implements OnInit, OnDestroy {
   /** Mỏ neo tour hướng dẫn: mẫu gắn qua [attr.data-tour], tour-config.spec kiểm đủ. */
   readonly TOUR_ANCHORS = TOUR_ANCHORS;
   portfolios: PortfolioSummary[] = [];
@@ -547,6 +515,25 @@ export class RiskDashboardComponent implements OnInit {
   loading = false;
   riskProfile: RiskProfile | null = null;
   Math = Math;
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly tour = inject(TourService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private unregisterTourTabs: (() => void) | null = null;
+  private querySub: { unsubscribe(): void } | null = null;
+  /** Các yêu cầu của lần tải mới nhất; lần tải sau huỷ lần trước (xem loadDashboard). */
+  private loadSubs = new Subscription();
+
+  readonly tabs = RISK_TABS;
+  /** Phần đang mở của trang, lấy từ ?tab= (thiếu hoặc sai thì Tổng quan). */
+  tab: RiskTab = 'overview';
+
+  // Dữ liệu thô của lần tải gần nhất, truyền cho các khối con (Vị thế, SL/TP, Tương quan, Drawdown)
+  riskSummary: PortfolioRiskSummary | null = null;
+  drawdownResult: DrawdownResult | null = null;
+  correlationMatrix: CorrelationMatrix | null = null;
+  slTargets: StopLossTargetsResponse | null = null;
 
   overview: RiskOverview = {
     totalValue: 0, totalPositions: 0, maxDrawdown: 0, currentDrawdown: 0,
@@ -587,11 +574,6 @@ export class RiskDashboardComponent implements OnInit {
   stressTotalImpactPercent = 0;
   private lastRiskSummary: PortfolioRiskSummary | null = null;
 
-  // Risk Profile Form
-  riskProfileForm = { maxPositionSizePercent: 20, maxPortfolioRiskPercent: 2, maxDrawdownAlertPercent: 15, defaultRiskRewardRatio: 2, maxDailyTrades: null as number | null, dailyLossLimitPercent: null as number | null };
-  savingProfile = false;
-  profileSaved = false;
-
   constructor(
     private portfolioService: PortfolioService,
     private riskService: RiskService,
@@ -599,6 +581,8 @@ export class RiskDashboardComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.querySub = this.route.queryParamMap.subscribe(q => { this.tab = parseRiskTab(q.get('tab')); });
+    this.unregisterTourTabs = this.tour.registerTabActivator(tab => this.activateTab(tab));
     this.portfolioService.getAll().subscribe({
       next: (data) => {
         this.portfolios = data;
@@ -610,11 +594,48 @@ export class RiskDashboardComponent implements OnInit {
     });
   }
 
-  loadDashboard(): void {
-    if (!this.selectedPortfolioId) return;
-    this.loading = true;
+  ngOnDestroy(): void {
+    this.loadSubs.unsubscribe();
+    this.querySub?.unsubscribe();
+    this.unregisterTourTabs?.();
+  }
 
-    forkJoin({
+  /** Bấm một tab: đổi phần đang mở và ghi ?tab= (mặc định Tổng quan thì bỏ khoá), thay lịch sử để Back không bị kẹt. */
+  setTab(next: string): void {
+    const tab = parseRiskTab(next);
+    this.tab = tab;
+    this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'overview' ? null : tab }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /** Tour gọi trước mỗi bước cần một tab: hiện tab ngay (đồng bộ) để mỏ neo có khung vẽ trước khi tour đo. */
+  private activateTab(next: string): void {
+    this.tab = parseRiskTab(next);
+    this.cdr.detectChanges();
+  }
+
+  /** `silent`: làm mới sau khi lưu / dời SL — không bật "Đang tải..." để các panel đang mở (biểu mẫu, thông báo đã lưu) không bị dựng lại. */
+  private clearLoadedData(): void {
+    this.riskSummary = null;
+    this.drawdownResult = null;
+    this.correlationMatrix = null;
+    this.slTargets = null;
+    this.riskProfile = null;
+  }
+
+  loadDashboard(silent = false): void {
+    if (!this.selectedPortfolioId) return;
+    if (!silent) this.loading = true;
+
+    // Chỉ lần tải mới nhất được ghi vào màn hình: huỷ mọi yêu cầu còn treo của lần trước (đổi danh mục giữa chừng, làm mới chồng nhau),
+    // nếu không phản hồi chậm của danh mục cũ ghi đè danh mục mới.
+    this.loadSubs.unsubscribe();
+    const subs = this.loadSubs = new Subscription();
+
+    // Tải đầy đủ (đổi danh mục, vào trang): bỏ dữ liệu của lần trước để không hiện số của danh mục cũ dưới tên danh mục mới,
+    // và để ô hồ sơ không điền sẵn theo danh mục cũ. Làm mới im lặng giữ nguyên dữ liệu cũ trong lúc tải.
+    if (!silent) this.clearLoadedData();
+
+    subs.add(forkJoin({
       risk: this.riskService.getPortfolioRiskSummary(this.selectedPortfolioId),
       drawdown: this.riskService.getDrawdown(this.selectedPortfolioId),
       correlation: this.riskService.getCorrelation(this.selectedPortfolioId),
@@ -622,6 +643,10 @@ export class RiskDashboardComponent implements OnInit {
     }).subscribe({
       next: ({ risk, drawdown, correlation, stopLoss }) => {
         this.lastRiskSummary = risk;
+        this.riskSummary = risk;
+        this.drawdownResult = drawdown;
+        this.correlationMatrix = correlation;
+        this.slTargets = stopLoss;
         // Overview
         this.overview.totalValue = risk.totalValue;
         this.overview.totalPositions = risk.positionCount;
@@ -648,19 +673,9 @@ export class RiskDashboardComponent implements OnInit {
         this.closestSLPercent = this.nearestSLItems.length > 0 ? this.nearestSLItems[0].distancePercent : 0;
 
         // Load risk profile
-        this.riskService.getRiskProfile(this.selectedPortfolioId).subscribe({
+        subs.add(this.riskService.getRiskProfile(this.selectedPortfolioId).subscribe({
           next: (profile) => {
             this.riskProfile = profile;
-            this.riskProfileForm = {
-              maxPositionSizePercent: profile.maxPositionSizePercent,
-              maxPortfolioRiskPercent: profile.maxPortfolioRiskPercent,
-              maxDrawdownAlertPercent: profile.maxDrawdownAlertPercent,
-              defaultRiskRewardRatio: profile.defaultRiskRewardRatio,
-              maxDailyTrades: null as number | null,
-              dailyLossLimitPercent: null as number | null,
-            };
-            this.riskProfileForm.maxDailyTrades = profile.maxDailyTrades ?? null;
-            this.riskProfileForm.dailyLossLimitPercent = profile.dailyLossLimitPercent ?? null;
             this.buildCompliance(risk, profile);
             this.calculateHealthScore(risk, drawdown, profile);
           },
@@ -668,19 +683,22 @@ export class RiskDashboardComponent implements OnInit {
             this.riskProfile = null;
             this.calculateHealthScore(risk, drawdown, null);
           }
-        });
+        }));
 
         this.loading = false;
       },
-      error: () => this.loading = false
-    });
+      error: () => {
+        this.clearLoadedData();
+        this.loading = false;
+      }
+    }));
 
     // Load strategy scores
     this.loadStrategyScores();
 
     // Load portfolio optimization
     this.optimizationLoading = true;
-    this.riskService.getPortfolioOptimization(this.selectedPortfolioId).subscribe({
+    subs.add(this.riskService.getPortfolioOptimization(this.selectedPortfolioId).subscribe({
       next: (data) => {
         this.optimization = data;
         this.optimizationLoading = false;
@@ -689,19 +707,19 @@ export class RiskDashboardComponent implements OnInit {
         this.optimization = null;
         this.optimizationLoading = false;
       }
-    });
+    }));
 
     // Load trailing stop alerts
-    this.riskService.getTrailingStopAlerts(this.selectedPortfolioId).subscribe({
+    subs.add(this.riskService.getTrailingStopAlerts(this.selectedPortfolioId).subscribe({
       next: (data) => this.trailingStopAlerts = data,
       error: () => this.trailingStopAlerts = null
-    });
+    }));
 
     // Load risk budget
-    this.riskService.getRiskBudget(this.selectedPortfolioId).subscribe({
+    subs.add(this.riskService.getRiskBudget(this.selectedPortfolioId).subscribe({
       next: (budget) => this.riskBudget = budget,
       error: () => this.riskBudget = null
-    });
+    }));
   }
 
   buildCompliance(risk: PortfolioRiskSummary, profile: RiskProfile): void {
@@ -849,28 +867,6 @@ export class RiskDashboardComponent implements OnInit {
         this.stressTotalImpact = 0;
         this.stressTotalImpactPercent = 0;
       }
-    });
-  }
-
-  // --- Risk Profile Save ---
-  saveRiskProfile(): void {
-    if (!this.selectedPortfolioId) return;
-    this.savingProfile = true;
-    this.profileSaved = false;
-
-    this.riskService.setRiskProfile(this.selectedPortfolioId, {
-      ...this.riskProfileForm,
-      maxDailyTrades: this.riskProfileForm.maxDailyTrades ?? undefined,
-      dailyLossLimitPercent: this.riskProfileForm.dailyLossLimitPercent ?? undefined,
-    }).subscribe({
-      next: () => {
-        this.savingProfile = false;
-        this.profileSaved = true;
-        // Reload dashboard to reflect new profile
-        this.loadDashboard();
-        setTimeout(() => this.profileSaved = false, 3000);
-      },
-      error: () => this.savingProfile = false
     });
   }
 }

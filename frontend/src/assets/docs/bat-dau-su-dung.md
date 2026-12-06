@@ -31,7 +31,7 @@ Danh mục sẽ xuất hiện trên Dashboard và sẵn sàng để ghi giao d�
 
 Trước khi giao dịch, thiết lập hồ sơ rủi ro cá nhân:
 
-1. Vào **Risk Dashboard** (`/risk-dashboard`) hoặc **Rủi ro chi tiết** (`/risk`)
+1. Vào trang **Rủi ro** (`/risk-dashboard`); địa chỉ cũ `/risk` tự chuyển sang đây
 2. Thiết lập:
    - **% rủi ro mỗi lệnh**: thường 1–2% tổng vốn
    - **% tối đa một vị thế**: thường 10–20% danh mục

@@ -40,7 +40,7 @@ project/
 ├── frontend/                           # Angular 18 SPA
 │   └── src/app/
 │       ├── core/services/              # 26 Angular services (HTTP clients, incl. api-keys.service.ts)
-│       ├── features/                   # 28 page components (standalone, inline templates; `/advanced-analytics` và `/position-sizing` chỉ còn là route chuyển hướng, mã trang đã gỡ 2026-12-06)
+│       ├── features/                   # 28 page components (standalone, inline templates; `/advanced-analytics`, `/position-sizing` và `/risk` chỉ còn là route chuyển hướng, mã trang đã gỡ 2026-12-06; `/risk` gộp vào `/risk-dashboard`)
 │       │   ├── dashboard/              # Investor Cockpit (main page + Personal Finance widget)
 │       │   │   └── widgets/            # decision-queue, discipline-score, networth-summary + màn tĩnh tâm (ADR-0013): patience-hero (ghép + gọi API), tranh Cây đầu tư (`shared/investment-tree/tree-scene.component.ts`, SVG/CSS thuần, nhận DTO + calm 0..1 + dim, KHÔNG vòng lặp JS; thay cảnh câu cá 2026-12-06), patience-quotes (dữ liệu thuần + pickQuote gieo theo khoá ngày)
 │       │   ├── trade-wizard/           # 5-step disciplined trading flow
@@ -48,7 +48,7 @@ project/
 │       │   ├── market-data/            # Stock detail + technical analysis
 │       │   ├── analytics/              # Performance metrics, equity curve
 │       │   ├── campaign-analytics/     # Cross-plan campaign review analytics (P0.7)
-│       │   ├── risk-dashboard/         # Risk score, drawdown, VaR
+│       │   ├── risk-dashboard/         # Trang Rủi ro 4 tab (?tab=): Tổng quan / Vị thế & SL-TP / Danh mục (drawdown, tương quan) / Hồ sơ & mô phỏng; panels/ chứa 5 panel con, risk-tabs.ts parse tab
 │       │   ├── personal-finance/       # Net worth + Gold/Savings tracking + health score (Tier 3)
 │       │   ├── api-keys/               # Personal Access Tokens management (route /api-keys)
 │       │   ├── company-dossier/        # Hồ sơ công ty — gate chặn tạo trade plan (routes /company-dossier, /company-dossier/:symbol)
@@ -106,7 +106,7 @@ are now **in-process** in the API:
 | CapitalFlow | SignedAmount (Deposit/Dividend=+, Withdraw/Fee=-) |
 | Watchlist | Duplicate detection, bulk import, target prices |
 | DailyRoutine | Streak tracking, completion management (ngày đủ khi xong mọi mục bắt buộc), template-based creation, ghi chú từng mục; `Hint`/`AutoCheck` đi theo mục từ mẫu. `RoutineDtoMapper` dựng DTO và suy ra tự xác nhận tâm trạng lúc đọc (không ghi); `RoutineSeedPlanner` quyết định upsert mẫu có sẵn; MCP `get_daily_routine` (`RoutineTools`, chỉ đọc, chưa có ngày thì xem trước mẫu gợi ý) |
-| StopLossTarget | R:R ratio calculation, trailing stop. **Không còn là nguồn SL duy nhất** — `RiskCalculationService` lùi về `TradePlan.StopLoss` khi vị thế không có bản ghi (ADR-0017). Chỉ được ghi từ trade-wizard + form trang `/risk` |
+| StopLossTarget | R:R ratio calculation, trailing stop. **Không còn là nguồn SL duy nhất** — `RiskCalculationService` lùi về `TradePlan.StopLoss` khi vị thế không có bản ghi (ADR-0017). Chỉ được ghi từ trade-wizard + form tab "Hồ sơ & mô phỏng" của `/risk-dashboard` |
 | AiSettings | Multi-provider (Claude/Gemini), encrypted API keys, token usage tracking |
 | RiskProfile | Position size limits, drawdown alerts, sector exposure |
 | JournalEntry | Standalone journal (không cần Trade), 5 loại entry, cảm xúc, snapshot giá |
