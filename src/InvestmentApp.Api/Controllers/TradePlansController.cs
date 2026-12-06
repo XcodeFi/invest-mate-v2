@@ -12,6 +12,7 @@ using InvestmentApp.Application.TradePlans.Commands.DeleteScenarioTemplate;
 using InvestmentApp.Application.TradePlans.Commands.RecomputeReview;
 using InvestmentApp.Application.TradePlans.Commands.ReviewTradePlan;
 using InvestmentApp.Application.TradePlans.Commands.UpdateReviewLessons;
+using InvestmentApp.Application.TradePlans.Queries.GetOpenExitPlans;
 using InvestmentApp.Application.TradePlans.Queries.GetTradePlans;
 using InvestmentApp.Application.TradePlans.Queries.GetScenarioTemplates;
 using InvestmentApp.Application.TradePlans.Queries.GetScenarioHistory;
@@ -56,6 +57,17 @@ public class TradePlansController : ControllerBase
     {
         var query = new GetTradePlansQuery { UserId = GetUserId(), ActiveOnly = activeOnly };
         var result = await _mediator.Send(query);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Kế hoạch Mua còn vị thế (số đang giữ &gt; 0) của một danh mục + mã: để chọn kế hoạch khi ghi lệnh BÁN.
+    /// </summary>
+    [HttpGet("open-for-exit")]
+    [ProducesResponseType(typeof(List<OpenExitPlanDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetOpenForExit([FromQuery] string portfolioId, [FromQuery] string symbol, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetOpenExitPlansQuery { UserId = GetUserId(), PortfolioId = portfolioId, Symbol = symbol }, cancellationToken);
         return Ok(result);
     }
 

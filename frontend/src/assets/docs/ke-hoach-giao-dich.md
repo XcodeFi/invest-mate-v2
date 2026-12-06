@@ -148,6 +148,14 @@ Checklist thay đổi tự động theo chiến lược đã chọn:
 Nháp → Sẵn sàng → Đang thực hiện → Đã thực hiện → Đã review → Huỷ
 ```
 
+### Bán một phần hay toàn bộ vị thế của kế hoạch
+
+Lệnh bán ghi ở **Giao dịch → Thêm** (hoặc nút **Ghi nhận bán** ở trang Vị thế, **BÁN** ở thẻ cảnh báo trên Trang chủ) là **lần thoát của một kế hoạch Mua đang giữ vị thế**:
+
+- Chọn **Kế hoạch của lệnh bán** (ngày lập, giá mua, số còn giữ). Chỉ có **một** kế hoạch đang giữ mã đó thì form chọn sẵn; có **nhiều** thì không chọn sẵn, tránh gắn nhầm. Chọn "Không gắn kế hoạch" nếu lệnh bán không thuộc kế hoạch nào.
+- Kế hoạch có mốc chốt lời thì chọn thêm **Mốc chốt lời** (mỗi mốc chỉ dùng một lần); không chọn thì lệnh vẫn gắn vào kế hoạch nhưng không đánh dấu mốc nào.
+- Số bán không được vượt số kế hoạch đang giữ; vượt thì server từ chối và báo rõ. Kế hoạch giữ nguyên trạng thái, review sau cùng tính lãi/lỗ từ các lệnh đã gắn.
+
 ### R và kỳ vọng
 
 - **1R** là số tiền bạn chấp nhận mất ở kế hoạch: |giá vào − cắt lỗ| × số lượng. Hệ thống ghi lại 1R khi bạn chuyển kế hoạch sang **Sẵn sàng** (hoặc khớp lot đầu tiên) và **khoá** từ lần khớp đầu tiên: dời cắt lỗ sau đó không làm đổi 1R, để kết quả luôn đo bằng đúng mức rủi ro ban đầu.

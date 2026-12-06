@@ -8,7 +8,7 @@ import { PnlService, PositionPnL, OverallPnLSummary, PortfolioPnL } from '../../
 import { NotificationService } from '../../../core/services/notification.service';
 import { MarketDataService } from '../../../core/services/market-data.service';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of, EMPTY, throwError } from 'rxjs';
+import { of, EMPTY, throwError, Subject } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { TradeType } from '../../../shared/constants/trade-types';
 
@@ -115,7 +115,8 @@ describe('TradeCreateComponent — Bidirectional Auto-suggest', () => {
     const tradeSpy = jasmine.createSpyObj('TradeService', ['create']);
     const portfolioSpy = jasmine.createSpyObj('PortfolioService', ['getAll']);
     const feeSpy = jasmine.createSpyObj('FeeService', ['calculateFees']);
-    const planSpy = jasmine.createSpyObj('TradePlanService', ['executeLot', 'triggerExitTarget', 'updateStatus']);
+    const planSpy = jasmine.createSpyObj('TradePlanService', ['executeLot', 'triggerExitTarget', 'updateStatus', 'getOpenForExit']);
+    planSpy.getOpenForExit.and.returnValue(of([]));
     const pnlSpy = jasmine.createSpyObj('PnlService', ['getPortfolioPnL', 'getPositionPnL', 'getSummary']);
     const notifSpy = jasmine.createSpyObj('NotificationService', ['success', 'error', 'info', 'warning']);
     const marketSpy = jasmine.createSpyObj('MarketDataService', ['searchStocks']);
@@ -491,7 +492,8 @@ describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
 
   function setup(query: Record<string, string>) {
     tradeService = jasmine.createSpyObj('TradeService', ['create']);
-    planService = jasmine.createSpyObj('TradePlanService', ['executeLot', 'triggerExitTarget', 'updateStatus']);
+    planService = jasmine.createSpyObj('TradePlanService', ['executeLot', 'triggerExitTarget', 'updateStatus', 'getOpenForExit']);
+    planService.getOpenForExit.and.returnValue(of([]));
     notifications = jasmine.createSpyObj('NotificationService', ['success', 'error', 'info', 'warning']);
     const portfolios = jasmine.createSpyObj('PortfolioService', ['getAll']);
     portfolios.getAll.and.returnValue(of([]));
@@ -599,5 +601,106 @@ describe('TradeCreateComponent — ghi lệnh kèm kế hoạch (E1)', () => {
   it('không có exitAction (nhánh chết đã bỏ)', () => {
     setup({});
     expect((component as any).exitAction).toBeUndefined();
+  });
+
+  describe('chọn kế hoạch cho lệnh BÁN (E1b)', () => {
+    const plan = (id: string, targets: any[] = []) => ({ planId: id, status: 'InProgress', entryPrice: 80000, openQuantity: 100, createdAt: '2026-12-01T00:00:00Z', exitTargets: targets });
+    const sell = (query: Record<string, string> = {}) => {
+      setup(query);
+      component.form.tradeType = TradeType.SELL;
+      tradeService.create.and.returnValue(of({ id: 't1' } as any));
+    };
+    const sent = () => tradeService.create.calls.mostRecent().args[0];
+
+    it('đúng một kế hoạch đang giữ: chọn sẵn và gửi planId', () => {
+      sell();
+      planService.getOpenForExit.and.returnValue(of([plan('a')]));
+      component.loadExitPlans();
+      expect(planService.getOpenForExit).toHaveBeenCalledWith('p1', 'VNM');
+      expect(component.exitPlanId).toBe('a');
+      component.onSubmit();
+      expect(sent().planId).toBe('a');
+      expect(sent().exitLevel).toBeUndefined();
+    });
+
+    it('nhiều kế hoạch: không chọn sẵn, không gửi planId cho tới khi người dùng chọn', () => {
+      sell();
+      planService.getOpenForExit.and.returnValue(of([plan('a'), plan('b')]));
+      component.loadExitPlans();
+      expect(component.exitPlanId).toBeNull();
+      component.onSubmit();
+      expect(sent().planId).toBeUndefined();
+
+      component.isSubmitting = false;   // lần gửi đầu đã thành công và đang điều hướng
+      component.selectExitPlan('b');
+      component.onSubmit();
+      expect(sent().planId).toBe('b');
+    });
+
+    it('gợi ý planId trên URL KHÔNG thay cho lựa chọn khi có nhiều kế hoạch', () => {
+      sell({ planId: 'a', direction: 'Sell', planDirection: 'Buy' });
+      planService.getOpenForExit.and.returnValue(of([plan('a'), plan('b')]));
+      component.loadExitPlans();
+      component.onSubmit();
+      expect(sent().planId).toBeUndefined();
+    });
+
+    it('chọn mốc chốt lời thì gửi exitLevel; đổi kế hoạch thì bỏ mốc đã chọn', () => {
+      sell();
+      const t = (level: number, isTriggered = false) => ({ level, price: 90000, label: null, isTriggered });
+      planService.getOpenForExit.and.returnValue(of([plan('a', [t(1), t(2, true)]), plan('b', [t(1)])]));
+      component.loadExitPlans();
+      component.selectExitPlan('a');
+      expect(component.availableExitTargets.map(x => x.level)).toEqual([1]);   // mốc đã kích hoạt không chọn lại được
+      component.exitLevel = 1;
+      component.onSubmit();
+      expect(sent().exitLevel).toBe(1);
+
+      component.selectExitPlan('b');
+      expect(component.exitLevel).toBeNull();
+    });
+
+    it('không có kế hoạch nào đang giữ: lệnh bán không gắn kế hoạch', () => {
+      sell();
+      component.loadExitPlans();
+      expect(component.exitPlans).toEqual([]);
+      component.onSubmit();
+      expect(sent().planId).toBeUndefined();
+    });
+
+    it('tải danh sách lỗi: báo lý do, lệnh bán vẫn không gắn kế hoạch', () => {
+      sell();
+      planService.getOpenForExit.and.returnValue(throwError(() => new Error('x')));
+      component.loadExitPlans();
+      expect(component.exitPlansError).toContain('Không tải được');
+      component.onSubmit();
+      expect(sent().planId).toBeUndefined();
+    });
+
+    it('kế hoạch BÁN từ URL: không gọi danh sách, vẫn gửi planId của kế hoạch đó', () => {
+      sell({ planId: 'sp', direction: 'Sell', planDirection: 'Sell' });
+      component.loadExitPlans();
+      expect(planService.getOpenForExit).not.toHaveBeenCalled();
+      component.onSubmit();
+      expect(sent().planId).toBe('sp');
+    });
+
+    it('lệnh MUA: không gọi danh sách kế hoạch thoát', () => {
+      setup({});
+      component.form.tradeType = TradeType.BUY;
+      component.loadExitPlans();
+      expect(planService.getOpenForExit).not.toHaveBeenCalled();
+    });
+
+    it('mã hoặc danh mục đổi trong lúc đang tải: kết quả cũ bị bỏ', () => {
+      sell();
+      const first = new Subject<any[]>();
+      planService.getOpenForExit.and.returnValue(first);
+      component.loadExitPlans();
+      planService.getOpenForExit.and.returnValue(of([plan('new')]));
+      component.loadExitPlans();
+      first.next([plan('stale')]);
+      expect(component.exitPlans.map(p => p.planId)).toEqual(['new']);
+    });
   });
 });

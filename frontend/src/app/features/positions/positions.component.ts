@@ -20,6 +20,20 @@ interface PortfolioGroup {
   totalPnLPercent: number;
 }
 
+/**
+ * Tham số mở trang tạo lệnh BÁN từ một vị thế. Chỉ kế hoạch BÁN được truyền thẳng; với kế hoạch Mua, trang tạo lệnh tự liệt kê các
+ * kế hoạch Mua đang giữ mã (kể cả Đã khớp, thứ mà `linkedPlan` — chỉ Sẵn sàng/Đang chạy — không thấy) và chỉ chọn sẵn khi có đúng một.
+ */
+export function sellLinkParams(pos: ActivePosition): Record<string, string> {
+  const params: Record<string, string> = { symbol: pos.symbol, portfolioId: pos.portfolioId, direction: 'Sell' };
+  const plan = pos.linkedPlan;
+  if (plan && plan.direction?.toLowerCase() === 'sell') {
+    params['planId'] = plan.id;
+    params['planDirection'] = plan.direction;
+  }
+  return params;
+}
+
 @Component({
   selector: 'app-positions',
   standalone: true,
@@ -305,7 +319,7 @@ interface PortfolioGroup {
               <!-- Card actions -->
               <div class="px-4 py-2 bg-gray-50 border-t flex items-center gap-2">
                 <a [routerLink]="['/trades/create']"
-                  [queryParams]="{symbol: pos.symbol, portfolioId: pos.portfolioId, direction: 'Sell', planId: pos.linkedPlan?.id, planDirection: pos.linkedPlan?.direction}"
+                  [queryParams]="sellLinkParams(pos)"
                   class="px-3 py-1.5 text-xs bg-red-600 hover:bg-red-700 text-white rounded transition-colors">
                   Ghi nhận bán
                 </a>
@@ -338,6 +352,7 @@ interface PortfolioGroup {
   `
 })
 export class PositionsComponent implements OnInit {
+  sellLinkParams = sellLinkParams;
   positions: ActivePosition[] = [];
   groupedPositions: PortfolioGroup[] = [];
   showAiPanel = false;

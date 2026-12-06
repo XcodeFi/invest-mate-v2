@@ -198,6 +198,7 @@ public class McpParityTests
         ["PersonalFinanceController.UpsertDebt"] = "owner decision 2026-12-05: agent reads only",
         ["PersonalFinanceController.RemoveDebt"] = "owner decision 2026-12-05: agent reads only",
         ["PortfoliosController.DeletePortfolio"] = "irreversible: human-only",
+        ["TradePlansController.GetOpenForExit"] = "UI picker for the SELL form; the agent reads plans via list_trade_plans and exits via create_trade(planId, exitLevel), where the server enforces the same open-quantity gate",
         ["TemplatesController.GetStrategyTemplates"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
         ["TemplatesController.GetStrategyTemplate"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
         ["TemplatesController.GetRiskProfileTemplates"] = "static system catalog, dropped from the agent surface by the #21 design (root ruling)",
