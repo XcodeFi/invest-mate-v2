@@ -36,7 +36,7 @@ public class PortfolioSnapshotRepository : IPortfolioSnapshotRepository
     }
 
     /// <summary>Snapshot lưu ở nửa đêm UTC. Ngày từ API là chuỗi trần (Kind Unspecified), driver sẽ coi là giờ máy và lệch múi giờ máy chủ; gắn Utc để khớp bất kể máy chủ ở múi giờ nào.</summary>
-    private static DateTime UtcDay(DateTime d) => DateTime.SpecifyKind(d.Date, DateTimeKind.Utc);
+    internal static DateTime UtcDay(DateTime d) => DateTime.SpecifyKind(d.Date, DateTimeKind.Utc);
 
     internal static FilterDefinition<PortfolioSnapshotEntity> AtDateFilter(string portfolioId, DateTime date) =>
         Builders<PortfolioSnapshotEntity>.Filter.And(

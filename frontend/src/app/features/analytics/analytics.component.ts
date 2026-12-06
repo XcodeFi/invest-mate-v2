@@ -703,6 +703,8 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
         this.portfolioIds = data.portfolios.map(p => p.portfolioId);
         this.portfolioOptions = data.portfolios.map(p => ({ id: p.portfolioId, name: p.portfolioName }));
+        // portfolioId từ liên kết sâu chỉ được giữ khi nằm trong danh sách đã tải; lạ thì về lựa chọn mặc định.
+        if (this.selectedPortfolioId && !this.portfolioIds.includes(this.selectedPortfolioId)) this.selectedPortfolioId = '';
 
         // Load performance metrics for the first portfolio (or selected)
         if (this.portfolioIds.length > 0) {

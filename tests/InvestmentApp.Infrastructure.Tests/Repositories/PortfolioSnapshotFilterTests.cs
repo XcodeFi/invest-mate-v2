@@ -22,6 +22,28 @@ public class PortfolioSnapshotFilterTests
 
     private static readonly DateTime Aug14Utc = new(2026, 8, 14, 0, 0, 0, DateTimeKind.Utc);
 
+    // Khẳng định trực tiếp trên UtcDay: đỏ ở MỌI múi giờ máy (bộ lọc render bên dưới chỉ đỏ trên máy lệch UTC).
+    [Theory]
+    [InlineData(DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Local)]
+    public void UtcDay_always_returns_kind_utc_and_keeps_the_calendar_day(DateTimeKind kind)
+    {
+        var result = PortfolioSnapshotRepository.UtcDay(new DateTime(2026, 8, 14, 0, 0, 0, kind));
+
+        result.Kind.Should().Be(DateTimeKind.Utc);
+        result.Should().Be(Aug14Utc);
+    }
+
+    [Fact]
+    public void UtcDay_drops_the_time_of_day()
+    {
+        var result = PortfolioSnapshotRepository.UtcDay(new DateTime(2026, 8, 14, 23, 59, 59, DateTimeKind.Unspecified));
+
+        result.Should().Be(Aug14Utc);
+        result.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
     [Theory]
     [InlineData(DateTimeKind.Unspecified)]
     [InlineData(DateTimeKind.Utc)]

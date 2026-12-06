@@ -73,6 +73,13 @@ describe('AnalyticsComponent — Equity Curve gộp lịch sử snapshot', () =>
     expect(adv.getEquityCurve).not.toHaveBeenCalledWith('p1');
   });
 
+  it('portfolioId trong query không nằm trong danh sách danh mục đã tải thì bị bỏ, quay về lựa chọn mặc định (danh mục đầu tiên)', () => {
+    setup({ portfolioId: 'khong-phai-cua-ban', tab: 'equity' });
+    expect(cmp.selectedPortfolioId).toBe('');
+    expect(adv.getEquityCurve).toHaveBeenCalledWith('p1');
+    expect(adv.getEquityCurve).not.toHaveBeenCalledWith('khong-phai-cua-ban');
+  });
+
   it('tab lạ trong query bị bỏ qua (giữ Tổng quan), không có query thì hành vi cũ', () => {
     setup({ tab: 'khong-co-tab' });
     expect(cmp.activeTab).toBe('overview');
