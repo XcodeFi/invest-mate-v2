@@ -43,7 +43,7 @@ Flow 5 bước dẫn dắt giao dịch có kỷ luật — bắt buộc hoàn th
 | 2 | **Lập Kế hoạch** | Entry, SL, TP, Position Sizing tự tính |
 | 3 | **Checklist** | 8 mục kiểm tra (5 bắt buộc) → GO/NO-GO |
 | 4 | **Xác nhận & Ghi GD** | Tóm tắt toàn bộ → tạo giao dịch |
-| 5 | **Nhật ký** | Tự điền từ thông tin ở bước trên |
+| 5 | **Nhật ký** | Tự điền để trống; chỉ tạo nhật ký (loại Trước giao dịch) khi bạn điền ít nhất một ô, rồi bấm Lưu |
 
 **Lưu ý**: Không thể sang bước tiếp nếu chưa đủ điều kiện. Đây là thiết kế có chủ đích giúp bạn giao dịch có kỷ luật.
 

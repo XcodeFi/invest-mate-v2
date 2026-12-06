@@ -169,7 +169,7 @@ public class AiAssistantServiceDigestWiringTests
             new Mock<IAiSettingsRepository>().Object,
             new Mock<IAiKeyEncryptionService>().Object,
             new Mock<IAiChatServiceFactory>().Object,
-            new Mock<ITradeJournalRepository>().Object,
+            new Mock<IJournalEntryRepository>().Object,
             tradeRepo.Object,
             portfolioRepo.Object,
             pnlService.Object,

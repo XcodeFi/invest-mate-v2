@@ -74,7 +74,7 @@ public class CreateJournalEntryCommandHandler : IRequestHandler<CreateJournalEnt
             portfolioId: request.PortfolioId,
             tradeId: request.TradeId,
             tradePlanId: request.TradePlanId,
-            emotionalState: request.EmotionalState,
+            emotionalState: JournalEmotion.Normalize(request.EmotionalState),
             confidenceLevel: request.ConfidenceLevel,
             priceAtTime: priceAtTime,
             vnIndexAtTime: vnIndexAtTime,
