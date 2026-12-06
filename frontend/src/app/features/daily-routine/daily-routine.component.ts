@@ -10,10 +10,13 @@ import { NotificationService } from '../../core/services/notification.service';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
+import { TOUR_ANCHORS } from '../../shared/tour/tour-anchors';
+import { TourButtonComponent } from '../../shared/tour/tour-button.component';
+
 @Component({
   selector: 'app-daily-routine',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [TourButtonComponent, CommonModule, RouterModule, FormsModule],
   template: `
     <div class="min-h-screen bg-gray-50">
       <!-- Header -->
@@ -23,9 +26,10 @@ import { catchError } from 'rxjs/operators';
             <div>
               <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">📋 Nhiệm vụ hàng ngày</h1>
               <p class="text-gray-500 text-sm mt-1">Quy trình giao dịch có kỷ luật mỗi ngày</p>
+              <div class="mt-2"><app-tour-button tourId="daily-routine"></app-tour-button></div>
             </div>
             <!-- Streak badge -->
-            <div *ngIf="routine" class="flex items-center gap-3">
+            <div *ngIf="routine" [attr.data-tour]="TOUR_ANCHORS.dailyRoutine.streak" class="flex items-center gap-3">
               <div class="flex items-center gap-2 bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-xl px-4 py-2">
                 <span class="text-xl" [class.animate-bounce]="routine.currentStreak >= 5">🔥</span>
                 <div>
@@ -44,7 +48,7 @@ import { catchError } from 'rxjs/operators';
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
         <!-- Template Selector -->
-        <div class="mb-6">
+        <div [attr.data-tour]="TOUR_ANCHORS.dailyRoutine.templates" class="mb-6">
           <div class="flex items-center gap-2 mb-3">
             <span class="text-sm font-medium text-gray-700">Chọn mẫu:</span>
           </div>
@@ -96,9 +100,9 @@ import { catchError } from 'rxjs/operators';
         </div>
 
         <!-- Main Checklist -->
-        <div *ngIf="routine" class="space-y-4 mb-8">
+        <div *ngIf="routine" [attr.data-tour]="TOUR_ANCHORS.dailyRoutine.checklist" class="space-y-4 mb-8">
           <!-- Progress bar -->
-          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+          <div [attr.data-tour]="TOUR_ANCHORS.dailyRoutine.progress" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm font-medium text-gray-700">
                 <ng-container *ngIf="routine.requiredCount; else allSteps"><span data-testid="routine-progress">{{ routine.requiredCompletedCount }}/{{ routine.requiredCount }} bước bắt buộc</span></ng-container>
@@ -198,7 +202,7 @@ import { catchError } from 'rxjs/operators';
         </div>
 
         <!-- History Section -->
-        <div *ngIf="history" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+        <div *ngIf="history" [attr.data-tour]="TOUR_ANCHORS.dailyRoutine.history" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
           <h3 class="text-sm font-bold text-gray-700 mb-3">Lịch sử 30 ngày gần nhất</h3>
           <div class="flex gap-1 flex-wrap">
             <div *ngFor="let day of cachedLast30Days"
@@ -330,6 +334,8 @@ import { catchError } from 'rxjs/operators';
   styles: []
 })
 export class DailyRoutineComponent implements OnInit {
+  /** Mỏ neo tour hướng dẫn: mẫu gắn qua [attr.data-tour], tour-config.spec kiểm đủ. */
+  readonly TOUR_ANCHORS = TOUR_ANCHORS;
   routine: DailyRoutine | null = null;
   templates: RoutineTemplate[] = [];
   suggestedTemplate: RoutineTemplate | null = null;

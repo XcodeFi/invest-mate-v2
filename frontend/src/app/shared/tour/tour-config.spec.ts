@@ -23,8 +23,8 @@ describe('tour-config: mỏ neo và route', () => {
     }
   });
 
-  it('has a tour for trade-plan, and the source list is not empty', () => {
-    expect(Object.keys(TOURS)).toContain('trade-plan');
+  it('has the four page tours, and the source list is not empty', () => {
+    expect(Object.keys(TOURS).sort()).toEqual(['daily-routine', 'risk-dashboard', 'screener', 'trade-plan']);
     expect(sources.size).toBe(Object.keys(TOURS).length);
   });
 
@@ -66,6 +66,63 @@ describe('tour-config: mỏ neo và route', () => {
 
   it('pages never hard-code a data-tour literal (use the constants)', () => {
     for (const [id, def] of Object.entries(TOURS)) expect(sources.get(def.page)).withContext(id).not.toMatch(/\sdata-tour="/);
+  });
+
+  it('the screener tour says it is not a recommendation and names the downturn mode', () => {
+    const text = TOURS['screener'].steps.map(s => `${s.title} ${s.body}`).join(' ');
+
+    expect(text).toContain('không phải khuyến nghị');
+    expect(text).toContain('Thị trường giảm');
+  });
+
+  it('every page renders its own tour button for exactly its tour id', () => {
+    for (const [id, def] of Object.entries(TOURS)) {
+      const src = sources.get(def.page)!;
+      expect(src.split(`<app-tour-button tourId="${id}"></app-tour-button>`).length - 1).withContext(`${def.page} phải có đúng một <app-tour-button tourId="${id}">`).toBe(1);
+      expect(src).withContext(`${def.page} phải import TourButtonComponent`).toContain('TourButtonComponent');
+    }
+  });
+
+  const stepBody = (tour: string, anchor: string) => TOURS[tour].steps.find(s => s.anchor === anchor)!.body;
+
+  it('risk health step describes the fixed app thresholds, not limits the user set', () => {
+    const body = stepBody('risk-dashboard', TOUR_ANCHORS.riskDashboard.health);
+
+    expect(body).toContain('ngưỡng cố định của ứng dụng');
+    for (const t of ['8%', '15%', '20%', '30%', 'tương quan', 'cắt lỗ']) expect(body).withContext(t).toContain(t);
+    expect(body).toContain('Không phải giới hạn bạn đặt');
+    expect(body).not.toMatch(/vượt giới hạn bạn đặt/);
+  });
+
+  it('risk stop-loss step names the active count, the triggered count and the nearest positions', () => {
+    const body = stepBody('risk-dashboard', TOUR_ANCHORS.riskDashboard.stopLoss);
+
+    expect(body).toContain('mức cắt lỗ đang hoạt động');
+    expect(body).toContain('đã kích hoạt');
+    expect(body).toContain('gần mức cắt lỗ nhất');
+  });
+
+  it('risk budget step names order count, daily loss limit and the Bình thường / Tạm khóa states, and stops only when locked', () => {
+    const body = stepBody('risk-dashboard', TOUR_ANCHORS.riskDashboard.budget);
+
+    expect(body).toContain('Số lệnh hôm nay');
+    expect(body).toContain('giới hạn lỗ ngày');
+    expect(body).toContain('Bình thường');
+    expect(body).toContain('Tạm khóa');
+    expect(body).toMatch(/chỉ khi .*Tạm khóa/i);
+  });
+
+  it('screener tour uses the real button label "Lọc" and the real result actions', () => {
+    const criteria = stepBody('screener', TOUR_ANCHORS.screener.criteria);
+    const results = stepBody('screener', TOUR_ANCHORS.screener.results);
+
+    expect(criteria).toContain('bấm Lọc');
+    expect(criteria).not.toContain('bấm Sàng lọc');
+    expect(results).toContain('Bấm So sánh dưới mã để xem định giá so với ngành');
+    expect(results).toContain('watchlist');
+    expect(results).toContain('Bảng giá nhanh');
+    expect(results).not.toContain('lập kế hoạch');
+    expect(results).not.toContain('Bấm một mã');
   });
 
   it('every step has a Vietnamese title and body with diacritics', () => {

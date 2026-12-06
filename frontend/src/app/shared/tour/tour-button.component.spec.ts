@@ -20,12 +20,13 @@ describe('TourButtonComponent', () => {
     expect(button()).toBeNull();
   });
 
-  it('shows "Hướng dẫn" with a tap target of at least 44px and starts the tour only on click', () => {
+  it('shows "Hướng dẫn trang này" with a tap target of at least 44px and starts the tour only on click', () => {
     fixture.componentRef.setInput('tourId', 'trade-plan');
     fixture.detectChanges();
 
     expect(tours.start).not.toHaveBeenCalled();
-    expect(button()!.textContent).toContain('Hướng dẫn');
+    expect(button()!.textContent).toContain('Hướng dẫn trang này');
+    expect(button()!.getAttribute('aria-label')).toBe('Hướng dẫn trang này');
     const r = button()!.getBoundingClientRect();
     expect(r.height).toBeGreaterThanOrEqual(43.5);
     expect(r.width).toBeGreaterThanOrEqual(43.5);
@@ -33,5 +34,17 @@ describe('TourButtonComponent', () => {
     button()!.click();
 
     expect(tours.start).toHaveBeenCalledOnceWith('trade-plan', button()!);
+  });
+
+  it('keeps the label on one line even in a narrow 160px slot, never wrapping at 400px screens', () => {
+    fixture.componentRef.setInput('tourId', 'trade-plan');
+    const host: HTMLElement = fixture.nativeElement;
+    host.style.cssText = 'display:block;width:160px';
+    document.body.appendChild(host);
+    fixture.detectChanges();
+
+    expect(getComputedStyle(button()!).whiteSpace).toBe('nowrap');
+    expect(button()!.getBoundingClientRect().height).toBeLessThan(60);
+    host.remove();
   });
 });
