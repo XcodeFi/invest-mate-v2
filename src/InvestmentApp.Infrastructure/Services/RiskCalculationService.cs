@@ -116,7 +116,10 @@ public class RiskCalculationService : IRiskCalculationService
         // Bỏ kế hoạch có StopLoss = 0 — không đặt ngưỡng thì không được che kế hoạch có đặt.
         var openPlans = await _tradePlanRepository.GetOpenByPortfolioIdAsync(portfolioId, cancellationToken);
         var planBySymbol = openPlans
+            // Chỉ kế hoạch MUA: vị thế ở đây luôn là vị thế mua, còn SL của kế hoạch BÁN nằm trên giá vào nên
+            // dùng làm SL mua sẽ cho khoảng cách âm và "thủng SL" giả ở hàng đợi quyết định.
             .Where(p => p.StopLoss > 0
+                && string.Equals(p.Direction, "Buy", StringComparison.OrdinalIgnoreCase)
                 && p.Status is TradePlanStatus.Ready or TradePlanStatus.InProgress or TradePlanStatus.Executed)
             .GroupBy(p => p.Symbol, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.UpdatedAt).First(),

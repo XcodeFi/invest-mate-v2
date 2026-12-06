@@ -60,7 +60,7 @@ Kế hoạch mới là nơi người dùng thực sự nhập SL — bằng ch�
 
 Thứ tự ưu tiên: **`StopLossTarget` thắng khi có bản ghi**, kế hoạch là đường lùi. Lý do: form ở trang rủi ro ghi trực tiếp vào entity đó, nên người dùng vừa sửa ở đấy phải thắng. Không thêm đường ghi mới nào vào `stop_loss_targets`.
 
-Trạng thái kế hoạch được tính là "SL đang có hiệu lực": `Ready`, `InProgress`, `Executed`. Loại `Draft` — kế hoạch nháp không được làm im cảnh báo cho vị thế thật đang hở. Loại `Reviewed`/`Cancelled` — đã đóng.
+Trạng thái kế hoạch được tính là "SL đang có hiệu lực": `Ready`, `InProgress`, `Executed`. Loại `Draft` — kế hoạch nháp không được làm im cảnh báo cho vị thế thật đang hở. Loại `Reviewed`/`Cancelled` — đã đóng. Chỉ kế hoạch **Mua** (bổ sung 2026-12-06): vị thế ở đây là vị thế mua, SL của kế hoạch Bán nằm trên giá vào nên lấy làm SL mua cho khoảng cách âm và "thủng SL" giả.
 
 Về ma trận editability: `Executed` **không phải trạng thái đã đóng** — nút "Đóng chiến dịch" chỉ hiện cho plan `Executed` và nó chuyển sang `Reviewed`. Việc `isTerminal()` xếp `Executed` cùng `Reviewed`/`Cancelled` là phân loại sai một trạng thái đang sống. Mở dời SL cho `Executed` là sửa phân loại đó, không phải nới kỷ luật. Cửa backend đã có sẵn và cố tình đi vòng `TradePlan.Update()`: `PATCH /api/v1/trade-plans/{id}/stop-loss` không chặn theo status và ghi `StopLossHistory`.
 
