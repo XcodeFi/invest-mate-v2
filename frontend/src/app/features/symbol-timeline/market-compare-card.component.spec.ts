@@ -69,6 +69,14 @@ describe('MarketCompareCardComponent', () => {
     expect(text('mc-corr')).toContain('n = 60');
   });
 
+  it('beta: câu nguồn của backend đã nói "không phải tương quan" thì không lặp lại, không dấu chấm thừa', () => {
+    render(full({ beta: { value: 0.59, source: 'Beta do nhà cung cấp dữ liệu (24hmoney) công bố; không tự tính và không phải tương quan.', note: null } }));
+    const t = text('mc-beta');
+    expect(t.split('không phải tương quan').length - 1).toBe(1);
+    expect(t).not.toContain('.;');
+    expect(t).toContain('24hmoney');
+  });
+
   it('tương quan chưa đủ dữ liệu: ẩn số, vẫn in n và "chưa đủ dữ liệu"', () => {
     render(full({ correlation: { value: null, sessions: 25, shown: false, note: 'chưa đủ dữ liệu' } }));
     expect(text('mc-corr')).toContain('chưa đủ dữ liệu');

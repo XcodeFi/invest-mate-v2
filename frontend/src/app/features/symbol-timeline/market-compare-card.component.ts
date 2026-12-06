@@ -54,7 +54,7 @@ const FALLBACK_DISCLAIMER = 'Đây là bối cảnh, không phải khuyến ngh�
             <dd class="break-words">
               <ng-container *ngIf="d.beta.value !== null; else betaNone">{{ num(d.beta.value) }}</ng-container>
               <ng-template #betaNone>{{ d.beta.note || noData }}</ng-template>
-              <span class="text-xs text-gray-500"> (nguồn: {{ d.beta.source }}; beta không phải tương quan)</span>
+              <span class="text-xs text-gray-500"> ({{ betaSource(d.beta.source) }})</span>
             </dd>
           </div>
           <div data-testid="mc-corr">
@@ -102,6 +102,13 @@ export class MarketCompareCardComponent {
 
   num(v: number | null): string {
     return v === null ? NO_DATA : v.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  /** Nguồn của beta kèm lời nhắc beta không phải tương quan; không lặp lại khi chính câu nguồn đã nói. */
+  betaSource(source: string): string {
+    const base = (source ?? '').trim().replace(/\.$/, '');
+    const note = 'beta không phải tương quan';
+    return /không phải tương quan/i.test(base) ? `nguồn: ${base}` : `nguồn: ${base}; ${note}`;
   }
 
   /** "Mã −1,50% · VN-Index −4,00% · mã hơn +2,50 điểm %"; thiếu số thì chỉ còn lý do (không in 0). */
