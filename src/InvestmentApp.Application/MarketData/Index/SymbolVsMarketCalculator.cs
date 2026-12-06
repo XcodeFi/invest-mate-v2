@@ -1,4 +1,5 @@
 using InvestmentApp.Application.Interfaces;
+using InvestmentApp.Application.MarketData.Character;
 using InvestmentApp.Application.MarketData.Screener;
 
 namespace InvestmentApp.Application.MarketData.Index;
@@ -24,6 +25,7 @@ public static class SymbolVsMarketCalculator
     public const int MaxStockLagDays = MarketContextEvaluator.MaxLastBarAgeDays;
 
     public const string InsufficientNote = "chưa đủ dữ liệu";
+    public const string NonPositiveBetaNote = StockCharacterRules.NonPositiveBetaNote;
     public const string Disclaimer = "Đây là bối cảnh, không phải khuyến nghị.";
     public const string BetaSource = "Beta do nhà cung cấp dữ liệu (24hmoney) công bố; không tự tính và không phải tương quan.";
 
@@ -41,9 +43,12 @@ public static class SymbolVsMarketCalculator
 
     public static SymbolVsMarket Compute(string symbol, IReadOnlyList<StockPriceData>? stockBars, MarketSnapshot market, decimal? providerBeta)
     {
+        // Beta ≤ 0 là "không có số" của nhà cung cấp (trả 0.0): ẩn như bộ sàng lọc, không in thành số.
+        var betaUsable = providerBeta is > 0m;
         var beta = new BetaFact
         {
-            Value = providerBeta, Source = BetaSource, Note = providerBeta == null ? "chưa có" : null
+            Value = betaUsable ? providerBeta : null, Source = BetaSource,
+            Note = providerBeta == null ? "chưa có" : betaUsable ? null : NonPositiveBetaNote
         };
         var ctx = market.Context;
         var marketBlock = new MarketBlock
@@ -177,7 +182,7 @@ public static class SymbolVsMarketCalculator
             "yeu-hon" => "mã này yếu hơn thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index giảm hơn 2%)",
             _ => "mã này đi cùng thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index lệch trong 2%)"
         };
-        return $"{market}; {stock}.";
+        return $"{market}; {stock}. {Disclaimer}";
     }
 
     private static decimal Round(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);

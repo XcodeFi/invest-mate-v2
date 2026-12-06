@@ -279,6 +279,45 @@ public class SymbolVsMarketCalculatorTests
         without.Beta.Note.Should().Be("chưa có");
     }
 
+    [Theory]
+    [InlineData(0.0)]      // nhà cung cấp trả 0.0 khi không có số (MCH, KLB, VPX, VCK ngày kiểm thật)
+    [InlineData(-0.4)]
+    public void a_non_positive_beta_is_hidden_with_the_screener_note_not_printed_as_a_number(double beta)
+    {
+        var r = Wave(80);
+
+        var res = Run(FromReturns("FPT", 100_000m, r), FromReturns("VNINDEX", 1500m, r), beta: (decimal)beta);
+
+        res.Beta.Value.Should().BeNull();
+        res.Beta.Note.Should().Be("Beta ≤ 0: không dùng, không đáng tin trên dữ liệu ngày");
+        res.Beta.Source.Should().Contain("24hmoney");
+    }
+
+    [Fact]
+    public void the_smallest_positive_beta_is_still_shown()
+    {
+        var r = Wave(80);
+
+        Run(FromReturns("FPT", 100_000m, r), FromReturns("VNINDEX", 1500m, r), beta: 0.01m).Beta.Value.Should().Be(0.01m);
+    }
+
+    [Fact]
+    public void the_beta_note_is_the_one_the_screener_uses()
+    {
+        InvestmentApp.Application.MarketData.Character.StockCharacterRules.NonPositiveBetaNote.Should().Be(SymbolVsMarketCalculator.NonPositiveBetaNote);
+    }
+
+    [Fact]
+    public void the_situation_text_itself_ends_with_the_disclaimer_and_the_separate_field_stays()
+    {
+        var stock = FromReturns("FPT", 100_000m, Enumerable.Range(0, 20).Select(i => i == 19 ? 0.10m : 0m).ToList());
+
+        var res = Run(stock, FromReturns("VNINDEX", 1500m, Enumerable.Repeat(0m, 20).ToList()));
+
+        res.Situation.Should().EndWith(SymbolVsMarketCalculator.Disclaimer);
+        res.Disclaimer.Should().Be(SymbolVsMarketCalculator.Disclaimer);
+    }
+
     // ---------------- không dùng được: đóng, không đoán
 
     [Fact]
@@ -351,9 +390,9 @@ public class SymbolVsMarketCalculatorTests
     // ---------------- câu tình huống (không khuyến nghị)
 
     [Theory]
-    [InlineData(MarketContext.StateAdverse, 0.10, "Thị trường đang nghịch; mã này mạnh hơn thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index tăng hơn 2%).")]
-    [InlineData(MarketContext.StateFavourable, -0.10, "Thị trường đang thuận; mã này yếu hơn thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index giảm hơn 2%).")]
-    [InlineData(MarketContext.StateSideways, 0.0, "Thị trường đang đi ngang / chưa rõ; mã này đi cùng thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index lệch trong 2%).")]
+    [InlineData(MarketContext.StateAdverse, 0.10, "Thị trường đang nghịch; mã này mạnh hơn thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index tăng hơn 2%). Đây là bối cảnh, không phải khuyến nghị.")]
+    [InlineData(MarketContext.StateFavourable, -0.10, "Thị trường đang thuận; mã này yếu hơn thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index giảm hơn 2%). Đây là bối cảnh, không phải khuyến nghị.")]
+    [InlineData(MarketContext.StateSideways, 0.0, "Thị trường đang đi ngang / chưa rõ; mã này đi cùng thị trường 20 phiên qua (tỷ lệ giá mã / VN-Index lệch trong 2%). Đây là bối cảnh, không phải khuyến nghị.")]
     public void the_situation_sentence_combines_market_state_and_relative_strength_by_fixed_rules(string state, double stockMove, string expected)
     {
         var stock = FromReturns("FPT", 100_000m, Enumerable.Range(0, 20).Select(i => i == 19 ? (decimal)stockMove : 0m).ToList());
