@@ -149,6 +149,11 @@ export const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'investment-tree',
+    loadComponent: () => import('./features/investment-tree/investment-tree.component').then(m => m.InvestmentTreeComponent),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'daily-routine',
     loadComponent: () => import('./features/daily-routine/daily-routine.component').then(m => m.DailyRoutineComponent),
     canActivate: [AuthGuard]

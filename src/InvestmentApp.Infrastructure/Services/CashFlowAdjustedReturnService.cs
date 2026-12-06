@@ -328,6 +328,144 @@ public class CashFlowAdjustedReturnService : ICashFlowAdjustedReturnService
 
         var combinedFlows = allFlows.Concat(syntheticFlows).ToList();
 
+        var twr = RunHouseholdTwrLoop(userId, unionDates, aggregateByDate, combinedFlows);
+
+        var twrPct = Math.Round((twr - 1) * 100, 4);
+
+        // Annualize. < ~30 days → CAGR not meaningful; leave at 0.
+        var firstDate = unionDates[0];
+        var lastDate = unionDates[^1];
+        var daysSpanned = (int)Math.Round((lastDate - firstDate).TotalDays);
+        var years = daysSpanned / 365.25;
+        decimal cagr = 0;
+        if (years >= 0.08)
+        {
+            var twrFraction = (double)twrPct / 100.0;
+            if (twrFraction > -1)
+            {
+                var annualized = (decimal)(Math.Pow(1 + twrFraction, 1.0 / years) - 1) * 100;
+                if (!double.IsInfinity((double)annualized) && !double.IsNaN((double)annualized))
+                    cagr = Math.Round(Math.Clamp(annualized, -99.99m, 9999.99m), 2);
+            }
+        }
+
+        return new HouseholdReturnSummary
+        {
+            UserId = userId,
+            PortfolioCount = portfolios.Count,
+            TotalValue = aggregateByDate[lastDate],
+            TimeWeightedReturn = twrPct,
+            Cagr = cagr,
+            FirstSnapshotDate = firstDate,
+            LastSnapshotDate = lastDate,
+            DaysSpanned = daysSpanned,
+            IsStable = daysSpanned >= 365
+        };
+    }
+
+    public async Task<WindowedReturn> GetHouseholdReturnForWindowAsync(
+        string userId, DateTime from, DateTime to, CancellationToken cancellationToken = default)
+    {
+        var fromDate = from.Date;
+        var toDate = to.Date;
+        var portfolios = (await _portfolioRepository.GetByUserIdAsync(userId, cancellationToken)).ToList();
+
+        var snapshotsByPortfolio = new Dictionary<string, List<PortfolioSnapshotEntity>>();
+        var flows = new List<(DateTime FlowDate, decimal SignedAmount)>();
+        foreach (var p in portfolios)
+        {
+            var snaps = (await _snapshotRepository.GetByPortfolioIdAsync(p.Id, p.CreatedAt.Date, toDate, cancellationToken))
+                .Where(s => s.SnapshotDate.Date <= toDate)
+                .OrderBy(s => s.SnapshotDate).ToList();
+            snapshotsByPortfolio[p.Id] = snaps;
+
+            var portfolioFlows = (await _capitalFlowRepository.GetByPortfolioIdAsync(p.Id, cancellationToken))
+                .Where(f => !f.IsSeedDeposit && f.FlowDate.Date > fromDate && f.FlowDate.Date <= toDate);
+            foreach (var f in portfolioFlows) flows.Add((f.FlowDate, f.SignedAmount));
+        }
+
+        // Mốc đầu: giá trị mang sang tại `from` nếu có ít nhất một danh mục đã có snapshot ≤ from;
+        // nếu không, chuỗi bắt đầu từ snapshot đầu tiên trong cửa sổ.
+        var hasBaseline = snapshotsByPortfolio.Values.Any(l => l.Any(s => s.SnapshotDate.Date <= fromDate));
+        var dates = snapshotsByPortfolio.Values
+            .SelectMany(l => l.Select(s => s.SnapshotDate.Date))
+            .Where(d => d > fromDate)
+            .Distinct().OrderBy(d => d).ToList();
+        if (hasBaseline) dates.Insert(0, fromDate);
+
+        if (dates.Count < 2)
+            return new WindowedReturn(null, dates.Count > 0 ? dates[0] : null, dates.Count > 0 ? dates[^1] : null);
+
+        var aggregate = new Dictionary<DateTime, decimal>(dates.Count);
+        foreach (var d in dates)
+        {
+            decimal sum = 0;
+            foreach (var snaps in snapshotsByPortfolio.Values)
+            {
+                PortfolioSnapshotEntity? last = null;
+                foreach (var s in snaps)
+                {
+                    if (s.SnapshotDate.Date <= d) last = s;
+                    else break;
+                }
+                if (last != null) sum += last.TotalValue;
+            }
+            aggregate[d] = sum;
+        }
+
+        // Danh mục chưa có giá trị tại mốc đầu: giá trị snapshot đầu tiên của nó là một dòng vốn vào, không phải lợi suất.
+        var combined = new List<(DateTime FlowDate, decimal SignedAmount)>(flows);
+        foreach (var snaps in snapshotsByPortfolio.Values)
+        {
+            if (snaps.Count == 0) continue;
+            if (snaps[0].SnapshotDate.Date > dates[0])
+                combined.Add((snaps[0].SnapshotDate.Date, snaps[0].TotalValue));
+        }
+
+        var twr = RunHouseholdTwrLoop(userId, dates, aggregate, combined);
+        return new WindowedReturn(Math.Round((twr - 1) * 100, 4), dates[0], dates[^1]);
+    }
+
+    /// <summary>
+    /// currentValue = cashBalance + marketValue where
+    ///   cashBalance = InitialCapital + netFlow - gross_buys + gross_sells
+    /// Uses gross historical trade amounts (not PnL.TotalInvested which only
+    /// reflects open positions) — matches the capital-flows hero card math.
+    /// </summary>
+    private async Task<decimal> ComputeCurrentValueAsync(
+        Portfolio portfolio,
+        IReadOnlyCollection<CapitalFlow> flowsExcludingSeed,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var pnl = await _pnlService.CalculatePortfolioPnLAsync(portfolio.Id, cancellationToken);
+            var trades = await _tradeRepository.GetByPortfolioIdAsync(portfolio.Id, cancellationToken);
+            var tradeList = trades.ToList();
+            var grossBuys = tradeList.Where(t => t.TradeType == TradeType.BUY)
+                .Sum(t => t.Quantity * t.Price + t.Fee + t.Tax);
+            var grossSells = tradeList.Where(t => t.TradeType == TradeType.SELL)
+                .Sum(t => t.Quantity * t.Price - t.Fee - t.Tax);
+            var netFlow = flowsExcludingSeed.Sum(f => f.SignedAmount);
+            var cashBalance = portfolio.InitialCapital + netFlow - grossBuys + grossSells;
+            return pnl.TotalPortfolioValue + cashBalance;
+        }
+        catch
+        {
+            return portfolio.InitialCapital + flowsExcludingSeed.Sum(f => f.SignedAmount);
+        }
+    }
+
+    /// <summary>
+    /// Vòng TWR trên chuỗi tổng hợp của hộ gia đình, dùng chung cho toàn kỳ và cho cửa sổ thời gian.
+    /// Trả về tích (1 + Ri), chưa đổi sang phần trăm.
+    /// </summary>
+    private decimal RunHouseholdTwrLoop(
+        string userId,
+        IReadOnlyList<DateTime> unionDates,
+        IReadOnlyDictionary<DateTime, decimal> aggregateByDate,
+        IReadOnlyList<(DateTime FlowDate, decimal SignedAmount)> combinedFlows)
+    {
         // TWR loop on aggregate series — same `lastValidDate / lastValidValue /
         // baselineEstablished` pattern as per-portfolio TWR (v2.53.1) so a flow
         // landing on or inside a skipped/corrupt aggregate snapshot still gets
@@ -375,66 +513,6 @@ public class CashFlowAdjustedReturnService : ICashFlowAdjustedReturnService
             baselineEstablished = true;
         }
 
-        var twrPct = Math.Round((twr - 1) * 100, 4);
-
-        // Annualize. < ~30 days → CAGR not meaningful; leave at 0.
-        var firstDate = unionDates[0];
-        var lastDate = unionDates[^1];
-        var daysSpanned = (int)Math.Round((lastDate - firstDate).TotalDays);
-        var years = daysSpanned / 365.25;
-        decimal cagr = 0;
-        if (years >= 0.08)
-        {
-            var twrFraction = (double)twrPct / 100.0;
-            if (twrFraction > -1)
-            {
-                var annualized = (decimal)(Math.Pow(1 + twrFraction, 1.0 / years) - 1) * 100;
-                if (!double.IsInfinity((double)annualized) && !double.IsNaN((double)annualized))
-                    cagr = Math.Round(Math.Clamp(annualized, -99.99m, 9999.99m), 2);
-            }
-        }
-
-        return new HouseholdReturnSummary
-        {
-            UserId = userId,
-            PortfolioCount = portfolios.Count,
-            TotalValue = aggregateByDate[lastDate],
-            TimeWeightedReturn = twrPct,
-            Cagr = cagr,
-            FirstSnapshotDate = firstDate,
-            LastSnapshotDate = lastDate,
-            DaysSpanned = daysSpanned,
-            IsStable = daysSpanned >= 365
-        };
-    }
-
-    /// <summary>
-    /// currentValue = cashBalance + marketValue where
-    ///   cashBalance = InitialCapital + netFlow - gross_buys + gross_sells
-    /// Uses gross historical trade amounts (not PnL.TotalInvested which only
-    /// reflects open positions) — matches the capital-flows hero card math.
-    /// </summary>
-    private async Task<decimal> ComputeCurrentValueAsync(
-        Portfolio portfolio,
-        IReadOnlyCollection<CapitalFlow> flowsExcludingSeed,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var pnl = await _pnlService.CalculatePortfolioPnLAsync(portfolio.Id, cancellationToken);
-            var trades = await _tradeRepository.GetByPortfolioIdAsync(portfolio.Id, cancellationToken);
-            var tradeList = trades.ToList();
-            var grossBuys = tradeList.Where(t => t.TradeType == TradeType.BUY)
-                .Sum(t => t.Quantity * t.Price + t.Fee + t.Tax);
-            var grossSells = tradeList.Where(t => t.TradeType == TradeType.SELL)
-                .Sum(t => t.Quantity * t.Price - t.Fee - t.Tax);
-            var netFlow = flowsExcludingSeed.Sum(f => f.SignedAmount);
-            var cashBalance = portfolio.InitialCapital + netFlow - grossBuys + grossSells;
-            return pnl.TotalPortfolioValue + cashBalance;
-        }
-        catch
-        {
-            return portfolio.InitialCapital + flowsExcludingSeed.Sum(f => f.SignedAmount);
-        }
+        return twr;
     }
 }

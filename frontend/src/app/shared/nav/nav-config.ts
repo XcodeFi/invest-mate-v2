@@ -26,6 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/dashboard', label: 'Tổng quan', icon: '📊' },
       { path: '/daily-routine', label: 'Nhiệm vụ ngày', icon: '📋' },
+      { path: '/investment-tree', label: 'Cây đầu tư', icon: '🌳' },
       { path: '/alerts', label: 'Cảnh báo', icon: '🔔' },
     ]
   },
