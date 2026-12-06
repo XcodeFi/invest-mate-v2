@@ -24,11 +24,13 @@ Mapping (Ruling J / J Rev 2)
                         the collection is an orphan.)
 
 DRY-RUN by default: prints counts, emotion remaps, behavioural-pattern counts before/after (FOMO, PanicSell, Revenge) and the
-SELL trades that will LEAVE the pending-review queue, and writes a plan file. NOTE PanicSell does not filter by EntryType
+SELL trades that will LEAVE the pending-review queue, and writes a plan file to --plan-out (required, must be outside the repo:
+it holds full personal journal text). NOTE PanicSell does not filter by EntryType
 (only emotion Sợ hãi/Lo lắng + a SELL within 24h after the entry's Timestamp), so migrated fearful journals CAN add PanicSell
 patterns; the dry-run shows exactly how many.
 
-Writing:   python <script> --env <env> --apply --backup <file>     (prod additionally needs --i-know-this-is-prod)
+Dry-run:   python <script> --env <env> --plan-out <file outside the repo>      (prod additionally needs --i-know-this-is-prod)
+Writing:   python <script> --env <env> --apply --backup <new file>   (never overwrites; the backup is re-read and verified before any write)
 Rollback:  python <script> --env <env> --rollback <backup file>   (deletes inserted entries, restores merged originals)
 The script never touches trade_journals (the collection stays; the owner decides later).
 """
@@ -147,6 +149,7 @@ def plan_migration(journals, trades, portfolios, plans, entries) -> Plan:
 
     remaps, unmapped, skipped = {}, {}, {}
     orphans = 0
+    merge_rejected = 0
 
     def skip(j, reason):
         nonlocal orphans
@@ -190,6 +193,10 @@ def plan_migration(journals, trades, portfolios, plans, entries) -> Plan:
         conf, rating, ctx = _confidence(j.get("ConfidenceLevel")), _rating(j.get("Rating")), (_txt(j.get("MarketContext")) or None)
 
         target = targets.get(j.get("TradeId"))
+        if target is not None and not (target.get("UserId") == j["UserId"]
+                                       and (not target.get("PortfolioId") or target["PortfolioId"] == t["PortfolioId"])):
+            merge_rejected += 1     # another user's / portfolio's entry is never touched; fall through to a fresh insert
+            target = None
         if target is not None:
             before = target
             after = merged_after.get(target["_id"]) or copy.deepcopy(target)
@@ -239,7 +246,7 @@ def plan_migration(journals, trades, portfolios, plans, entries) -> Plan:
                                 "tradeDate": str(t.get("TradeDate"))})
     p.report = {
         "total": len(journals), "to_insert": len(p.inserts), "to_merge": len(p.merges), "orphans": orphans,
-        "skipped": skipped, "emotion_remaps": remaps, "emotion_unmapped": unmapped,
+        "skipped": skipped, "merge_targets_rejected": merge_rejected, "emotion_remaps": remaps, "emotion_unmapped": unmapped,
         "by_type": {"PostTrade": sum(1 for e in p.inserts if e["EntryType"] == POST_TRADE),
                     "Observation": sum(1 for e in p.inserts if e["EntryType"] == OBSERVATION)},
         "patterns_before": before_patterns, "patterns_after": after_patterns,
@@ -295,15 +302,49 @@ def simulate_patterns(entries, trades, portfolios):
     return counts
 
 
+def backup_doc(plan: Plan) -> dict:
+    return {"insertedIds": [e["_id"] for e in plan.inserts], "mergedOriginals": [m["before"] for m in plan.merges]}
+
+
+def write_backup(path, plan: Plan) -> None:
+    """Write the backup, flushed and fsynced. NEVER overwrites: an existing file (possibly a real backup of an earlier
+    apply) aborts the run, so a second apply cannot replace it with an empty one."""
+    import os
+    from bson import json_util
+    path = Path(path)
+    if path.exists():
+        raise SystemExit(f"Backup file already exists, refusing to overwrite it: {path.name}. Pick a new path.")
+    with open(path, "x", encoding="utf-8") as fh:        # "x" = fail if it appears between the check and the open
+        fh.write(json_util.dumps(backup_doc(plan), indent=2))
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
+def verify_backup(path, plan: Plan) -> None:
+    """Re-read the backup from disk and compare it with the plan (ids and field counts). Exit on any mismatch so that
+    apply_plan is never reached with a backup that cannot restore."""
+    from bson import json_util
+    got = json_util.loads(Path(path).read_text(encoding="utf-8"))
+    want = backup_doc(plan)
+    if got.get("insertedIds") != want["insertedIds"]:
+        raise SystemExit("Backup verification failed: insertedIds differ from the plan. Nothing was written.")
+    g, w = got.get("mergedOriginals", []), want["mergedOriginals"]
+    if len(g) != len(w) or any(x.get("_id") != y["_id"] or len(x) != len(y) for x, y in zip(g, w)):
+        raise SystemExit("Backup verification failed: mergedOriginals differ from the plan. Nothing was written.")
+
+
 def apply_plan(db, plan: Plan) -> dict:
-    """Write the plan; returns the backup (originals of merged docs + inserted ids). Aborts before writing if an id exists."""
+    """Pre-checks that none of the ids to insert exists yet (RuntimeError before any write), then inserts and replaces
+    the merged docs by _id. Returns the backup document. Callers write + verify the backup file BEFORE calling this."""
     coll = db["journal_entries"]
-    backup = {"insertedIds": [e["_id"] for e in plan.inserts], "mergedOriginals": [m["before"] for m in plan.merges]}
+    ids = [e["_id"] for e in plan.inserts]
+    if ids and list(coll.find({"_id": {"$in": ids}})):
+        raise RuntimeError("Refusing to apply: at least one entry to insert already exists (plan is stale?). Nothing written.")
     if plan.inserts:
         coll.insert_many(plan.inserts)
     for m in plan.merges:
         coll.replace_one({"_id": m["after"]["_id"]}, m["after"])
-    return backup
+    return backup_doc(plan)
 
 
 def rollback(db, backup: dict) -> None:
@@ -321,10 +362,18 @@ def parse_args(argv=None):
     ap.add_argument("--apply", action="store_true", help="perform the write (default: dry-run)")
     ap.add_argument("--backup", help="file the backup is written to before --apply (required with --apply)")
     ap.add_argument("--rollback", help="backup file to roll back")
-    ap.add_argument("--plan-out", help="where the dry-run writes the plan JSON (default: next to the script)")
+    ap.add_argument("--plan-out", help="dry-run only: file for the plan JSON; REQUIRED and must be outside the repo "
+                                       "(it holds full personal journal text)")
     a = ap.parse_args(argv)
     if a.env == "prod" and not a.prod_ok:
         raise SystemExit("Refusing prod without --i-know-this-is-prod.")
+    if not a.apply and not a.rollback:
+        if not a.plan_out:
+            raise SystemExit("Dry-run needs --plan-out <file outside the repo> (the plan holds personal journal text).")
+        repo = Path(__file__).resolve().parents[2]
+        out = Path(a.plan_out).resolve()
+        if out == repo or repo in out.parents:
+            raise SystemExit("--plan-out is inside the repo working tree; choose a path outside it.")
     if a.apply and not a.backup:
         raise SystemExit("--apply needs --backup <file> (written before the first write; also the rollback input).")
     return a
@@ -338,8 +387,11 @@ def _json_default(o):
     return str(o)
 
 
-def main(argv=None) -> None:
+def main(argv=None, db_factory=None) -> None:
     a = parse_args(argv)
+    if db_factory is not None:
+        db, dbname = db_factory(a), "(injected)"
+        return _run(a, db, dbname)
     from pymongo import MongoClient   # imported here so the unit tests need no DB driver
     import importlib.util
     dbq = Path(__file__).resolve().parents[1] / "db-query" / "db_query.py"
@@ -347,7 +399,10 @@ def main(argv=None) -> None:
     mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     uri, dbname = mod.load_env_config(a.env)
     db = MongoClient(uri)[dbname]
+    _run(a, db, dbname)
 
+
+def _run(a, db, dbname) -> None:
     if a.rollback:
         from bson import json_util
         backup = json_util.loads(Path(a.rollback).read_text(encoding="utf-8"))
@@ -373,15 +428,15 @@ def main(argv=None) -> None:
         print(f"  {x['symbol']:>6} {x['tradeId']} {x['tradeDate']}")
 
     if not a.apply:
-        out = Path(a.plan_out) if a.plan_out else Path(__file__).with_suffix(".plan.json")
+        out = Path(a.plan_out)
         out.write_text(json.dumps({"report": r, "skips": p.skips, "inserts": p.inserts, "merges": [m["after"] for m in p.merges]},
                                   indent=2, ensure_ascii=False, default=_json_default), encoding="utf-8")
         print(f"\nDRY-RUN — nothing written. Plan: {out}")
+        print("WARNING: the plan file contains personal journal text; keep it outside the repo and delete it when done.")
         return
 
-    from bson import json_util
-    backup = {"insertedIds": [e["_id"] for e in p.inserts], "mergedOriginals": [m["before"] for m in p.merges]}
-    Path(a.backup).write_text(json_util.dumps(backup, indent=2), encoding="utf-8")
+    write_backup(a.backup, p)
+    verify_backup(a.backup, p)
     apply_plan(db, p)
     after = db["journal_entries"].count_documents({"Tags": MARK})
     print(f"\nAPPLIED. backup: {a.backup}. entries tagged {MARK}: {after} (expected >= {len(p.inserts)})")

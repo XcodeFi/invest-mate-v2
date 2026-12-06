@@ -263,6 +263,11 @@ class FakeColl:
         assert flt["_id"] in self.docs
         self.docs[flt["_id"]] = dict(doc)
 
+    def find(self, flt=None, *a, **k):
+        if flt and "_id" in flt and "$in" in flt["_id"]:
+            return [dict(self.docs[i]) for i in flt["_id"]["$in"] if i in self.docs]
+        return [dict(d) for d in self.docs.values()]
+
     def delete_many(self, flt):
         for i in flt["_id"]["$in"]:
             self.docs.pop(i, None)
@@ -289,8 +294,9 @@ class ApplyRollbackTests(unittest.TestCase):
     def test_apply_refuses_when_inserted_id_already_exists(self):
         p = plan([journal(id="j1", review="a")])
         db = FakeDb(journal_entries=FakeColl([{"_id": p.inserts[0]["_id"]}]))
-        with self.assertRaises(AssertionError):
+        with self.assertRaises(RuntimeError):
             j2.apply_plan(db, p)
+        self.assertEqual(len(db["journal_entries"].docs), 1)   # nothing written, merges included
 
 
 class CliGuardTests(unittest.TestCase):
@@ -300,7 +306,8 @@ class CliGuardTests(unittest.TestCase):
         self.assertIn("prod", str(cm.exception).lower())
 
     def test_dry_run_is_default_and_apply_needs_flag(self):
-        a = j2.parse_args(["--env", "dev"])
+        import tempfile
+        a = j2.parse_args(["--env", "dev", "--plan-out", str(Path(tempfile.mkdtemp()) / "p.json")])
         self.assertFalse(a.apply)
         self.assertTrue(j2.parse_args(["--env", "dev", "--apply", "--backup", "b.json"]).apply)
         with self.assertRaises(SystemExit):
@@ -311,6 +318,117 @@ class CliGuardTests(unittest.TestCase):
             j2.parse_args(["--env", "prod", "--i-know-this-is-prod", "--apply"])
         a = j2.parse_args(["--env", "prod", "--i-know-this-is-prod", "--apply", "--backup", "b.json"])
         self.assertTrue(a.apply)
+
+
+class BackupTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.dir = Path(tempfile.mkdtemp())
+        existing = entry(id="e1", etype=POST_TRADE, trade_id="t1", content="Ghi tay")
+        self.plan = plan([journal(id="j1", trade="t1", reason="a"), journal(id="j2", trade="t2", review="b")],
+                         trades={"t1": trade(), "t2": trade(id="t2")}, entries=[existing])
+
+    def test_second_apply_does_not_clobber_the_backup(self):
+        f = self.dir / "b.json"
+        j2.write_backup(f, self.plan)
+        first = f.read_text(encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            j2.write_backup(f, j2.plan_migration([], {}, {}, {}, []))   # an empty plan must never replace a real backup
+        self.assertEqual(f.read_text(encoding="utf-8"), first)
+
+    def test_written_backup_reads_back_and_matches_the_plan(self):
+        f = self.dir / "b.json"
+        j2.write_backup(f, self.plan)
+        j2.verify_backup(f, self.plan)   # no raise
+
+    def test_tampered_or_truncated_backup_fails_verification_before_any_write(self):
+        f = self.dir / "b.json"
+        j2.write_backup(f, self.plan)
+        text = f.read_text(encoding="utf-8")
+        f.write_text(text.replace(self.plan.inserts[0]["_id"], "x" * 36), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            j2.verify_backup(f, self.plan)
+        f.write_text(text[: len(text) // 2], encoding="utf-8")
+        with self.assertRaises(Exception):
+            j2.verify_backup(f, self.plan)
+
+    def test_backup_with_a_dropped_field_of_a_merged_original_fails(self):
+        import json
+        f = self.dir / "b.json"
+        j2.write_backup(f, self.plan)
+        data = json.loads(f.read_text(encoding="utf-8"))
+        data["mergedOriginals"][0].pop("Content")
+        f.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            j2.verify_backup(f, self.plan)
+
+
+class PlanOutTests(unittest.TestCase):
+    def test_dry_run_requires_plan_out(self):
+        with self.assertRaises(SystemExit):
+            j2.parse_args(["--env", "dev"])
+
+    def test_plan_out_inside_the_repo_is_refused(self):
+        repo = Path(__file__).resolve().parents[3]
+        for bad in (repo / "x.plan.json", repo / "scripts" / "migrations" / "x.plan.json"):
+            with self.assertRaises(SystemExit):
+                j2.parse_args(["--env", "dev", "--plan-out", str(bad)])
+
+    def test_plan_out_outside_the_repo_is_accepted(self):
+        import tempfile
+        out = Path(tempfile.mkdtemp()) / "p.json"
+        self.assertEqual(Path(j2.parse_args(["--env", "dev", "--plan-out", str(out)]).plan_out), out)
+
+    def test_gitignore_covers_plan_files(self):
+        gi = (Path(__file__).resolve().parents[3] / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("scripts/migrations/*.plan.json", gi)
+
+
+class MergeTargetOwnershipTests(unittest.TestCase):
+    def test_posttrade_of_another_user_is_never_a_merge_target(self):
+        foreign = entry(id="e1", user="intruder", etype=POST_TRADE, trade_id="t1")
+        p = plan([journal(reason="x")], entries=[foreign])
+        self.assertEqual((len(p.inserts), len(p.merges)), (1, 0))
+        self.assertEqual(p.report["merge_targets_rejected"], 1)
+
+    def test_target_portfolio_must_match_when_both_set(self):
+        other_pf = dict(entry(id="e1", etype=POST_TRADE, trade_id="t1"), PortfolioId="pf9")
+        p = plan([journal(reason="x")], entries=[other_pf])
+        self.assertEqual((len(p.inserts), len(p.merges)), (1, 0))
+        same_pf = dict(entry(id="e2", etype=POST_TRADE, trade_id="t1"), PortfolioId="pf1")
+        self.assertEqual(len(plan([journal(reason="x")], entries=[same_pf]).merges), 1)
+        no_pf = entry(id="e3", etype=POST_TRADE, trade_id="t1")
+        self.assertEqual(len(plan([journal(reason="x")], entries=[no_pf]).merges), 1)
+
+
+class DryRunHarnessTests(unittest.TestCase):
+    def test_dry_run_main_issues_only_find_calls(self):
+        import contextlib, io, tempfile
+        calls = []
+
+        class Rec:
+            def __init__(self, name, docs):
+                self.name, self.docs = name, docs
+
+            def find(self, *a, **k):
+                calls.append((self.name, "find")); return list(self.docs)
+
+            def __getattr__(self, attr):          # any other call is recorded, then fails the test below
+                def f(*a, **k):
+                    calls.append((self.name, attr)); return None
+                return f
+
+        data = {"trade_journals": [journal(id="j1", review="r", emotion="Fearful")], "trades": [trade()],
+                "portfolios": [PF["pf1"]], "trade_plans": [], "journal_entries": []}
+        db = {n: Rec(n, d) for n, d in data.items()}
+        out = Path(tempfile.mkdtemp()) / "plan.json"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            j2.main(["--env", "dev", "--plan-out", str(out)], db_factory=lambda args: db)
+        self.assertTrue(out.exists())
+        self.assertEqual({c[1] for c in calls}, {"find"}, calls)
+        self.assertIn("personal journal text", buf.getvalue())
+        self.assertNotIn("mongodb", buf.getvalue().lower())
 
 
 if __name__ == "__main__":

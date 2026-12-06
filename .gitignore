@@ -504,3 +504,5 @@ scratch/
 
 # Migration backups — contain live trade data, never commit
 scripts/migrations/*.backup.json
+# J2 dry-run plans hold personal journal text
+scripts/migrations/*.plan.json
