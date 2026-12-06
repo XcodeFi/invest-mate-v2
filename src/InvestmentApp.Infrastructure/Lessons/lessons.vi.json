@@ -9,7 +9,7 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "**1R** là số tiền bạn chấp nhận mất ở một kế hoạch: **|giá vào − cắt lỗ| × số lượng**.\n\nVí dụ mua 1.000 cổ phiếu ở 30.000 đ, cắt lỗ 28.000 đ thì 1R = 2.000 × 1.000 = 2.000.000 đ.\n\nLãi lỗ của lệnh được đo bằng **R**: R = lãi/lỗ ròng ÷ 1R. Lãi ròng 3.000.000 đ trên 1R = 2.000.000 đ là **+1,5R**."
+        "markdown": "Với **lệnh mua** (cắt lỗ thấp hơn giá vào), **1R** là số tiền bạn chấp nhận mất ở một kế hoạch: **|giá vào − cắt lỗ| × số lượng**. Ứng dụng không tính 1R cho **lệnh bán**.\n\nVí dụ mua 1.000 cổ phiếu ở 30.000 đ, cắt lỗ 28.000 đ thì 1R = 2.000 × 1.000 = 2.000.000 đ.\n\nLãi lỗ của lệnh được đo bằng **R**: R = lãi/lỗ ròng ÷ 1R. Lãi ròng 3.000.000 đ trên 1R = 2.000.000 đ là **+1,5R**."
       },
       {
         "type": "quiz",
@@ -102,7 +102,7 @@
           "Mức lỗ không có giới hạn"
         ],
         "answerIndex": 1,
-        "explain": "Không có điểm cắt lỗ thì không có 1R, và không có giới hạn cho khoản lỗ. Ứng dụng xếp thẻ này là việc nên xử lý trước tiên."
+        "explain": "Không có điểm cắt lỗ thì không có 1R, và không có giới hạn cho khoản lỗ. Thẻ này ở mức **Lưu ý**, nằm dưới các thẻ **Khẩn cấp** (như stop-loss đã bị thủng); mức lỗ không giới hạn vẫn là lý do đừng bỏ qua nó."
       }
     ]
   },
@@ -116,7 +116,7 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "Mô hình mặc định của ứng dụng là **cố định % rủi ro**:\n\n**số cổ phiếu = vốn × %rủi ro ÷ (giá vào − cắt lỗ)**, làm tròn **xuống** bội số 100, tối thiểu 100.\n\nMặc định rủi ro mỗi lệnh là 2% vốn và một vị thế tối đa 20% vốn. Mô hình nào cho vị thế vượt giới hạn % vốn sẽ hiện huy hiệu đỏ ở cột %DM."
+        "markdown": "Mô hình mặc định của ứng dụng là **cố định % rủi ro**:\n\n**số cổ phiếu = vốn × %rủi ro ÷ (giá vào − cắt lỗ)**, làm tròn **xuống** bội số 100, tối thiểu 100.\n\nTỷ lệ rủi ro cho mỗi lệnh và giới hạn một vị thế lấy từ **Hồ sơ rủi ro** của danh mục khi hồ sơ được tải; hồ sơ mới có giới hạn một vị thế mặc định 20% vốn. Mô hình nào cho vị thế vượt giới hạn % vốn sẽ hiện huy hiệu đỏ ở cột %DM."
       },
       {
         "type": "quiz",
@@ -131,7 +131,7 @@
       },
       {
         "type": "quiz",
-        "question": "Vốn 100 triệu, rủi ro 2%, giá vào 25.000 đ, cắt lỗ 24.000 đ. Cỡ vị thế ra 2.000 cổ phiếu = 50 triệu đ. So với giới hạn mặc định 20% vốn thì sao?",
+        "question": "Vốn 100 triệu, rủi ro 2%, giá vào 25.000 đ, cắt lỗ 24.000 đ. Cỡ vị thế ra 2.000 cổ phiếu = 50 triệu đ. So với giới hạn 20% vốn cho một vị thế (mức mặc định của hồ sơ mới) thì sao?",
         "options": [
           "Trong giới hạn",
           "Vượt giới hạn, cột %DM hiện huy hiệu đỏ"
@@ -305,7 +305,7 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "Trang **Kế hoạch GD** (`/trade-plan`) giúp lập kế hoạch trước khi vào lệnh: mã, hướng, giá vào, cắt lỗ, chốt lời.\n\nCác con số tự tính: **số cổ phiếu** = rủi ro/lệnh ÷ (giá vào − cắt lỗ); **R:R** = (chốt lời − giá vào) ÷ (giá vào − cắt lỗ).\n\nÔ **Mục đích** chọn **Core** (lệnh theo hệ thống của bạn) hoặc **Experiment** (thử một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự)."
+        "markdown": "Trang **Kế hoạch GD** (`/trade-plan`) giúp lập kế hoạch trước khi vào lệnh: mã, hướng, giá vào, cắt lỗ, chốt lời.\n\nCác con số tự tính: **số cổ phiếu** = rủi ro/lệnh ÷ (giá vào − cắt lỗ); **R:R** = (chốt lời − giá vào) ÷ (giá vào − cắt lỗ).\n\nKhi chọn danh mục, ô thông báo **ngành** ghi tỷ trọng đang giữ; nếu mã chưa có thông tin ngành thì ghi **n/a**, không phải 0%: *chưa tính được* khác *chưa giữ gì*.\n\nÔ **Mục đích** chọn **Core** (lệnh theo hệ thống của bạn) hoặc **Experiment** (thử một giả thuyết, bắt buộc ghi giả thuyết tối thiểu 10 ký tự)."
       },
       {
         "type": "quiz",
@@ -326,7 +326,17 @@
           "Phải có ít nhất 20 lệnh trước đó"
         ],
         "answerIndex": 0,
-        "explain": "Giả thuyết giúp review sau này biết bạn đang kiểm chứng điều gì. Lệnh Experiment đã khoá trước khi khớp còn không tính vào gợi ý Half-Kelly."
+        "explain": "Giả thuyết giúp review sau này biết bạn đang kiểm chứng điều gì. Mục đích khoá cùng lúc với 1R ở lần khớp đầu tiên; lệnh Experiment đã khoá không tính vào gợi ý Half-Kelly."
+      },
+      {
+        "type": "quiz",
+        "question": "Ô thông báo ngành ở trang Kế hoạch ghi \"Đang giữ n/a\". Nghĩa là gì?",
+        "options": [
+          "Bạn chưa giữ gì ở ngành đó",
+          "Chưa tính được vì thiếu thông tin ngành của mã"
+        ],
+        "answerIndex": 1,
+        "explain": "\"n/a\" là chưa tính được; \"0%\" mới là chưa giữ gì. Hai câu này khác nhau."
       },
       {
         "type": "try",
@@ -345,7 +355,7 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "**Risk Profile** (`/risk`) đặt giới hạn của riêng bạn. Một hồ sơ mới bắt đầu với: một vị thế tối đa **20%** danh mục, một ngành tối đa **40%**, R:R mặc định **2,0**. Các mức khác, như mức cảnh báo sụt giảm (drawdown) và rủi ro danh mục tối đa, do chính bạn đặt trong Hồ sơ rủi ro.\n\n**Risk Dashboard** (`/risk-dashboard`) tổng hợp cảnh báo. Mục tập trung vị thế: vị thế lớn nhất trên **20%** là \"Tập trung vừa\" (cảnh báo vàng), trên **30%** là \"Tập trung cao\" (đỏ).\n\nỞ tỷ trọng ngành, mã không có thông tin ngành hiện **n/a**, không phải 0%: *chưa tính được* khác *chưa giữ gì*."
+        "markdown": "**Risk Profile** (`/risk`) đặt giới hạn của riêng bạn. Một hồ sơ mới bắt đầu với: một vị thế tối đa **20%** danh mục, một ngành tối đa **40%**, R:R mặc định **2,0**. Các mức khác, như mức cảnh báo sụt giảm (drawdown) và rủi ro danh mục tối đa, do chính bạn đặt trong Hồ sơ rủi ro.\n\n**Risk Dashboard** (`/risk-dashboard`) tổng hợp cảnh báo. Mục tập trung vị thế: vị thế lớn nhất trên **20%** là \"Tập trung vừa\" (cảnh báo vàng), trên **30%** là \"Tập trung cao\" (đỏ).\n\nThẻ sức khoẻ có ba dòng cho drawdown hiện tại với ngưỡng cố định: tới 8% là **Drawdown thấp**, trên 8% là **Drawdown trung bình** (vàng), trên 15% là **Drawdown cao** (đỏ)."
       },
       {
         "type": "quiz",
@@ -360,13 +370,14 @@
       },
       {
         "type": "quiz",
-        "question": "Cột tỷ trọng ngành của một mã hiện \"n/a\". Nghĩa là gì?",
+        "question": "Drawdown hiện tại của danh mục là 12%. Thẻ sức khoẻ trên Risk Dashboard hiện dòng nào?",
         "options": [
-          "Bạn chưa giữ gì ở ngành đó",
-          "Chưa tính được vì thiếu thông tin ngành của mã"
+          "Drawdown thấp",
+          "Drawdown trung bình (vàng)",
+          "Drawdown cao (đỏ)"
         ],
         "answerIndex": 1,
-        "explain": "\"n/a\" là chưa tính được; \"0%\" mới là chưa giữ gì. Hai câu này khác nhau."
+        "explain": "Trên 8% là trung bình, phải trên 15% mới là cao."
       },
       {
         "type": "try",
@@ -439,17 +450,27 @@
     "steps": [
       {
         "type": "read",
-        "markdown": "Trang **Nhiệm vụ ngày** (`/daily-routine`) có **7 mẫu** (giao dịch viên ngày, giao dịch viên văn phòng, nhà đầu tư tuần, cuối tuần review, DCA, Onboarding, Crisis) và tự gợi ý mẫu theo ngữ cảnh: cuối tuần gợi ý mẫu review, thứ Hai gợi ý mẫu nhà đầu tư tuần.\n\n**Ngày không có lệnh vẫn là một ngày đủ**: chỉ các bước bắt buộc (dấu *) được tính vào tiến độ và chuỗi ngày; các bước \"Trong phiên\" là tuỳ chọn.\n\nMẫu **Cuối tuần review** đọc kết quả theo R và chốt **MỘT** điều chỉnh cho tuần tới."
+        "markdown": "Trang **Nhiệm vụ ngày** (`/daily-routine`) có **7 mẫu** (giao dịch viên ngày, giao dịch viên văn phòng, nhà đầu tư tuần, cuối tuần review, DCA, Onboarding, Crisis) và tự gợi ý một mẫu theo ngữ cảnh: **lần đầu dùng thì gợi ý Onboarding**; nếu **VN-Index giảm từ 3% trở lên** trong ngày thì gợi ý **Crisis**; còn lại thứ Hai gợi ý mẫu nhà đầu tư tuần, thứ Ba đến thứ Sáu gợi ý giao dịch viên ngày, cuối tuần gợi ý mẫu review.\n\n**Ngày không có lệnh vẫn là một ngày đủ**: chỉ các bước bắt buộc (dấu *) được tính vào tiến độ và chuỗi ngày. Ở mẫu **Giao dịch viên — ngày**, các bước \"Trong phiên\" đều là tuỳ chọn; không phải mẫu nào cũng vậy (mẫu **DCA** có hai bước Trong phiên bắt buộc).\n\nMẫu **Cuối tuần review** đọc kết quả theo R và chốt **MỘT** điều chỉnh cho tuần tới."
       },
       {
         "type": "quiz",
-        "question": "Hôm nay bạn không đặt lệnh nào nhưng đã làm hết các bước bắt buộc. Tính vào chuỗi ngày thế nào?",
+        "question": "Hôm nay bạn dùng mẫu Giao dịch viên — ngày, không đặt lệnh nào nhưng đã làm hết các bước bắt buộc. Tính vào chuỗi ngày thế nào?",
         "options": [
           "Vẫn là một ngày đủ",
           "Không tính vì không có lệnh"
         ],
         "answerIndex": 0,
-        "explain": "Chỉ bước bắt buộc được tính; các bước Trong phiên là tuỳ chọn."
+        "explain": "Chỉ bước bắt buộc được tính; ở mẫu này các bước Trong phiên đều là tuỳ chọn."
+      },
+      {
+        "type": "quiz",
+        "question": "Bạn đã dùng Nhiệm vụ ngày nhiều lần. Sáng nay VN-Index giảm 3,5%. Mẫu nào được gợi ý?",
+        "options": [
+          "Giao dịch viên — ngày",
+          "Crisis"
+        ],
+        "answerIndex": 1,
+        "explain": "VN-Index giảm từ 3% trở lên thì gợi ý Crisis, bất kể hôm nay là thứ mấy. Chỉ lần đầu dùng mới ưu tiên Onboarding hơn."
       },
       {
         "type": "quiz",

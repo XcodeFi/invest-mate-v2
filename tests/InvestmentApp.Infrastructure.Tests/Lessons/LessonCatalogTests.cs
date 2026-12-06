@@ -129,6 +129,82 @@ public class LessonCatalogTests
         text.Should().NotMatchRegex(@"rủi ro danh mục tối đa\s*\*{0,2}\d");
     }
 
+    private static string AllText(string lessonId)
+        => string.Join(" ", VisibleText(Catalog.Find(lessonId)!).Select(t => t.Item2));
+
+    [Fact]
+    public void Missing_stop_loss_is_not_called_the_first_card_to_handle()
+    {
+        // GetDecisionQueueQuery: MissingStopLoss là Warning (dưới Critical) và thấp nhất ở DedupeRank. Nguồn của câu sai là quan-ly-rui-ro.md.
+        foreach (var l in Catalog.Lessons) AllText(l.Id).Should().NotContain("xử lý trước tiên", l.Id);
+        AllText("cat-lo-dat-o-dau").Should().Contain("Lưu ý").And.Contain("Khẩn cấp");
+        var doc = File.ReadAllText(Path.Combine(RepoRoot(), "frontend", "src", "assets", "docs", "quan-ly-rui-ro.md"));
+        doc.Should().NotContain("đáng xử lý trước tiên");
+    }
+
+    [Fact]
+    public void Position_sizing_lesson_gives_no_number_for_risk_per_order_because_it_comes_from_the_risk_profile()
+    {
+        // position-sizing.component.ts: riskPercent = profile.maxPortfolioRiskPercent khi hồ sơ tải được; backend 5 vs form 2 chưa chốt.
+        var text = AllText("co-vi-the-theo-rui-ro");
+        text.Should().Contain("Hồ sơ rủi ro");
+        text.Should().NotMatchRegex(@"rủi ro (mỗi lệnh|/lệnh)\s*(là|mặc định|:)?\s*\*{0,2}\d");
+        text.Should().NotMatchRegex(@"mặc định[^.]{0,20}rủi ro[^.]{0,20}\d");
+        foreach (var l in Catalog.Lessons)
+            string.Join(" ", l.Steps.Select(s => s.Markdown ?? "")).Should().NotMatchRegex(@"rủi ro (mỗi lệnh|/lệnh)\s*(là|mặc định|:)?\s*\*{0,2}\d", l.Id);
+    }
+
+    [Fact]
+    public void Na_for_sector_lives_in_the_trade_plan_lesson_not_the_risk_dashboard_lesson()
+    {
+        // "n/a" là của ô thông báo ngành ở trang Kế hoạch (trade-plan.component.ts sectorPercentText), không phải một cột của Risk Dashboard.
+        AllText("doc-trang-rui-ro").Should().NotContain("n/a");
+        AllText("tao-ke-hoach-giao-dich").Should().Contain("n/a").And.Contain("ngành");
+    }
+
+    [Fact]
+    public void Daily_routine_lesson_names_the_template_whose_in_session_steps_are_optional_and_states_the_overrides()
+    {
+        // routine_templates.json: swing-trading: mọi bước Trong phiên tuỳ chọn; dca/onboarding/crisis có bước Trong phiên bắt buộc.
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(RepoRoot(), "src", "InvestmentApp.Infrastructure", "Seed", "Data", "routine_templates.json")));
+        bool InSessionAllOptional(string id) => doc.RootElement.EnumerateArray().Single(t => t.GetProperty("Id").GetString() == id)
+            .GetProperty("Items").EnumerateArray().Where(i => i.GetProperty("Group").GetString() == "Trong phiên")
+            .All(i => !i.GetProperty("IsRequired").GetBoolean());
+        InSessionAllOptional("swing-trading").Should().BeTrue("bài nói Giao dịch viên — ngày có bước Trong phiên tuỳ chọn");
+        InSessionAllOptional("dca").Should().BeFalse("bài nói DCA có bước Trong phiên bắt buộc");
+
+        var text = AllText("thoi-quen-hang-ngay");
+        text.Should().Contain("Giao dịch viên — ngày");
+        text.Should().NotMatchRegex("các bước \"Trong phiên\" là tuỳ chọn");
+        text.Should().Contain("DCA");
+        text.Should().Contain("lần đầu").And.Contain("Onboarding");
+        text.Should().Contain("VN-Index").And.Contain("3%").And.Contain("Crisis");
+    }
+
+    [Fact]
+    public void Suggested_template_overrides_stated_in_the_lesson_match_the_code()
+    {
+        InvestmentApp.Application.DailyRoutines.Queries.GetSuggestedTemplate.GetSuggestedTemplateQueryHandler.PickTemplateId(true, true, DayOfWeek.Saturday).Should().Be("onboarding");
+        InvestmentApp.Application.DailyRoutines.Queries.GetSuggestedTemplate.GetSuggestedTemplateQueryHandler.PickTemplateId(false, true, DayOfWeek.Saturday).Should().Be("crisis");
+    }
+
+    [Fact]
+    public void One_r_lesson_says_it_is_for_buy_orders_and_that_a_sell_has_none()
+    {
+        // TradePlan.InitialRisk: null với lệnh bán và SL không thấp hơn giá vào.
+        AllText("r-va-1r").Should().Contain("lệnh mua").And.Contain("lệnh bán");
+    }
+
+    [Fact]
+    public void Trade_plan_lesson_says_purpose_locks_at_the_first_fill()
+    {
+        // TradePlan.LockEstimateAndRecordGate: Purpose khoá cùng 1R ở lần khớp đầu tiên, không phải "trước khi khớp".
+        var text = AllText("tao-ke-hoach-giao-dich");
+        text.Should().Contain("lần khớp đầu tiên");
+        text.Should().NotContain("đã khoá trước khi khớp");
+    }
+
     [Fact]
     public void All_learner_visible_text_is_vietnamese_with_diacritics()
     {

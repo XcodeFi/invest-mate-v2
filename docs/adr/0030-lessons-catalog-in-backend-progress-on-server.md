@@ -44,7 +44,7 @@ Chủ sở hữu muốn ứng dụng dạy cả cách dùng ứng dụng lẫn k
 
 **Negative / Trade-offs:**
 - Đổi nội dung bài = một lần triển khai (chấp nhận: nội dung đổi cùng đợt với công thức trong mã).
-- Phần glue Mongo (`RecordCompletionAsync`) không dựng được trong test đơn vị: hình dạng bộ lọc và cập nhật được khoá bằng test render BSON (chỉ `$setOnInsert` + `$inc`, luôn kèm `UserId`), còn hành vi upsert thật chưa có test tích hợp.
+- Phần glue Mongo (`RecordCompletionAsync`) không dựng được trong test đơn vị: hình dạng bộ lọc và cập nhật được khoá bằng test render BSON (chỉ `$setOnInsert` + `$inc`, luôn kèm `UserId`). Index unique `(UserId, LessonId)` (`UniqueIndexModel`) và tuỳ chọn upsert (`CompletionOptions`: `IsUpsert`, `ReturnDocument.After`) được tách thành hàm tĩnh để test khoá được. Hành vi upsert thật trên Mongo vẫn chưa có test tích hợp.
 - Bài tiến độ của bài đã gỡ khỏi danh mục bị bỏ qua khi đếm "đã xong" nhưng vẫn tính vào chuỗi ngày (đó là những lần học thật).
 - Bước `try` tham chiếu `tourId` của tour trang (FIFO #28); tour chưa có thì giao diện chỉ hiện đường dẫn tới trang.
 

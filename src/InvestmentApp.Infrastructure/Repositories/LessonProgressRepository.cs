@@ -13,9 +13,7 @@ public class LessonProgressRepository : ILessonProgressRepository
         _collection = database.GetCollection<LessonProgress>("lesson_progress");
 
         // Một bản ghi cho mỗi (user, bài). Upsert bên dưới lọc đúng cặp này nên hai POST đồng thời không thể đâm index.
-        _collection.Indexes.CreateOne(new CreateIndexModel<LessonProgress>(
-            Builders<LessonProgress>.IndexKeys.Ascending(p => p.UserId).Ascending(p => p.LessonId),
-            new CreateIndexOptions { Unique = true, Name = "ux_user_lesson" }));
+        _collection.Indexes.CreateOne(UniqueIndexModel());
     }
 
     public async Task<IReadOnlyList<LessonProgressRecord>> GetByUserAsync(string userId, CancellationToken cancellationToken = default)
@@ -31,10 +29,20 @@ public class LessonProgressRepository : ILessonProgressRepository
         var after = await _collection.FindOneAndUpdateAsync(
             KeyFilter(userId, lessonId),
             CompletionUpdate(Guid.NewGuid().ToString(), userId, lessonId, completedAtUtc, firstTryCorrect, quizCount),
-            new FindOneAndUpdateOptions<LessonProgress> { IsUpsert = true, ReturnDocument = ReturnDocument.After },
+            CompletionOptions(),
             cancellationToken);
         return ToRecord(after);
     }
+
+    /// <summary>Unique (UserId, LessonId): hai POST đồng thời không thể tạo hai bản ghi cho cùng cặp.</summary>
+    internal static CreateIndexModel<LessonProgress> UniqueIndexModel()
+        => new(
+            Builders<LessonProgress>.IndexKeys.Ascending(p => p.UserId).Ascending(p => p.LessonId),
+            new CreateIndexOptions { Unique = true, Name = "ux_user_lesson" });
+
+    /// <summary>Upsert (chưa có thì tạo) và trả bản ghi SAU khi cập nhật để Attempts là số đã cộng.</summary>
+    internal static FindOneAndUpdateOptions<LessonProgress> CompletionOptions()
+        => new() { IsUpsert = true, ReturnDocument = ReturnDocument.After };
 
     /// <summary>Luôn kèm UserId: chỉ tiến độ của chính người gọi.</summary>
     internal static FilterDefinition<LessonProgress> UserFilter(string userId)
