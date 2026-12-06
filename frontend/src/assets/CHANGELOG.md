@@ -2,6 +2,21 @@
 
 ---
 
+## [v2.155.0] — 2026-12-06 · Biểu đồ kỹ thuật toàn màn hình kèm khung Cách đọc
+
+### Thêm mới
+
+- Nút **⛶ Toàn màn hình** trên biểu đồ ở trang **Thị trường** và trang **Dòng thời gian** của mã: phóng biểu đồ ra kín màn hình, vẫn là chính biểu đồ đó (giữ mức thu phóng, so sánh VN-Index và mốc, không tải lại dữ liệu).
+- Khung **Cách đọc** theo nhóm chỉ báo đang chọn: bên phải biểu đồ trên màn hình rộng (ẩn/hiện được), ngăn kéo phía dưới trên điện thoại. Đổi nhóm trong chế độ này thì Cách đọc đổi theo.
+- Bấm **Thu nhỏ** hoặc **Esc** để quay lại; tiêu điểm bàn phím được giữ trong lớp phủ rồi trả về nút mở; trang bên dưới không cuộn khi đang phóng to. Khi đang chạy hướng dẫn từng bước thì Esc thuộc về hướng dẫn.
+- Hướng dẫn trang Dòng thời gian có thêm một bước về nút này.
+
+### Lưu ý
+
+- Ở chế độ toàn màn hình, tầng giá chiếm ít nhất 55% chiều cao, các tầng chỉ báo chia đều phần còn lại; chế độ thường giữ nguyên chiều cao cũ.
+
+---
+
 ## [v2.154.0] — 2026-12-06 · Dòng thời gian mã: thêm khoảng 3N và 5N, lịch sử giá xin 5 năm
 
 ### Thêm mới

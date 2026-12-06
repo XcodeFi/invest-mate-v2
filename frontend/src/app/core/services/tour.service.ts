@@ -24,6 +24,11 @@ export class TourService {
   private readonly warned = new Set<string>();
   private active: Driver | null = null;
 
+  /** Có một tour đang chạy. Lớp phủ toàn màn hình không nhận Esc khi đang có tour (Esc đó là của tour). */
+  get isActive(): boolean {
+    return this.active !== null;
+  }
+
   /**
    * Mở tour của một trang. Chỉ gọi từ nút "Hướng dẫn trang này" (không bao giờ tự bật).
    * Bước nào mất mỏ neo hoặc đang ẩn thì bỏ qua (cảnh báo một lần); không còn bước nào thì báo "Trang chưa sẵn sàng".

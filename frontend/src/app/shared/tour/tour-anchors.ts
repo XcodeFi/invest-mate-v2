@@ -40,6 +40,7 @@ export const TOUR_ANCHORS = {
     range: 'symbol-timeline-range',
     groupBar: 'symbol-timeline-group-bar',
     chart: 'symbol-timeline-chart',
+    fullscreen: 'symbol-timeline-fullscreen',
     compareToggle: 'symbol-timeline-compare-toggle',
     compareCard: 'symbol-timeline-compare-card'
   }

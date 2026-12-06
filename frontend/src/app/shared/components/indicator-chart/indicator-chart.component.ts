@@ -39,12 +39,24 @@ function minPaneHeight(paneCount: number): number {
 }
 
 /** Chia chiều cao canvas: các tầng dưới tối đa 120px mỗi tầng, tầng giá lấy phần còn lại nhưng không dưới 45% vùng vẽ. */
-export function computeHeights(paneCount: number): { price: number; pane: number } {
-  const canvas = TOTAL_HEIGHT - TITLE_HEIGHT * (paneCount + 1);
+export function computeHeights(paneCount: number, total: number = TOTAL_HEIGHT, grow = false): { price: number; pane: number } {
+  const canvas = total - TITLE_HEIGHT * (paneCount + 1);
+  if (grow) return computeGrownHeights(paneCount, canvas);
   if (paneCount === 0) return { price: Math.min(canvas, MAX_PRICE_ONLY_HEIGHT), pane: 0 };
   const price = Math.max(Math.round(canvas * PRICE_SHARE), canvas - paneCount * MAX_PANE_HEIGHT);
   const pane = Math.max(minPaneHeight(paneCount), Math.min(MAX_PANE_HEIGHT, Math.floor((canvas - price) / paneCount)));
   return { price, pane };
+}
+
+/**
+ * Chế độ lớn (toàn màn hình): tầng giá lấy ít nhất 55% vùng vẽ, các tầng dưới chia đều phần còn lại (không còn trần 120px, vì khung lớn hơn nhiều).
+ * Khung quá thấp thì mỗi tầng dưới giữ mức tối thiểu và tầng giá không dưới 120px (khối có thể cao hơn khung, vùng chứa tự cuộn).
+ */
+function computeGrownHeights(paneCount: number, canvas: number): { price: number; pane: number } {
+  if (paneCount === 0) return { price: Math.max(MIN_PRICE_HEIGHT, canvas), pane: 0 };
+  const priceShare = Math.round(canvas * 0.55);
+  const pane = Math.max(minPaneHeight(paneCount), Math.floor((canvas - priceShare) / paneCount));
+  return { price: Math.max(MIN_PRICE_HEIGHT, canvas - paneCount * pane), pane };
 }
 
 /** Nhãn trục/crosshair: triệu trở lên (OBV, khối lượng) viết gọn kiểu 2,8M; nghìn trở lên không lẻ thập phân; số nhỏ (RSI, ADX...) 1 chữ số lẻ. */
@@ -109,6 +121,11 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
   @Input() focusDate: ChartFocusRequest | null = null;
   /** Đường so sánh (VN-Index...): có điểm khớp ngày thì tầng giá chuyển sang thang % một trục, ẩn MA/EMA và vạch giá; xem IndicatorChartCompareLine. */
   @Input() compareLine: IndicatorChartCompareLine | null = null;
+  /**
+   * Tổng chiều cao (px) được cấp cho khối biểu đồ: dùng ở chế độ toàn màn hình. null = chiều cao thường (TOTAL_HEIGHT). Đổi giá trị này KHÔNG dựng lại
+   * biểu đồ (giữ zoom, so sánh, mốc): chỉ đặt lại chiều cao các tầng qua applyHeights, giống focusDate.
+   */
+  @Input() totalHeight: number | null = null;
 
   @ViewChild('root', { static: true }) root!: ElementRef<HTMLDivElement>;
 
@@ -189,8 +206,10 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
 
   ngOnChanges(changes?: SimpleChanges): void {
     if (!this.viewReady) return;
-    const onlyFocus = !!changes && Object.keys(changes).every(k => k === 'focusDate');
+    const keys = changes ? Object.keys(changes) : [];
+    const onlyFocus = !!changes && keys.every(k => k === 'focusDate' || k === 'totalHeight');
     if (!onlyFocus) this.rebuild();
+    else if (keys.includes('totalHeight')) this.applyHeights();
     if (changes?.['focusDate'] && this.focusDate) {
       // dựng lại xong thì chart mới bỏ qua setVisibleLogicalRange tới khung đầu tiên: đặt ở khung kế tiếp
       if (onlyFocus) this.focusOn(this.focusDate.date);
@@ -243,7 +262,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     // Đang so sánh theo %: MA/EMA và vạch giá kế hoạch/giao dịch có đơn vị giá, sẽ bị đọc nhầm thành % nên không vẽ.
     const layers = compare ? { ...(this.layers ?? EMPTY_LAYERS), overlays: [], priceLines: [] } : (this.layers ?? EMPTY_LAYERS);
     const paneCount = layers.panes.length;
-    const { price: priceHeight, pane: paneHeight } = computeHeights(paneCount);
+    const { price: priceHeight, pane: paneHeight } = computeHeights(paneCount, this.totalHeight ?? TOTAL_HEIGHT, this.totalHeight !== null);
 
     // ----- Tầng giá -----
     const priceBlock = this.createBlock(host, 'Giá', priceHeight);
@@ -382,6 +401,19 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
     }
   }
 
+  /** Đặt lại chiều cao các tầng theo `totalHeight` hiện tại (null = thường) mà không dựng lại chart: giữ zoom, so sánh, mốc. */
+  private applyHeights(): void {
+    if (this.canvases.length === 0) return;
+    const paneCount = this.canvases.length - 1;
+    const { price, pane } = computeHeights(paneCount, this.totalHeight ?? TOTAL_HEIGHT, this.totalHeight !== null);
+    for (const c of this.canvases) {
+      c.height = c.isPrice ? price : pane;
+      c.container.style.height = `${c.height}px`;
+      c.chart.applyOptions({ height: c.height });
+    }
+    this.fitHeights();
+  }
+
   /**
    * Chú giải xuống dòng làm cao hơn dự tính: co canvas để tổng (canvas + chú giải) không vượt TOTAL_HEIGHT.
    * Co các tầng dưới trước (tới mức tối thiểu), rồi mới tới tầng giá.
@@ -389,7 +421,7 @@ export class IndicatorChartComponent implements AfterViewInit, OnChanges, OnDest
   private fitHeights(): void {
     const host = this.root?.nativeElement;
     if (!host || this.canvases.length === 0) return;
-    let over = host.offsetHeight - TOTAL_HEIGHT;
+    let over = host.offsetHeight - (this.totalHeight ?? TOTAL_HEIGHT);
     if (over <= 0) return;
     const order = [...this.canvases.filter(c => !c.isPrice).reverse(), ...this.canvases.filter(c => c.isPrice)];
     for (const c of order) {
