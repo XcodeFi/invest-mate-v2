@@ -65,6 +65,23 @@ describe('SymbolTimelineComponent — biểu đồ toàn màn hình', () => {
   const chartCmp = () => fixture.debugElement.query(By.directive(IndicatorChartComponent)).componentInstance as IndicatorChartComponent;
   const open = () => { q('fs-open')!.click(); fixture.detectChanges(); fixture.detectChanges(); };
 
+  it('toàn màn hình: cột biểu đồ không phải cuộn dọc, kể cả khi có ghi chú nến đầu (ngân sách trừ hàng So với VN-Index và ghi chú)', async () => {
+    setup('VNM');
+    const note = spyOnProperty(fixture.componentInstance as any, 'firstBarNote', 'get').and.returnValue('');
+    const settle = () => new Promise(r => setTimeout(r, 200));
+    open();
+    await settle();
+    const col = q('fs-root')!.querySelector(':scope > div:last-child > div:first-child') as HTMLElement;
+    expect(col.scrollHeight).toBeLessThanOrEqual(col.clientHeight + 1);
+
+    note.and.returnValue('Nến đầu tiên của nguồn là ngày 01/01/2022, sớm hơn khoảng đã xin ít hơn một chút so với kỳ vọng của người dùng nên ghi chú này dài đủ để xuống hai dòng.');
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();   // ResizeObserver/MutationObserver chạy trong zone ở app thật; fixture không tự kiểm tra thay đổi
+    await settle();
+    expect(col.scrollHeight).toBeLessThanOrEqual(col.clientHeight + 1);
+  });
+
   it('mã cổ phiếu: nút mở có trong thẻ biểu đồ; mở thì CÙNG node biểu đồ vào hộp thoại, nhận chiều cao, tiêu đề là mã, thanh chọn nhóm và nút So với VN-Index vẫn dùng được', () => {
     setup('VNM');
     const node = chartNode();

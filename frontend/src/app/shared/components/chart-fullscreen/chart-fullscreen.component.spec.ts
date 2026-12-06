@@ -11,8 +11,10 @@ import { TaGroup } from '../../indicators/ta-group-layers';
   template: `
     <div data-testid="before">trước</div>
     <app-chart-fullscreen #fs title="FPT" [group]="group" [readNowLines]="['RSI 55']">
-      <div chartToolbar data-testid="bar"><button type="button" data-testid="bar-btn">Nhóm</button></div>
-      <div data-testid="chart-slot" [style.height.px]="fs.chartHeight() ?? 200">biểu đồ</div>
+      <div chartToolbar data-testid="bar"><button type="button" data-testid="bar-btn">Nhóm</button>
+        <div role="group" class="flex flex-wrap gap-2" data-testid="chips"><span>A</span><span>B</span></div></div>
+      <div data-testid="extra-row" style="height:60px;margin-bottom:8px">hàng phụ</div>
+      <div data-fs-chart data-testid="chart-slot" [style.height.px]="fs.chartHeight() ?? 200">biểu đồ</div>
     </app-chart-fullscreen>
     <div data-testid="after" style="height:1500px">sau</div>
   `
@@ -197,6 +199,69 @@ describe('ChartFullscreenComponent', () => {
   it('mở lớp phủ khi không có tour thì không đụng tới tour', () => {
     open();
     expect(tour.stop).not.toHaveBeenCalled();
+  });
+
+  it('mọi lần focus() trong vỏ (mở, đóng, bẫy Tab) dùng preventScroll để trang không nhảy vị trí cuộn', () => {
+    const focus = spyOn(HTMLElement.prototype, 'focus').and.callThrough();
+    open();
+    const focusables = Array.from(dialog()!.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, [tabindex]:not([tabindex="-1"])'))
+      .filter(e => e.getClientRects().length > 0);
+    focusables[focusables.length - 1].focus({ preventScroll: true });
+    key('Tab');
+    closeBtn().click();
+    fixture.detectChanges();
+
+    expect(focus.calls.count()).toBeGreaterThanOrEqual(4);
+    // mọi lần gọi đều truyền { preventScroll: true } (Karma không dựng được cuộn thật, nên khẳng định ở tham số)
+    expect(focus.calls.allArgs().every(a => (a[0] as FocusOptions | undefined)?.preventScroll === true)).toBeTrue();
+  });
+
+  it('chỉ trong lớp phủ, hàng chip nhóm là một hàng cuộn ngang (không xuống dòng); ngoài lớp phủ giữ nguyên xuống dòng', () => {
+    const chips = () => q('chips') as HTMLElement;
+    expect(getComputedStyle(chips()).flexWrap).toBe('wrap');
+
+    open();
+    expect(getComputedStyle(chips()).flexWrap).toBe('nowrap');
+    expect(getComputedStyle(chips()).overflowX).toBe('auto');
+    expect(getComputedStyle(chips().firstElementChild as HTMLElement).flexShrink).toBe('0');
+
+    closeBtn().click();
+    fixture.detectChanges();
+    expect(getComputedStyle(chips()).flexWrap).toBe('wrap');
+    expect(getComputedStyle(chips()).overflowX).toBe('visible');
+  });
+
+  it('ngân sách chiều cao trừ cả các hàng chiếu khác (kể cả lề) và tính lại khi có hàng mới xuất hiện hoặc đổi cỡ', async () => {
+    open();
+    const col = (dialog()!.querySelector(':scope > div:last-child > div:first-child')) as HTMLElement;
+    const settle = () => new Promise(r => setTimeout(r, 120));
+    // Tính lại từ DOM tại thời điểm đo (thanh cuộn ngang của hàng chip có thể làm hàng công cụ cao thêm một chút).
+    const expectedNow = () => {
+      let others = 0;
+      for (const c of Array.from(col.children) as HTMLElement[]) {
+        if (c.hasAttribute('data-fs-chart')) continue;
+        const st = getComputedStyle(c);
+        others += c.offsetHeight + parseFloat(st.marginTop) + parseFloat(st.marginBottom);
+      }
+      return col.clientHeight - others - 24;
+    };
+    await settle();
+    expect(Math.abs(shell().chartHeight()! - expectedNow())).toBeLessThanOrEqual(1);
+    const before = shell().chartHeight()!;
+
+    const extra = document.createElement('div');
+    extra.style.height = '40px';
+    extra.setAttribute('data-testid', 'late-row');
+    col.insertBefore(extra, q('chart-slot'));
+    await settle();
+    expect(shell().chartHeight()!).toBeLessThan(before);
+    expect(Math.abs(shell().chartHeight()! - expectedNow())).toBeLessThanOrEqual(1);
+
+    const afterInsert = shell().chartHeight()!;
+    extra.style.height = '10px';
+    await settle();
+    expect(shell().chartHeight()!).toBeGreaterThan(afterInsert);
+    expect(Math.abs(shell().chartHeight()! - expectedNow())).toBeLessThanOrEqual(1);
   });
 
   it('bẫy tiêu điểm: Tab ở phần tử cuối quay về đầu, Shift+Tab ở đầu quay về cuối', () => {

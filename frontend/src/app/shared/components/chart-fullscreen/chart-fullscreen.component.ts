@@ -7,9 +7,10 @@ import { IndicatorGuideComponent } from '../indicator-guide/indicator-guide.comp
 
 /** Màn từ 1025px: khung Cách đọc nằm bên phải; hẹp hơn thì là ngăn kéo dưới. Cùng ngưỡng với thẻ Luận điểm của trang Dòng thời gian. */
 const WIDE_QUERY = '(min-width: 1025px)';
-/** Chừa một chút đệm dưới biểu đồ khi tính chiều cao được cấp. */
 /** Cột có p-2 (16px dọc, nằm trong clientHeight) + 8px dự phòng. */
 const CHART_PADDING = 24;
+/** Khối biểu đồ trong cột (trực tiếp hoặc bọc bên trong); mọi con khác của cột bị trừ khỏi chiều cao cấp cho biểu đồ. */
+const CHART_BLOCK = 'app-indicator-chart, [data-fs-chart]';
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
@@ -87,7 +88,12 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), selec
         }
       </div>
     </div>
-  `
+  `,
+  // Chỉ trong lớp phủ: hàng chip nhóm là MỘT hàng cuộn ngang (màn thấp/hẹp không để chip xuống 4 dòng nuốt chiều cao biểu đồ). Trang thường giữ nguyên.
+  styles: [`
+    .fs-overlay ::ng-deep [chartToolbar] [role="group"] { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+    .fs-overlay ::ng-deep [chartToolbar] [role="group"] > * { flex-shrink: 0; }
+  `]
 })
 export class ChartFullscreenComponent implements OnDestroy {
   /** Tiêu đề lớp phủ: mã (hoặc VN-Index), chữ thường. */
@@ -113,6 +119,7 @@ export class ChartFullscreenComponent implements OnDestroy {
   private mediaQuery: MediaQueryList | null = null;
   private readonly onMedia = (e: MediaQueryListEvent) => { this.wide.set(e.matches); if (this.open()) this.measureSoon(); };
   private observer: ResizeObserver | null = null;
+  private mutations: MutationObserver | null = null;
   private scrollY = 0;
   private locked = false;
 
@@ -124,7 +131,7 @@ export class ChartFullscreenComponent implements OnDestroy {
   }
 
   rootClass(): string {
-    return this.open() ? 'fixed inset-0 z-[60] flex flex-col bg-white' : 'relative';
+    return this.open() ? 'fs-overlay fixed inset-0 z-[60] flex flex-col bg-white' : 'relative';
   }
   bodyClass(): string {
     return this.open() ? `flex min-h-0 flex-1 ${this.wide() ? '' : 'flex-col'}` : '';
@@ -149,9 +156,9 @@ export class ChartFullscreenComponent implements OnDestroy {
     const first = items[0];
     const last = items[items.length - 1];
     const active = document.activeElement as HTMLElement | null;
-    if (!active || !root.contains(active)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
-    if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    if (!active || !root.contains(active)) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); return; }
+    if (e.shiftKey && active === first) { e.preventDefault(); last.focus({ preventScroll: true }); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus({ preventScroll: true }); }
   };
 
   openFullscreen(): void {
@@ -194,7 +201,7 @@ export class ChartFullscreenComponent implements OnDestroy {
   }
 
   private focusInside(selector: string): void {
-    (this.host.nativeElement.querySelector(selector) as HTMLElement | null)?.focus();
+    (this.host.nativeElement.querySelector(selector) as HTMLElement | null)?.focus({ preventScroll: true });   // trang đã được trả đúng vị trí cuộn; focus() thường kéo trang nhảy
   }
 
   /** Khoá cuộn kiểu iOS: body cố định, nhớ vị trí cuộn để trả lại khi đóng (overflow:hidden không đủ trên Safari iOS). */
@@ -224,27 +231,46 @@ export class ChartFullscreenComponent implements OnDestroy {
     this.measure();
     if (col && typeof ResizeObserver !== 'undefined') {
       this.observer = new ResizeObserver(() => this.measure());
-      this.observer.observe(col);
+      this.observeColumn(col);
     }
+    if (col && typeof MutationObserver !== 'undefined') {
+      // Con mới được chiếu vào (ghi chú xuất hiện, nhánh đang tải đổi sang biểu đồ): quan sát con đó và đo lại.
+      this.mutations = new MutationObserver(() => { this.observeColumn(col); this.measure(); });
+      this.mutations.observe(col, { childList: true });
+    }
+  }
+
+  private observeColumn(col: HTMLElement): void {
+    if (!this.observer) return;
+    this.observer.disconnect();
+    this.observer.observe(col);
+    for (const child of Array.from(col.children)) this.observer.observe(child);
   }
 
   private stopMeasuring(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.mutations?.disconnect();
+    this.mutations = null;
   }
 
   private measureSoon(): void {
     setTimeout(() => this.measure());
   }
 
-  /** Chiều cao cấp cho biểu đồ = chiều cao cột biểu đồ trừ hàng thanh công cụ và đệm. Đọc lại khi đổi cỡ khung, xoay màn hình, mở/đóng ngăn kéo. */
+  /** Chiều cao cấp cho biểu đồ = chiều cao cột biểu đồ trừ mọi con khác của cột (thanh công cụ, hàng so sánh, ghi chú, kể cả lề) và đệm. Đọc lại khi đổi cỡ khung, xoay màn hình, mở/đóng ngăn kéo. */
   private measure(): void {
     if (!this.open()) return;
     const root = this.host.nativeElement;
     const col = root.querySelector<HTMLElement>('[data-testid="fs-root"] > div:last-child > div:first-child');
     if (!col) return;
-    const toolbar = col.firstElementChild as HTMLElement | null;
-    const h = Math.max(0, Math.floor(col.clientHeight - (toolbar?.offsetHeight ?? 0) - CHART_PADDING));
+    let others = 0;
+    for (const child of Array.from(col.children) as HTMLElement[]) {
+      if (child.matches(CHART_BLOCK) || child.querySelector(CHART_BLOCK)) continue;
+      const st = getComputedStyle(child);
+      others += child.offsetHeight + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
+    }
+    const h = Math.max(0, Math.floor(col.clientHeight - others - CHART_PADDING));
     if (h !== this.chartHeight()) this.chartHeight.set(h);
   }
 }
