@@ -28,7 +28,17 @@ public interface ICashFlowAdjustedReturnService
     /// inflow so its initial value isn't read as return.
     /// </summary>
     Task<HouseholdReturnSummary> GetHouseholdReturnSummaryAsync(string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// TWR hộ gia đình trong cửa sổ (<paramref name="from"/>, <paramref name="to"/>]. Giá trị mỗi danh mục tại ngày d là snapshot gần nhất ≤ d;
+    /// danh mục chưa có snapshot ≤ from đi vào như dòng vốn vào tổng hợp ở snapshot đầu tiên trong cửa sổ; dòng vốn thật được trừ ra.
+    /// Dưới 2 mốc thì <see cref="WindowedReturn.ReturnPercent"/> là null.
+    /// </summary>
+    Task<WindowedReturn> GetHouseholdReturnForWindowAsync(string userId, DateTime from, DateTime to, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Lợi suất theo cửa sổ (đơn vị phần trăm, −8,0 = −8%) và hai mốc đầu/cuối của chuỗi đã dùng.</summary>
+public sealed record WindowedReturn(decimal? ReturnPercent, DateTime? FirstPoint, DateTime? LastPoint);
 
 public class AdjustedReturnSummary
 {
