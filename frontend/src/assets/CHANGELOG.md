@@ -2,6 +2,20 @@
 
 ---
 
+## [v2.151.0] — 2026-12-06 · Dòng thời gian mã: so với VN-Index trên biểu đồ và thẻ "So với thị trường"
+
+### Thêm mới
+
+- Nút **So với VN-Index** trên biểu đồ trang Dòng thời gian mã (tắt mặc định, nhớ trong địa chỉ trang): giá chuyển sang thang phần trăm một trục, mã và VN-Index cùng là % thay đổi từ phiên đầu khung đang xem; đường MA/EMA và vạch giá kế hoạch, giao dịch tạm ẩn (vì sẽ bị đọc nhầm thành %); thêm tầng **Sức mạnh tương đối** (giá mã chia VN-Index, 100 ở phiên đầu).
+- Thẻ **So với thị trường**: trạng thái thị trường kèm số liệu tới phiên nào, lợi suất 20 và 60 phiên của mã và VN-Index, sức mạnh tương đối 20 phiên, beta của nhà cung cấp dữ liệu (ghi nguồn, không phải tương quan), tương quan kèm n, hành vi những ngày VN-Index giảm hơn 1% kèm n, một câu bối cảnh theo luật cố định kèm "không phải khuyến nghị", khối **Cách tính**. Số nào thiếu dữ liệu thì ẩn và ghi "chưa đủ dữ liệu", không in 0.
+- Hướng dẫn: mục "So với VN-Index" trong chủ đề Phân tích thị trường.
+
+### Lưu ý
+
+- Không hiện nút và thẻ khi đang xem chính VN-Index. Chưa có dữ liệu VN-Index thì biểu đồ giữ nguyên giá của mã và có một dòng báo. Chỉ là bối cảnh, không phải khuyến nghị mua hoặc bán.
+
+---
+
 ## [v2.150.0] — 2026-12-06 · Bài học: giao diện học trong trang Hướng dẫn
 
 ### Thêm mới
