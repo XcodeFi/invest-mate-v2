@@ -467,7 +467,7 @@ import { SymbolLinkDirective } from '../../shared/directives/symbol-link.directi
                 </div>
                 <div class="bg-white border border-gray-200 rounded-lg p-3 text-center">
                   <div class="text-xs text-gray-500">Tháng tốt nhất</div>
-                  <div class="text-lg font-bold text-green-600" data-testid="kpi-best-month">{{ pctVi(monthlyKpis.best) }}</div>
+                  <div class="text-lg font-bold" [class.text-green-600]="monthlyKpis.best >= 0" [class.text-red-600]="monthlyKpis.best < 0" data-testid="kpi-best-month">{{ pctVi(monthlyKpis.best) }}</div>
                 </div>
                 <div class="bg-white border border-gray-200 rounded-lg p-3 text-center">
                   <div class="text-xs text-gray-500">Tháng xấu nhất</div>
@@ -788,6 +788,8 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
   private loadAdvancedData(portfolioId: string): void {
     this.loadedPortfolioId = portfolioId;
+    this.selectedMonth = null;   // tháng chọn thuộc danh mục cũ: bỏ ngay, tránh ghép danh mục mới với tháng cũ
+    this.refreshMonthAi();
     this.advancedAnalyticsService.getPerformance(portfolioId).subscribe({
       next: (data) => this.advPerformance = data,
       error: () => this.advPerformance = null
@@ -803,11 +805,12 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
     this.advancedAnalyticsService.getMonthlyReturns(portfolioId).subscribe({
       next: (data) => {
+        if (portfolioId !== this.loadedPortfolioId) return;   // phản hồi của danh mục đã bỏ, về muộn
         this.monthlyReturns = data;
         this.syncSelectedMonth();
         if (this.activeTab === 'monthly') setTimeout(() => this.renderMonthlyBarChart());
       },
-      error: () => { this.monthlyReturns = null; this.syncSelectedMonth(); }
+      error: () => { if (portfolioId !== this.loadedPortfolioId) return; this.monthlyReturns = null; this.syncSelectedMonth(); }
     });
 
     // Load TWR/MWR
@@ -1022,7 +1025,9 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
   /** Phần trăm kiểu Việt (dấu phẩy thập phân), có dấu + khi dương. */
   pctVi(n: number): string {
-    return `${n > 0 ? '+' : ''}${new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}%`;
+    const text = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+    const zero = /^[-−]?0,00$/.test(text);   // -0 và số âm làm tròn về 0 không được hiện "-0,00%"
+    return `${n > 0 && !zero ? '+' : ''}${zero ? '0,00' : text}%`;
   }
 
   /** Ngữ cảnh cho khung AI Tổng kết; trả cùng một đối tượng cho tới khi đổi tháng/danh mục (tránh đổi liên tục ở kiểm tra thay đổi). */

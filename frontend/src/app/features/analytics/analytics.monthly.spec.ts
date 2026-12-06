@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of, EMPTY } from 'rxjs';
+import { BehaviorSubject, of, EMPTY, Subject } from 'rxjs';
 
 import { AnalyticsComponent } from './analytics.component';
 import { PnlService } from '../../core/services/pnl.service';
@@ -141,6 +141,66 @@ describe('AnalyticsComponent — tab "Theo tháng" (gộp Báo cáo tháng)', ()
     expect(q('kpi-selected-month')).toBeNull();
     expect(q('monthly-ai-summary')).toBeNull();
     expect(q('monthly-tab')!.textContent).toContain('Chưa đủ dữ liệu');
+  });
+
+  it('đổi danh mục: tháng chọn và ngữ cảnh AI không bao giờ ghép danh mục mới với tháng của danh mục cũ, kể cả khi dữ liệu mới chưa về hoặc về lệch thứ tự', () => {
+    setup({ tab: 'monthly', portfolioId: 'p1' });
+    fixture.detectChanges();
+    (q('month-cell-2025-12') as HTMLElement).click();
+    expect(cmp.aiMonthContext()).toEqual({ portfolioId: 'p1', year: 2025, month: 12 });
+
+    const adv = TestBed.inject(AdvancedAnalyticsService) as jasmine.SpyObj<AdvancedAnalyticsService>;
+    const p2 = new Subject<any>();
+    adv.getMonthlyReturns.and.returnValue(p2.asObservable());
+    cmp.selectedPortfolioId = 'p2';
+    cmp.onPortfolioChangeNew();
+    fixture.detectChanges();
+
+    expect(cmp.selectedMonth).toBeNull();
+    expect(cmp.aiMonthContext()).toEqual({ portfolioId: 'p2', year: undefined, month: undefined });
+
+    p2.next({ portfolioId: 'p2', years: [2026], returns: [{ year: 2026, month: 2, returnPercent: 1 }] });
+    expect(cmp.aiMonthContext()).toEqual({ portfolioId: 'p2', year: 2026, month: 2 });
+  });
+
+  it('phản hồi tháng của danh mục cũ về muộn bị bỏ, không ghi đè danh mục đang xem', () => {
+    setup({ tab: 'monthly', portfolioId: 'p1' });
+    const adv = TestBed.inject(AdvancedAnalyticsService) as jasmine.SpyObj<AdvancedAnalyticsService>;
+    const slow = new Subject<any>();
+    adv.getMonthlyReturns.and.returnValue(slow.asObservable());
+    cmp.selectedPortfolioId = 'p2';
+    cmp.onPortfolioChangeNew();
+    const slowP2 = slow;
+    const slowP3 = new Subject<any>();
+    adv.getMonthlyReturns.and.returnValue(slowP3.asObservable());
+    cmp.selectedPortfolioId = 'p3';
+    cmp.onPortfolioChangeNew();
+
+    slowP3.next({ portfolioId: 'p3', years: [2026], returns: [{ year: 2026, month: 5, returnPercent: 2 }] });
+    slowP2.next({ portfolioId: 'p2', years: [2026], returns: [{ year: 2026, month: 4, returnPercent: 9 }] });
+
+    expect(cmp.selectedMonth).toEqual({ year: 2026, month: 5 });
+    expect(cmp.aiMonthContext()).toEqual({ portfolioId: 'p3', year: 2026, month: 5 });
+  });
+
+  it('"Tháng tốt nhất" đổi màu theo dấu: âm thì đỏ, dương thì xanh', () => {
+    setup({ tab: 'monthly', portfolioId: 'p1' }, { portfolioId: 'p1', years: [2026], returns: [{ year: 2026, month: 1, returnPercent: -3 }, { year: 2026, month: 2, returnPercent: -1 }] });
+    fixture.detectChanges();
+    expect(q('kpi-best-month')!.className).toContain('text-red-600');
+    expect(q('kpi-best-month')!.className).not.toContain('text-green-600');
+
+    cmp.monthlyReturns = MONTHLY as any;
+    fixture.detectChanges();
+    expect(q('kpi-best-month')!.className).toContain('text-green-600');
+  });
+
+  it('không hiện "-0,00%": số âm làm tròn về 0 và -0 đều ra "0,00%"', () => {
+    setup();
+    expect(cmp.pctVi(-0)).toBe('0,00%');
+    expect(cmp.pctVi(-0.001)).toBe('0,00%');
+    expect(cmp.pctVi(0.001)).toBe('0,00%');
+    expect(cmp.pctVi(-0.24)).toBe('-0,24%');
+    expect(cmp.pctVi(6.5)).toBe('+6,50%');
   });
 
   it('gợi ý "Bấm vào một điểm" ở Equity Curve chỉ hiện khi đã chọn một danh mục (chế độ tất cả danh mục bấm không làm gì)', () => {
